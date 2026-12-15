@@ -28,7 +28,6 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@xiami-lab/ai-micro-agent-sdk": "https://codeload.github.com/xiami-lab/ai-micro-agent-sdk/tar.gz/78a68c7963806efff4dd11a06648f90e69de7d3f",
     "esbuild": "0.25.12",
     "@tauri-apps/cli": "^2.0.0",
     "@types/react": "^19.0.0",

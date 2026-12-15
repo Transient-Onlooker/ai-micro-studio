@@ -1,6 +1,6 @@
 // 仅供 Rust 回环测试。配对由父进程管道传入，回调只记录虚构操作，绝不接触真实 Agent。
 import { createInterface } from 'node:readline';
-import { createClient } from '@xiami-lab/ai-micro-agent-sdk';
+import { createClient } from './fixtures/community/client.js';
 
 const calls = [];
 const view = { focused: true, selected: 'mock', sessions: [
@@ -18,6 +18,14 @@ let client;
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 for await (const line of input) {
   const args = JSON.parse(line);
+  if (process.argv[2] === '--openclaw') {
+    const { default: openclaw } = await import('./fixtures/community/openclaw.js');
+    const fixture = createClient({ ...args, adapter: openclaw });
+    // 父进程负责结束测试，异常退出时也不保留轮询进程。
+    setTimeout(() => fixture.stop(), 12000).unref();
+    fixture.start({ interval: 100, onError: () => { fixture.stop(); process.exitCode = 1; } });
+    break;
+  }
   if (!client) client = createClient({ ...args, adapter });
   if (args.request) view.sessions[0].request = args.request;
   if (args.notify) client.notify(args.notify);

@@ -212,31 +212,30 @@ fn cues_do_not_replay_history_and_require_grants_for_explicit_notify() {
     assert_eq!(c.cues().unwrap().1, vec![1, 3]);
 }
 
-// 用真正的 Node SDK 经过本机 TCP 协议和本模块的按键路由，不写入正式设置、不接触实体 HID。
+// 用仓库内的 Node 测试客户端经过真实本机 TCP 和按键路由，不写入正式设置、不接触实体 HID。
 #[test]
-fn public_sdk_and_openclaw_via_real_loopback() {
-    let sdk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules/@xiami-lab/ai-micro-agent-sdk");
-    let manifest =
-        serde_json::from_slice(&fs::read(sdk.join("examples/openclaw/manifest.json")).unwrap())
-            .unwrap();
+fn openclaw_fixture_via_real_loopback() {
+    let scripts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts");
+    let manifest: Value = serde_json::from_slice(
+        &fs::read(scripts.join("fixtures/community/openclaw.json")).unwrap(),
+    )
+    .unwrap();
     let dir = tempfile::tempdir().unwrap();
     let mut r = Registry::open(dir.path());
-    r.register(manifest).unwrap();
+    r.register(serde_json::from_value(manifest.clone()).unwrap())
+        .unwrap();
     r.switch(Some("community-openclaw"), || Ok(())).unwrap();
     let mut c = r.controller("openclaw").unwrap();
     let mut child = Command::new("node")
-        .current_dir(&sdk)
-        .arg("examples/connect.js")
+        .current_dir(&scripts)
+        .args(["verify-community-client.mjs", "--openclaw"])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .spawn()
         .unwrap();
-    writeln!(
-        child.stdin.take().unwrap(),
-        "{}",
-        serde_json::to_string(&r.pair("openclaw").unwrap()).unwrap()
-    )
-    .unwrap();
+    let mut init = serde_json::to_value(r.pair("openclaw").unwrap()).unwrap();
+    init["manifest"] = manifest;
+    writeln!(child.stdin.take().unwrap(), "{init}").unwrap();
     let wait = |c: &mut Controller, target: (&str, usize)| {
         let end = Instant::now() + Duration::from_secs(5);
         while Instant::now() < end {
@@ -260,7 +259,7 @@ fn public_sdk_and_openclaw_via_real_loopback() {
 }
 
 #[test]
-fn real_sdk_dispatches_controls_only_after_grant_and_stops_on_revoke() {
+fn loopback_dispatches_controls_only_after_grant_and_stops_on_revoke() {
     use std::io::{BufRead, BufReader};
     let (_dir, mut r) = channel();
     let keys = bindings(&[

@@ -4,7 +4,7 @@
 
 [机器可读的 HID 命令表](firmware-api.json)和[离线编码示例](../scripts/device-protocol.mjs)可配合使用。在仓库运行 `npm run protocol:demo` 查看示例分片。此命令不连接设备，生成的会话仅用于演示。
 
-开发社区适配器时通常只需使用 [Agent SDK](https://github.com/xiami-lab/ai-micro-agent-sdk)。下面的接口供开发桌面上位机或独立设备客户端时使用。运行独立客户端前先退出原上位机，两个进程同时握手会互相中断。社区适配器配对信息与下文的设备会话各自独立，不能互换。
+新增 Agent 时请按[贡献指南](../CONTRIBUTING.md)复用上位机的[设备服务](../src-tauri/src/device.rs)。下面的接口供开发桌面上位机或独立设备客户端时使用。运行独立客户端前先退出原上位机，两个进程同时握手会互相中断。社区适配器配对信息与下文的设备会话各自独立，不能互换。
 
 ## 1. 选择通道
 

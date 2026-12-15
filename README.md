@@ -2,7 +2,7 @@
 
 虾米实验室 AI Micro 键盘的桌面上位机，适用于 Windows 和 macOS。用六个会话键查看任务状态和切换会话，用功能键、旋钮和摇杆控制当前启用的 Agent。
 
-**源码版 0.2.107**　[固件接口](docs/firmware-api.md) · [如何贡献](CONTRIBUTING.md) · [AI 编程指引](AGENTS.md) · [Agent SDK](https://github.com/xiami-lab/ai-micro-agent-sdk) · [MIT 许可](LICENSE)
+**源码版 0.2.107**　[固件接口](docs/firmware-api.md) · [如何贡献](CONTRIBUTING.md) · [AI 编程指引](AGENTS.md) · [MIT 许可](LICENSE)
 
 这里公开桌面界面、内置 Agent 适配、社区插件接入、USB 和蓝牙 HID 通信、灯光与按键控制、设备配置以及电脑端升级和验签逻辑。键盘内部运行的固件保持闭源。编译本工程无需固件工程、固件镜像或虾米实验室的签名密钥。
 
@@ -10,8 +10,8 @@
 
 | 想做的事 | 入口 |
 | --- | --- |
-| 把已有 Agent 插件接进 AI Micro | 在 [Agent SDK 仓库](https://github.com/xiami-lab/ai-micro-agent-sdk/blob/main/docs/ai-development.md)开发独立适配器并提交 PR。支持导入清单、授权、本机配对与独立打包 |
-| 新增内置 Agent、扩展设置界面或实现原生交互 | 在本仓库修改源码并[提交 PR](CONTRIBUTING.md)。可参考 [DeepSeek Harness](plugins/deepseek/) 和 [WorkBuddy 会话](src-tauri/src/workbuddy_sessions.rs) |
+| 新增 Agent 或接入已有插件 | 在本仓库实现并[提交 PR](CONTRIBUTING.md)。有客户端插件接口时参考 [DeepSeek Harness](plugins/deepseek/)，需要控制桌面窗口时参考 [WorkBuddy 会话](src-tauri/src/workbuddy_sessions.rs) |
+| 扩展设置界面和按键配置 | 从 [Agent 定义](src/model.ts)、[平台开关](src/agentAvailability.ts) 和[默认按键](src/presets.ts)开始，配套修改[配置校验](src-tauri/src/config.rs) |
 | 开发自己的电脑端设备客户端 | 阅读[固件通信参考](docs/firmware-api.md)、[机器可读命令表](docs/firmware-api.json)和[离线示例](scripts/device-protocol.mjs) |
 | 排查安全问题 | 参照[私下报告指引](SECURITY.md)，不要把真实凭据或聊天数据贴到公开 Issue |
 
@@ -25,7 +25,9 @@ cd ai-micro-companion
 npm run protocol:demo
 ```
 
-编译桌面版还需要 npm、Python 3、稳定版 Rust 工具链和 [Tauri 2 平台依赖](https://v2.tauri.app/start/prerequisites/)。Windows x64 使用 MSVC C++ 编译工具、Windows SDK、WebView2 和系统 Windows PowerShell 5.1。macOS 使用 Xcode 命令行工具。首次安装依赖会访问 npm、GitHub 和 crates.io，社区联调测试使用锁定到公开提交的 Agent SDK。
+编译桌面版还需要 npm、Python 3、稳定版 Rust 工具链和 [Tauri 2 平台依赖](https://v2.tauri.app/start/prerequisites/)。Windows x64 使用 MSVC C++ 编译工具、Windows SDK、WebView2 和系统 Windows PowerShell 5.1。macOS 使用 Xcode 命令行工具。
+
+从 `v0.2.107-preview.3` 起，构建和测试只需要克隆本仓库。使用前两个预览标签的开发者请先切换到 `main` 或更新的标签，再运行 `npm ci`。已安装的上位机仍支持原有社区插件的导入、配对和授权。
 
 ```sh
 npm ci
