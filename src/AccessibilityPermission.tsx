@@ -31,7 +31,7 @@ export function AccessibilityPermission({ status: incomingStatus, banner = false
       <p role="status">{error || (status.accessibilityPermissions?.axTrusted === false
         ? "读取界面的权限未生效，选项导航与正文滚动暂不可用。"
         : "发送事件的权限未生效，滚动和媒体控制暂不可用。")}</p>
-      <p className="permission-secondary">请在“辅助功能”中允许 AI Micro，并重新打开应用。</p>
+      <p className="permission-secondary">请在“辅助功能”中允许 AI Micro Studio，并重新打开应用。</p>
     </div>
     <div className="permission-actions">{button}<button className="link-button" onClick={onHelp}>修复说明</button></div>
   </aside>;
@@ -40,10 +40,10 @@ export function AccessibilityPermission({ status: incomingStatus, banner = false
     <p>用于选项导航、正文滚动和媒体控制。</p>
     {granted !== true && <>
       <ol>
-        <li>在“辅助功能”中开启 AI Micro，退出后重新打开应用。</li>
-        <li>已开启仍无效：移除旧条目，重新添加“应用程序”中的 AI Micro。</li>
+        <li>在“辅助功能”中开启 AI Micro Studio，退出后重新打开应用。</li>
+        <li>已开启仍无效？移除旧条目，重新添加“应用程序”中的 AI Micro Studio。</li>
       </ol>
-      <p>仍有问题，可请 AI 助手协助；系统验证需本人完成。</p>
+      <p>仍有问题，可请 AI 助手协助。系统验证需本人完成。</p>
     </>}
     {error && <p role="alert">{error}</p>}
     <div className="permission-actions">{button}<button className="btn" onClick={() => void recheck()}>重新检查</button></div>

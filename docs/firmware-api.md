@@ -1,6 +1,6 @@
 # AI Micro 通用 Agent 固件通信参考
 
-本文以通用固件 `0.2.18-ai-micro-agent` 和协议 `ai-micro-agent-v1` 为基线。上位机源码版 `0.2.107` 同时支持第 11 节的未发布扩展。本文按命令处理与电脑端收发代码核对，未进行实体设备验收。其他版本请先读取握手能力和各配置接口的版本。
+本文以通用固件 `0.2.18-ai-micro-agent` 和协议 `ai-micro-agent-v1` 为基线。AI Micro Studio 自 0.2.107 起同时支持第 11 节的未发布扩展。本文按命令处理与电脑端收发代码核对，未进行实体设备验收。其他版本请先读取握手能力和各配置接口的版本。
 
 [机器可读的 HID 命令表](firmware-api.json)和[离线编码示例](../scripts/device-protocol.mjs)可配合使用。在仓库运行 `npm run protocol:demo` 查看示例分片。此命令不连接设备，生成的会话仅用于演示。
 

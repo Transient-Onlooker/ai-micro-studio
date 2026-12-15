@@ -35,7 +35,7 @@ fs.mkdirSync(evidence, { recursive: true });
       const React=(await import('/node_modules/.vite/deps/react.js')).default;
       const {createRoot}=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
       const {NativeEditor}=await import('/src/NativeEditor.tsx');const {defaultConfig}=await import('/src/model.ts');
-      createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement('div',{className:'app'},React.createElement('header',{className:'app-header'},'AI Micro'),React.createElement('main',null,React.createElement(NativeEditor,{config:{...defaultConfig(),activeAgentId:'codex-desktop'},onBack:()=>window.backCount++,platform:'windows',ready:true})))));
+      createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement('div',{className:'app'},React.createElement('header',{className:'app-header'},'AI Micro Studio'),React.createElement('main',null,React.createElement(NativeEditor,{config:{...defaultConfig(),activeAgentId:'codex-desktop'},onBack:()=>window.backCount++,platform:'windows',ready:true})))));
       </script></body></html>` }));
     const key = n => page.getByRole('button', { name: new RegExp('^K0' + n + '，') });
     const mode = page.getByLabel('六个 Agent 键模式');

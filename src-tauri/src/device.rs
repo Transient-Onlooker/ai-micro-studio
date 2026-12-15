@@ -227,7 +227,7 @@ fn connection_message(error: &str, os: &str) -> (&'static str, &'static str) {
     let lower = error.to_ascii_lowercase();
     let hid = ["hid_open_path", "hidapi", "iohid", "iokit/"].iter().any(|v| lower.contains(v));
     if os == "macos" && hid && ["e00002e2", "not permitted", "e00002c1", "privilege violation"].iter().any(|v| lower.contains(v)) {
-        ("hid-access-blocked", "系统未允许 AI Micro 访问设备，请检查输入监控权限")
+        ("hid-access-blocked", "系统未允许 AI Micro Studio 访问设备，请检查输入监控权限")
     } else if lower.contains("e00002d8") || lower.contains("not ready") {
         ("device-not-ready", "设备暂未准备好，正在自动重连。请保持设备开机，稍后再试。")
     } else if ["disconnected", "device removed", "no such device", "not connected"].iter().any(|v| lower.contains(v)) {
@@ -273,7 +273,7 @@ fn device_open_error(raw: &str, os: &str, bluetooth: bool) -> String {
     let transport = if bluetooth { "蓝牙 HID" } else { "USB HID" };
     let lower = raw.to_ascii_lowercase();
     if lower.contains("e00002e2") || lower.contains("not permitted") {
-        format!("{transport} 访问被系统拒绝，请检查 AI Micro 的输入监控权限；若更新或重签名后才出现，请移除旧授权，重新添加应用程序中的 AI Micro 并重启应用。原始错误：{raw}")
+        format!("{transport} 访问被系统拒绝，请检查 AI Micro Studio 的输入监控权限。若更新或重签名后才出现，请移除旧授权，重新添加应用程序中的 AI Micro Studio 并重启应用。原始错误：{raw}")
     } else if lower.contains("e00002c1") || lower.contains("privilege violation") {
         format!("{transport} 打开被系统拒绝；本版本已启用非独占访问，请保留此错误并核对实际运行版本及输入监控权限。原始错误：{raw}")
     } else {

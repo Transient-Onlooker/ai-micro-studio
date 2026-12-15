@@ -1,6 +1,6 @@
 {
-  "name": "ai-micro-companion",
-  "version": "0.2.107",
+  "name": "ai-micro-studio",
+  "version": "0.2.108",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -20,7 +20,8 @@
     "test:activation": "node --test scripts/test-agent-activation.mjs",
     "test:deepseek": "node --test plugins/deepseek/*.test.js scripts/test-deepseek-bundle.mjs",
     "test:accessibility": "node --test scripts/test-accessibility.mjs",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "desktop:setup": "tauri build --bundles nsis && node scripts/stage-windows-setup.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

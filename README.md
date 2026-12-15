@@ -1,8 +1,10 @@
-# AI Micro Companion
+# AI Micro Studio
+
+**AI Micro Studio，你的 AI Agent 控制中心。**
 
 虾米实验室 AI Micro 键盘的桌面上位机，适用于 Windows 和 macOS。用六个会话键查看任务状态和切换会话，用功能键、旋钮和摇杆控制当前启用的 Agent。
 
-**源码版 0.2.107**　[固件接口](docs/firmware-api.md) · [如何贡献](CONTRIBUTING.md) · [AI 编程指引](AGENTS.md) · [MIT 许可](LICENSE)
+**源码版 0.2.108**　[固件接口](docs/firmware-api.md) · [如何贡献](CONTRIBUTING.md) · [AI 编程指引](AGENTS.md) · [MIT 许可](LICENSE)
 
 这里公开桌面界面、内置 Agent 适配、社区插件接入、USB 和蓝牙 HID 通信、灯光与按键控制、设备配置以及电脑端升级和验签逻辑。键盘内部运行的固件保持闭源。编译本工程无需固件工程、固件镜像或虾米实验室的签名密钥。
 
@@ -20,8 +22,8 @@
 仅查看协议示例需 Node.js 22.12 或更新的 22.x 版本。以下命令不会访问键盘或 Agent 账号。
 
 ```sh
-git clone https://github.com/xiami-lab/ai-micro-companion.git
-cd ai-micro-companion
+git clone https://github.com/xiami-lab/ai-micro-studio.git
+cd ai-micro-studio
 npm run protocol:demo
 ```
 
@@ -40,8 +42,15 @@ npm run test:core
 
 - `npm run dev` 启动本机网页预览，适合界面开发，无法验证真实设备能力。
 - `npm run tauri -- dev` 启动桌面程序。正式版与本地构建使用相同的应用标识、配置和设备通道。请先退出正在运行的上位机，建议用独立测试用户进行联调。
-- Windows 安装包使用 `npm run tauri -- build --bundles nsis`，macOS 应用使用 `npm run tauri -- build --bundles app`。公开源码默认关闭在线更新签名产物生成。安装自编译版本可能覆盖现有上位机。
+- Windows x64 安装包使用 `npm run desktop:setup`，输出文件为 `AI-Micro-Studio-Setup.exe`，macOS 应用使用 `npm run tauri -- build --bundles app`。公开源码默认关闭在线更新签名产物生成。安装自编译版本可能覆盖现有上位机。
 - 连接实体键盘时，一次只运行一个设备客户端。导入社区插件的 `manifest.json` 只登记元数据，适配器由用户单独运行。请审查第三方代码，配对信息只交给可信的本机进程。
+
+## 从旧版本升级
+
+软件从 0.2.108 起使用 AI Micro Studio 名称。键盘仍显示为 AI Micro。继续使用原有应用标识、配置目录、开机启动标识及可执行文件名，以便旧版设置和已登记的 Hook 继续生效。
+
+- Windows 升级时请使用原安装目录。新版安装器会检查原安装信息，仅迁移属于该应用的旧入口。
+- macOS 通过应用内更新后，应用文件仍可能保留原来的文件名。手动安装请先退出旧版，确认只保留一份应用，按系统提示核对辅助功能和输入监控权限。
 
 ## 功能与平台
 

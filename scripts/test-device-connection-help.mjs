@@ -26,6 +26,7 @@ test('compact guidance has one action, no copy panel and disappears on recovery'
  try {
   await render(denied);assert.equal(opened,0);assert.equal(checked,0);
   assert.match(document.body.textContent,/输入监控/);
+  assert.match(document.body.textContent,/允许 AI Micro Studio/);
   assert.doesNotMatch(document.body.textContent,/hid_open_path|0xE00002E2|not permitted/);
   assert.equal(document.querySelectorAll('button').length,1);
   assert.equal(document.querySelector('textarea, details'),null);

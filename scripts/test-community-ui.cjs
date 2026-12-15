@@ -96,6 +96,12 @@ async function run(browser, files, desktop) {
   };
   try {
     await get('添加 Agent').waitFor();
+    assert.equal(await page.locator('.brand strong').innerText(), 'AI Micro Studio');
+    assert.ok(await page.locator('.app-header').evaluate(node => {
+      const label = document.createRange();
+      label.selectNodeContents(node.querySelector('.brand strong'));
+      return label.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth;
+    }), '软件名称应单行显示，标题栏不应产生水平滚动');
     assert.deepEqual(await page.locator('.agent-name').allTextContents(),
       ['Codex', 'Claude Code', 'WorkBuddy', 'DeepSeek Harness', 'Antigravity', 'Cursor']);
     if (!desktop) await shot('home');

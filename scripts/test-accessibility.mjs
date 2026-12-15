@@ -22,7 +22,7 @@ try {
     }
   }] });
   const { AccessibilityPermission, needsAccessibilityNotice } = createRequire(import.meta.url)(outfile);
-  const status = { platform:'macos', accessibilityGranted:false, accessibilityPermissions:{axTrusted:false,cgPostEvent:false,applicationPath:'/Applications/AI Micro.app'}, deviceConnected:true, controlReady:true, battery:100, reason:'ready' };
+  const status = { platform:'macos', accessibilityGranted:false, accessibilityPermissions:{axTrusted:false,cgPostEvent:false,applicationPath:'/Applications/AI Micro Studio.app'}, deviceConnected:true, controlReady:true, battery:100, reason:'ready' };
   test('connected HID does not hide denied scroll permission; native Codex remains independent', () => {
     assert.equal(needsAccessibilityNotice(status,'claude-desktop',null),true);
     assert.equal(needsAccessibilityNotice(status,'workbuddy',null),true);
@@ -30,6 +30,7 @@ try {
     assert.equal(needsAccessibilityNotice(status,null,'claude-desktop'),true);
     const html = renderToStaticMarkup(createElement(AccessibilityPermission,{status,banner:true}));
     assert.match(html,/读取界面的权限未生效/); assert.match(html,/去设置/); assert.match(html,/修复说明/);
+    assert.match(html,/允许 AI Micro Studio/);
   });
   test('AX reading and event posting failures have distinct diagnostics', () => {
     const mixed={...status,accessibilityPermissions:{...status.accessibilityPermissions,axTrusted:true}};
@@ -47,7 +48,7 @@ try {
   });
   test('repair guidance covers stale enabled entries without claiming to grant permission', () => {
     const html = renderToStaticMarkup(createElement(AccessibilityPermission,{status}));
-    for(const text of ['未授权或授权已失效','旧条目','应用程序','重新打开','本人完成']) assert.ok(html.includes(text),text);
+    for(const text of ['未授权或授权已失效','旧条目','应用程序','AI Micro Studio','重新打开','本人完成']) assert.ok(html.includes(text),text);
   });
   test('Windows and browser never display macOS permission controls', () => {
     for(const platform of ['windows','browser']) {

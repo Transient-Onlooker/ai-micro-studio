@@ -141,7 +141,7 @@ pub fn install_at(directory: &Path, config_dir: &Path, server: &HookServer) -> R
     let backup = config_dir.join("backups").join(format!("workbuddy-settings-{}.json",now_ms()));
     fs::create_dir_all(backup.parent().unwrap()).map_err(|e| e.to_string())?;
     fs::write(backup, &original).map_err(|e| e.to_string())?;
-    if fs::read(&path).unwrap_or_else(|_| b"{}".to_vec()) != original { return Err("WorkBuddy 设置正在变化，请重启 AI Micro 重试".into()); }
+    if fs::read(&path).unwrap_or_else(|_| b"{}".to_vec()) != original { return Err("WorkBuddy 设置正在变化，请重启 AI Micro Studio 重试".into()); }
     write_json(&path, &next)
 }
 #[derive(Clone, Serialize, Deserialize)]

@@ -340,9 +340,10 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 pub fn run() {
+    // 沿用原开机启动标识，保留 Windows 启动项禁用状态及 macOS LaunchAgent。
     tauri::Builder::default()
         .manage(updates::Service::default())
-        .plugin(tauri_plugin_autostart::Builder::new().arg("--background").build())
+        .plugin(tauri_plugin_autostart::Builder::new().app_name("AI Micro").arg("--background").build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
@@ -380,11 +381,11 @@ pub fn run() {
                 brightness_preview: Mutex::new(brightness::Preview::default()),
                 cue_preview: Mutex::new(cue_preview::Preview::default()),
             });
-            let show = MenuItem::with_id(app, "show", "打开 AI Micro", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "退出 AI Micro", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "打开 AI Micro Studio", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "退出 AI Micro Studio", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             let mut tray = TrayIconBuilder::new()
-                .tooltip("AI Micro")
+                .tooltip("AI Micro Studio")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, event| {
@@ -474,7 +475,7 @@ pub fn run() {
             select_claude_request
         ])
         .build(tauri::generate_context!())
-        .expect("AI Micro 启动失败；原配置已保留")
+        .expect("AI Micro Studio 启动失败，原配置已保留")
         .run(|_app, _event| {
             // 关闭窗口后程序仍在托盘运行；点击 macOS Dock 图标时恢复主窗口。
             #[cfg(target_os = "macos")]

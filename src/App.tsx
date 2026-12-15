@@ -138,7 +138,7 @@ export default function App() {
       <header className="app-header">
         <div className="brand">
           <img src="/assets/ai-micro.png" alt="" />
-          <strong>AI Micro</strong>
+          <strong>AI Micro Studio</strong>
         </div>
         <div className="header-device">
           <span className="connection-summary">
@@ -191,7 +191,7 @@ export default function App() {
         {!pluginProgress && <button className="btn" onClick={() => setPluginNotice("")}>知道了</button>}
       </div>}
       {updates.snapshot.app.phase === "available" && panel !== "settings" && <div className="update-banner" role="status">
-        <span>AI Micro {updates.snapshot.app.version} 已可更新</span><button className="btn" onClick={() => setPanel("settings")}>查看更新</button>
+        <span>AI Micro Studio {updates.snapshot.app.version} 已可更新</span><button className="btn" onClick={() => setPanel("settings")}>查看更新</button>
       </div>}
       {error && (
         <div className="error-banner" role="alert">

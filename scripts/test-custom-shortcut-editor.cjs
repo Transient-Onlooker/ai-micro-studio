@@ -21,7 +21,7 @@ if (!evidence) throw Error('必须指定 AI_MICRO_TEST_OUTPUT');
       const agent=new URLSearchParams(location.search).get('agent');
       const initial=defaultConfig();initial.activeAgentId=agent;initial.bindings[agent+':K07:press']={name:'我的复制',action:'shortcut',key:'C',modifiers:['Ctrl'],foregroundOnly:true};
       window.original=structuredClone(initial);window.saved=null;
-      function App(){const [config,setConfig]=React.useState(initial);return React.createElement('div',{className:'app'},React.createElement('header',{className:'app-header'},'AI Micro'),React.createElement('main',null,React.createElement(Editor,{config,agent,platform:'windows',busy:false,ready:true,onBack:()=>{},onIntegration:()=>{},onSave:async c=>{window.saved=structuredClone(c);setConfig(c);return true;}})));}
+      function App(){const [config,setConfig]=React.useState(initial);return React.createElement('div',{className:'app'},React.createElement('header',{className:'app-header'},'AI Micro Studio'),React.createElement('main',null,React.createElement(Editor,{config,agent,platform:'windows',busy:false,ready:true,onBack:()=>{},onIntegration:()=>{},onSave:async c=>{window.saved=structuredClone(c);setConfig(c);return true;}})));}
       createRoot(document.getElementById('root')).render(React.createElement(App));
     </script></body></html>`}));
     for (const agent of ['claude-desktop','workbuddy']) {

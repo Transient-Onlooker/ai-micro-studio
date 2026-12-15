@@ -287,7 +287,7 @@ pub fn scroll(agent: &str, up: bool) -> Result<(), String> {
     if !foreground().is_some_and(|p| matches(agent, &p)) { return Err("目标应用不在前台".into()); }
     let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication().ok_or("目标应用不可用")?;
     unsafe {
-        if crate::accessibility::granted() != Some(true) { return Err("请在系统设置中允许 AI Micro 辅助功能权限".into()); }
+        if crate::accessibility::granted() != Some(true) { return Err("请在系统设置中允许 AI Micro Studio 使用辅助功能".into()); }
         if CGEventSourceFlagsState(0) & 0x1e0000 != 0 { return Err("请先松开修饰键".into()); }
         // Route like a real wheel at the current pointer, without moving it.
         // Hit-test the owning process first so another app cannot receive scroll.

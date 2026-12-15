@@ -30,7 +30,7 @@ fs.mkdirSync(evidence,{recursive:true});
  const React=(await import('/node_modules/.vite/deps/react.js')).default;const {createRoot}=(await import('/node_modules/.vite/deps/react-dom_client.js')).default;
  const {Editor}=await import('/src/Editor.tsx');const {defaultConfig}=await import('/src/model.ts');window.config={...defaultConfig(),activeAgentId:'claude-desktop'};
  window.originalBindings=JSON.stringify(window.config.bindings);
- createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement('div',{className:'app'},React.createElement('header',{className:'app-header'},'AI Micro · 隔离验收'),React.createElement('main',null,React.createElement(Editor,{config:window.config,agent:'claude-desktop',onBack:()=>{},onIntegration:()=>{},onSave:async()=>true,platform:'windows',busy:false,ready:false})))));
+ createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement('div',{className:'app'},React.createElement('header',{className:'app-header'},'AI Micro Studio · 隔离验收'),React.createElement('main',null,React.createElement(Editor,{config:window.config,agent:'claude-desktop',onBack:()=>{},onIntegration:()=>{},onSave:async()=>true,platform:'windows',busy:false,ready:false})))));
  </script></body></html>`}));
  await page.goto(origin+'/slot-check');
  // 多来源由桌面服务自动识别。使用返回的会话，保存绑定时不能写回旧的手选来源。

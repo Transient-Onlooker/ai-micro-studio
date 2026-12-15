@@ -75,7 +75,7 @@ impl Integration {
             Ok(()) => {
                 let previous=PathBuf::from(&self.status.directory);
                 let notice=if previous!=directory && self.status.configured {
-                    workbuddy::remove_at(&previous,&self.config_dir).err().map(|_|"新目录已接入，原目录中的 AI Micro Hook 未能清理。".to_string())
+                    workbuddy::remove_at(&previous,&self.config_dir).err().map(|_|"新目录已接入，原目录中的 AI Micro Studio Hook 未能清理。".to_string())
                 } else {None};
                 self.status=IntegrationStatus {directory:directory.to_string_lossy().into_owned(),custom_path:custom,configured:true,error:None,notice};
                 Ok(self.status.clone())

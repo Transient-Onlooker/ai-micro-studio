@@ -26,7 +26,7 @@ export function useUpdates() {
   }, []);
   async function act(command: string, args?: Record<string, unknown>) {
     if (locked.current) return;
-    if (!desktop) { setError("请在已安装的 AI Micro 中使用更新功能"); return; }
+    if (!desktop) { setError("请在已安装的 AI Micro Studio 中使用更新功能"); return; }
     locked.current = true; setRunning(true); setError("");
     try { await invoke(command, args); }
     catch (e) { setError(String(e)); }
@@ -57,7 +57,7 @@ export function UpdatesSection({ updates }: { updates: ReturnType<typeof useUpda
       const item = snapshot[kind], isFirmware = kind === "firmware";
       const active = ["downloading", "verifying", "installing", "writing", "reconnecting"].includes(item.phase);
       return <section className="update-section" key={kind} aria-label={isFirmware ? "设备固件更新" : "上位机更新"}>
-        <div className="update-heading"><h3>{isFirmware ? "设备固件" : "AI Micro 上位机"}</h3><span>{item.current || "USB 连接后读取"}</span></div>
+        <div className="update-heading"><h3>{isFirmware ? "设备固件" : "AI Micro Studio"}</h3><span>{item.current || "USB 连接后读取"}</span></div>
         <p role="status">{labels[item.phase] || item.phase}{item.phase === "available" && ` · ${item.version}`}</p>
         {active && <progress max={100} value={item.progress} aria-label={isFirmware ? "固件更新进度" : "上位机更新进度"} />}
         {item.notes && ["available", "installed"].includes(item.phase) && <p className="update-notes">{item.notes}</p>}

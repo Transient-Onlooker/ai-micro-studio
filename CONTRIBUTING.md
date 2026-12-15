@@ -1,4 +1,4 @@
-# 给 AI Micro 贡献代码
+# 给 AI Micro Studio 贡献代码
 
 ## 在这里提交 Agent 适配
 
@@ -10,11 +10,11 @@
 
 ## 开发流程
 
-1. 新功能先开 [Issue](https://github.com/xiami-lab/ai-micro-companion/issues/new)，写明目标应用和版本、操作系统、交互预期，说明哪些动作可以可靠地回读。检查是否已有维护者在接入。
+1. 新功能先开 [Issue](https://github.com/xiami-lab/ai-micro-studio/issues/new)，写明目标应用和版本、操作系统、交互预期，说明哪些动作可以可靠地回读。检查是否已有维护者在接入。
 2. Fork 后从 `main` 创建分支。一次 PR 聚焦一项改动。使用 AI 工具时可参考 [AGENTS.md](AGENTS.md)。提交人须能解释更改，并亲自检查权限、失败处理和测试结果。
 3. 对照[开发说明](README.md)安装依赖。修改前保存当前配置。测试使用虚构会话和临时目录，不写入真实用户的 Agent 配置。
 4. 在干净的工作区运行 `npm ci`、`npm run build`、`npm test`、`npm run test:core`。若调整协议，请更新[命令表](docs/firmware-api.json)、[接口说明](docs/firmware-api.md)、离线示例和边界测试。可选的浏览器脚本需要独立的 Playwright 和 Edge 环境，以及各脚本指定的测试页面地址和输出目录。
-5. 通过 [Pull Request](https://github.com/xiami-lab/ai-micro-companion/compare)提交实现、回归测试和简洁的使用说明。优先使用草稿 PR，按模板列出能让其他人复现的操作与结果。
+5. 通过 [Pull Request](https://github.com/xiami-lab/ai-micro-studio/compare)提交实现、回归测试和简洁的使用说明。优先使用草稿 PR，按模板列出能让其他人复现的操作与结果。
 
 ## 新增 Agent 时检查
 

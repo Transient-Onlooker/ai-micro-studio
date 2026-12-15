@@ -44,7 +44,7 @@ export function IntegrationPanel({ onClose, agent = "workbuddy" }: { onClose: ()
       <div className="path-value">{integration?.directory || "尚未选择"}</div>
     </div>
     {(error || integration?.error) && <p className="integration-error" role="alert">{error || integration?.error}</p>}
-    {enableDefaultClaude && <p className="panel-note">点击“启用状态与提醒”会在默认目录配置 AI Micro 的状态事件接入；已有模型、密钥和权限设置保持不变。启用后请在 Claude 桌面版新建本地 Code 会话。</p>}
+    {enableDefaultClaude && <p className="panel-note">点击“启用状态与提醒”会在默认目录配置 AI Micro Studio 的状态事件接入。已有模型、密钥和权限设置保持不变。启用后请在 Claude 桌面版新建本地 Code 会话。</p>}
     {!integration?.configured && !error && !integration?.error && <p className="panel-note">请先打开一次 {name}，再重新检测或选择配置目录。</p>}
     {integration?.notice && <p className="panel-note">{integration.notice}</p>}
     {isClaude && (claude.error || claude.snapshot?.error) && <p className="integration-error" role="alert">{claude.error || claude.snapshot?.error}</p>}

@@ -19,8 +19,8 @@ export function DeviceConnectionHelp({ status }: { status: RuntimeStatus }) {
   };
   return <aside className="permission-banner" aria-label="设备连接修复">
     <div className="permission-copy">
-      <p role="status">{error || "设备访问权限未生效。请在“输入监控”中允许 AI Micro。"}</p>
-      <p className="permission-secondary">已开启仍无效？移除旧条目，重新添加 AI Micro 并重启应用。</p>
+      <p role="status">{error || "设备访问权限未生效。请在“输入监控”中允许 AI Micro Studio。"}</p>
+      <p className="permission-secondary">已开启仍无效？移除旧条目，重新添加 AI Micro Studio 并重启应用。</p>
     </div>
     <div className="permission-actions">
       <button className="btn" disabled={opening} onClick={() => void open()}>{opening ? "正在打开…" : "去设置"}</button>

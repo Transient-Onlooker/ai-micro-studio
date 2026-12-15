@@ -1,4 +1,4 @@
-# AI Micro Companion 开发约定
+# AI Micro Studio 开发约定
 
 先读 [README](README.md) 和[贡献指南](CONTRIBUTING.md)。按用户选择的语言沟通。保留其他人的修改和现有配置。
 
