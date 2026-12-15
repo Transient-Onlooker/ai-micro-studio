@@ -1,6 +1,6 @@
 # AI Micro 通用 Agent 固件通信参考
 
-本文以通用固件 `0.2.18-ai-micro-agent` 和协议 `ai-micro-agent-v1` 为基线。AI Micro Studio 自 0.2.107 起同时支持第 11 节的未发布扩展。本文按命令处理与电脑端收发代码核对，未进行实体设备验收。其他版本请先读取握手能力和各配置接口的版本。
+本文以通用固件 `0.2.18-ai-micro-agent` 和协议 `ai-micro-agent-v1` 为基线。AI Micro Studio 自 0.2.107 起支持第 11 节的可选扩展。Windows 已在通用固件 0.2.19 的开发版上通过 USB 验证 WorkBuddy 六槽状态及选中位置回读。其他版本请先读取握手能力和各配置接口的版本。
 
 [机器可读的 HID 命令表](firmware-api.json)和[离线编码示例](../scripts/device-protocol.mjs)可配合使用。在仓库运行 `npm run protocol:demo` 查看示例分片。此命令不连接设备，生成的会话仅用于演示。
 
@@ -286,9 +286,9 @@
 - **固件更新。** 仅使用桌面升级流程和与设备匹配的正式签名包。读信息使用 `UPDATE_INFO` / `CMUPDATE_INFO`。更新阶段由独占的串口连接协调 `UPDATE_BEGIN`、`CMUPDATE_READY`、二进制数据及 `CMUPDATE_ACK`、`UPDATE_END` 和 `CMUPDATE_COMPLETE`。错误返回 `CMUPDATE_ERROR`。接收二进制的阶段不能插入普通文本查询或把 `UPDATE_ABORT` 当成任意时刻都可发送的指令。升级前停止普通控制，重启后重新枚举、握手并核对版本。
 - **接口边界。** 本文不定义固件镜像、签名制作及恢复出厂流程。上位机中针对其他版本或受控环境的测试命令不代表此版本具备该能力。例如 `AMTEST` 不在本版的 HID 命令集中。
 
-## 11. 未发布的可选扩展
+## 11. 通用固件 0.2.19 的可选状态回读
 
-**`agent-state-readback` 不包含在 0.2.18 中。** 仅当未来固件在握手能力数组中显式声明此项时，客户端才可按下表解读 `AMSTATUS` 新增字段。已有状态字段全部保留，兼容查询 `MKSTATUS` 不增加这些字段。
+**`agent-state-readback` 不包含在 0.2.18 中。** 仅当固件在握手能力数组中显式声明此项时，客户端才可按下表解读 `AMSTATUS` 新增字段。已有状态字段全部保留，兼容查询 `MKSTATUS` 不增加这些字段。
 
 | 字段 | 类型 | 意义 |
 | --- | --- | --- |
@@ -302,7 +302,7 @@
 以下为扩展版响应示例，仅用于与新能力联调。
 
 ```text
-← AMSTATUS\t{"batteryValid":true,"batteryPercent":76,"mode":"generic","nativeHostReady":false,"completionEvents":2,"buzzerEnabled":true,"firmwareVersion":"0.2.19-dev-ai-micro-agent","brightness":60,"online":true,"keyMode":"sessions","states":"241000","selectedSlot":2}
+← AMSTATUS\t{"batteryValid":true,"batteryPercent":76,"mode":"generic","nativeHostReady":false,"completionEvents":2,"buzzerEnabled":true,"firmwareVersion":"0.2.19-ai-micro-agent","brightness":60,"online":true,"keyMode":"sessions","states":"241000","selectedSlot":2}
 ```
 
 ## 电脑端实现参考

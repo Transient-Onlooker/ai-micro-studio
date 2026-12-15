@@ -90,9 +90,9 @@ pub fn open_claude_session(url: &str) -> Result<(),String> {
     {Err("当前系统尚不支持桌面会话跳转".into())}
 }
 #[cfg(target_os="windows")]
-pub fn claude_running() -> bool { desktop_process_running("claude.exe") }
+pub fn claude_running() -> bool { desktop_process_running(&["claude.exe"]) }
 #[cfg(target_os="windows")]
-fn desktop_process_running(name:&str) -> bool {
+fn desktop_process_running(names:&[&str]) -> bool {
     use windows_sys::Win32::{Foundation::{CloseHandle,INVALID_HANDLE_VALUE},System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot,Process32FirstW,Process32NextW,PROCESSENTRY32W,TH32CS_SNAPPROCESS}};
     unsafe {
         let snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);if snapshot==INVALID_HANDLE_VALUE{return false;}
@@ -100,7 +100,8 @@ fn desktop_process_running(name:&str) -> bool {
         let mut more=Process32FirstW(snapshot,&mut entry);let mut found=false;
         while more!=0 {
             let end=entry.szExeFile.iter().position(|c|*c==0).unwrap_or(entry.szExeFile.len());
-            if String::from_utf16_lossy(&entry.szExeFile[..end]).eq_ignore_ascii_case(name){found=true;break;}
+            let executable=String::from_utf16_lossy(&entry.szExeFile[..end]);
+            if names.iter().any(|name|executable.eq_ignore_ascii_case(name)){found=true;break;}
             more=Process32NextW(snapshot,&mut entry);
         }
         CloseHandle(snapshot);found
@@ -111,9 +112,13 @@ pub fn claude_running() -> bool {objc2_app_kit::NSWorkspace::sharedWorkspace().r
 #[cfg(not(any(target_os="windows",target_os="macos")))]
 pub fn claude_running() -> bool {false}
 
+// 旧版直接运行 WorkBuddy.exe，新版由它启动 versions 目录中的 WorkBuddy-app.exe。
+// 进程快照和前台窗口共用精确文件名，避免将升级服务等辅助程序识别为主程序。
+const WORKBUDDY_WINDOWS_EXES: &[&str] = &["workbuddy.exe", "workbuddy-app.exe"];
+
 pub fn workbuddy_running()->bool {
     #[cfg(target_os="windows")]
-    {desktop_process_running("WorkBuddy.exe")}
+    {desktop_process_running(WORKBUDDY_WINDOWS_EXES)}
     #[cfg(target_os="macos")]
     {objc2_app_kit::NSWorkspace::sharedWorkspace().runningApplications().iter().any(|a|a.bundleURL().and_then(|u|u.path()).is_some_and(|p|matches("workbuddy",&p.to_string())))}
     #[cfg(not(any(target_os="windows",target_os="macos")))]
@@ -231,7 +236,8 @@ pub fn matches(agent: &str, path: &str) -> bool {
         "antigravity" => executable == "antigravity.exe",
         "cursor" => ["cursor.exe", "cursor", "cursor.app"].contains(&executable.as_str()),
         "deepseek" => ["deepseek harness.exe", "deepseek harness", "deepseek harness.app"].contains(&executable.as_str()),
-        "workbuddy" => ["workbuddy.exe", "workbuddy", "workbuddy.app"].contains(&executable.as_str()),
+        "workbuddy" => WORKBUDDY_WINDOWS_EXES.contains(&executable.as_str())
+            || matches!(executable.as_str(), "workbuddy" | "workbuddy.app"),
         "claude-desktop" => ["claude.exe", "claude", "claude.app"].contains(&executable.as_str()),
         "codex-desktop" => ["codex.exe", "codex", "codex.app"].contains(&executable.as_str()),
         _ => false,
@@ -423,6 +429,18 @@ mod tests {
     }
 
     #[test]
+    fn workbuddy_recognizes_both_windows_main_executables_only() {
+        for path in [r"C:\Apps\WorkBuddy\WorkBuddy.exe", r"E:\Apps\WorkBuddy\versions\5.13.1\WorkBuddy-app.exe", "WORKBUDDY-APP.EXE"] {
+            assert!(matches("workbuddy", path));
+            assert!(!matches("claude-desktop", path));
+        }
+        for name in ["WorkBuddyUpdateService.exe", "WorkBuddy-app-helper.exe", "OtherWorkBuddy-app.exe",
+                     "WorkBuddy-app.exe.bak", "WorkBuddy-app.app", "AiMicroWorkBuddyFixture.exe"] {
+            assert!(!matches("workbuddy", name));
+        }
+    }
+
+    #[test]
     fn foreground_matches_exact_application_bundles_and_windows_executables() {
         for (agent, name) in [("workbuddy", "WorkBuddy"), ("claude-desktop", "Claude"), ("codex-desktop", "Codex")] {
             assert!(matches(agent, &format!("/Applications/{name}.app")));
@@ -520,7 +538,7 @@ pub fn activate_agent(_agent:&str)->Result<(),String>{Err("当前系统尚不支
 
 /// Cursor 主应用运行检查，启动器不能复用已经运行且没有调试端口的实例。
 pub fn cursor_agents_running()->bool {
-    #[cfg(target_os="windows")] {desktop_process_running("Cursor.exe")}
+    #[cfg(target_os="windows")] {desktop_process_running(&["Cursor.exe"])}
     #[cfg(target_os="macos")] {objc2_app_kit::NSWorkspace::sharedWorkspace().runningApplications().iter().any(|a|a.bundleURL().and_then(|u|u.path()).is_some_and(|p|matches("cursor",&p.to_string())))}
     #[cfg(not(any(target_os="windows",target_os="macos")))] {false}
 }

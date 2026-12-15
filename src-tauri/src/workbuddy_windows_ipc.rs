@@ -65,6 +65,9 @@ pub fn send(main_window:HWND,exe:&str,url:&str)->Result<bool,String> {
 mod tests {
     use super::*;
     #[test] fn only_safe_workbuddy_session_arguments_and_utf16_frame_are_allowed() {
+        let current=r"C:\Apps\WorkBuddy\versions\5.13.1\WorkBuddy-app.exe";
+        assert!(payload(current,"workbuddy://chat/session-123").is_ok());
+        assert!(payload(r"C:\Apps\WorkBuddy\WorkBuddyUpdateService.exe","workbuddy://chat/session-123").is_err());
         let exe=r"E:\应用 目录\WorkBuddy\WorkBuddy.exe";
         let data=payload(exe,"workbuddy://chat/session-123").unwrap();
         let decoded=String::from_utf16(&data).unwrap();

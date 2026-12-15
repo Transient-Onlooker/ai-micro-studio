@@ -7,6 +7,13 @@ $refs = @((Join-Path $PSScriptRoot '../src-tauri/resources/AiMicro.NativeUia.dll
 Add-Type -TypeDefinition ((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src-tauri/src/workbuddy-ui.cs') -Raw -Encoding UTF8) + [Environment]::NewLine + (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src-tauri/src/workbuddy-uia-native.cs') -Raw -Encoding UTF8)) -ReferencedAssemblies $refs
 $script:checks = 0
 function Check($ok, $message) { if (!$ok) { throw $message }; $script:checks++ }
+$allowed = [AiMicro.WorkBuddyAdapter].GetMethod('AllowedProcess', [Reflection.BindingFlags]'NonPublic, Static')
+foreach ($name in @('WorkBuddy', 'WorkBuddy-app', 'WORKBUDDY-APP')) {
+    Check ($allowed.Invoke($null, @($name))) "应识别主程序 $name"
+}
+foreach ($name in @('WorkBuddyUpdateService', 'WorkBuddy-app-helper', 'OtherWorkBuddy-app', 'AiMicroWorkBuddyFixture', 'WorkBuddy-app.exe')) {
+    Check (!$allowed.Invoke($null, @($name))) "不应识别此进程名 $name"
+}
 $state = New-Object AiMicro.ChoiceState
 Check (!$state.CanConfirm('request-a',3,$true,1000)) '不能默认批准第一项'
 Check ($state.Move('request-a',3,1,1000) -eq 0) '首次向下从第一项开始'

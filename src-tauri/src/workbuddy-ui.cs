@@ -174,11 +174,15 @@ namespace AiMicro {
         }
     }
     public sealed class WorkBuddyAdapter {
+        // ProcessName 不含 .exe。两处窗口校验均须与 platform.rs 的主程序列表保持一致。
+        internal static bool AllowedProcess(string name) {
 #if AI_MICRO_UI_TEST
-        const string AllowedProcessName="AiMicroWorkBuddyFixture";
+            return String.Equals(name, "AiMicroWorkBuddyFixture", StringComparison.OrdinalIgnoreCase);
 #else
-        const string AllowedProcessName="WorkBuddy";
+            return String.Equals(name, "WorkBuddy", StringComparison.OrdinalIgnoreCase)
+                || String.Equals(name, "WorkBuddy-app", StringComparison.OrdinalIgnoreCase);
 #endif
+        }
         [ThreadStatic] static Stopwatch traceClock;
         static void Trace(string stage) {
             if (traceClock == null) traceClock=Stopwatch.StartNew();
@@ -205,7 +209,7 @@ namespace AiMicro {
             foreach (int key in new int[] { 0x10, 0x11, 0x12, 0x5B, 0x5C }) if (GetAsyncKeyState(key) < 0) {Trace("guard-modifier");return false;}
             uint pid; GetWindowThreadProcessId(window, out pid);
             using (var process = Process.GetProcessById((int)pid)) {
-                return String.Equals(process.ProcessName, AllowedProcessName, StringComparison.OrdinalIgnoreCase);
+                return AllowedProcess(process.ProcessName);
             }
         }
         void Clear() { state.Clear(); outline.Hide(); editingInput=null; }
@@ -355,7 +359,7 @@ namespace AiMicro {
             traceClock=Stopwatch.StartNew(); Trace("inspect:" + Thread.CurrentThread.GetApartmentState());
             uint pid; GetWindowThreadProcessId(new IntPtr(handle),out pid);
             using(var process=Process.GetProcessById((int)pid)) {
-                if(!String.Equals(process.ProcessName,AllowedProcessName,StringComparison.OrdinalIgnoreCase)) return new UiReply("error","非 WorkBuddy 窗口");
+                if(!AllowedProcess(process.ProcessName)) return new UiReply("error","非 WorkBuddy 窗口");
             }
             var root=AutomationElement.FromHandle(new IntPtr(handle)); Trace("root");
             var snapshot=Snapshot(root); bool popup=HasPopup(snapshot); bool suspicious; var panel=FindPanel(root,out suspicious,snapshot); Trace("inspect-done");
