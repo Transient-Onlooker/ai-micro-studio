@@ -1,0 +1,160 @@
+{
+  "protocol": "ai-micro-agent-v1",
+  "hardware": "AI Micro",
+  "baseline": "0.2.18-ai-micro-agent",
+  "slots": 6,
+  "transport": {
+    "vid": 12346,
+    "pid": 33632,
+    "usagePage": 65329,
+    "usage": 1,
+    "reportId": 7,
+    "marker": 161,
+    "packetBytes": 20,
+    "chunkBytes": 15,
+    "commandBytes": 127,
+    "responseBytes": 1023,
+    "leaseMs": 3000,
+    "keepaliveMs": 500,
+    "ackTimeoutMs": 800
+  },
+  "capabilities": [
+    "input-events",
+    "hid-report",
+    "slot-states",
+    "selected-slot",
+    "completion-sound",
+    "function-key-lights",
+    "completion-light",
+    "completion-options",
+    "codex-native-mode",
+    "global-brightness",
+    "cue-preview",
+    "agent-cues"
+  ],
+  "optionalExtensions": {
+    "agent-state-readback": {
+      "releasedInBaseline": false,
+      "response": "AMSTATUS",
+      "fields": [
+        "online",
+        "states",
+        "selectedSlot",
+        "keyMode"
+      ]
+    }
+  },
+  "commands": {
+    "AMHELLO": {
+      "type": "hello"
+    },
+    "AMSTATUS": {
+      "type": "query"
+    },
+    "MKSTATUS": {
+      "type": "query"
+    },
+    "AMMODE": {
+      "cap": "codex-native-mode",
+      "payload": "mode"
+    },
+    "AMHEARTBEAT": {
+      "cap": "codex-native-mode",
+      "payload": "none"
+    },
+    "AMBYE": {
+      "payload": "none"
+    },
+    "AMBRIGHT": {
+      "cap": "global-brightness",
+      "payload": "percent"
+    },
+    "AMNOTICE": {
+      "cap": "agent-cues",
+      "payload": "notice"
+    },
+    "AMPREVIEW": {
+      "cap": "cue-preview",
+      "payload": "notice"
+    },
+    "AMKEYMODE": {
+      "cap": "function-key-lights",
+      "payload": "keyMode",
+      "generic": true
+    },
+    "AMFRAME": {
+      "cap": "slot-states",
+      "payload": "frame",
+      "generic": true
+    },
+    "AMSELECT": {
+      "cap": "selected-slot",
+      "payload": "selection",
+      "generic": true
+    },
+    "AMCOMPLETE": {
+      "cap": "completion-sound",
+      "payload": "completion",
+      "generic": true
+    },
+    "AMREPORT": {
+      "cap": "hid-report",
+      "payload": "keyboard",
+      "generic": true
+    }
+  },
+  "messages": [
+    "AMACK",
+    "AMINPUT",
+    "MKERR"
+  ],
+  "inputs": [
+    "K01",
+    "K02",
+    "K03",
+    "K04",
+    "K05",
+    "K06",
+    "K07",
+    "K08",
+    "K09",
+    "K10",
+    "K11",
+    "K12",
+    "K13",
+    "ENC_CW",
+    "ENC_CCW",
+    "ENC_PRESS",
+    "JOY_UP",
+    "JOY_RIGHT",
+    "JOY_DOWN",
+    "JOY_LEFT"
+  ],
+  "states": [
+    "offline",
+    "idle",
+    "running",
+    "approval",
+    "completed",
+    "error",
+    "input"
+  ],
+  "errors": [
+    "inactive_transport",
+    "invalid_session",
+    "stale_session",
+    "invalid_mode",
+    "invalid_brightness",
+    "invalid_preview",
+    "buzzer_muted",
+    "invalid_payload",
+    "mode_owner",
+    "invalid_frame",
+    "invalid_key_mode",
+    "invalid_selection",
+    "invalid_completion",
+    "invalid_report",
+    "report_overflow",
+    "unknown_command"
+  ]
+}

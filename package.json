@@ -1,0 +1,41 @@
+{
+  "name": "ai-micro-companion",
+  "version": "0.2.107",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "plugins:build": "node scripts/build-deepseek-plugin.mjs && node scripts/build-cursor-plugin.mjs && node scripts/prepare-native.mjs",
+    "predev": "npm run plugins:build",
+    "prebuild": "npm run plugins:build",
+    "pretest": "npm run plugins:build",
+    "test": "node --test \"scripts/test-*.mjs\" \"plugins/cursor/*.test.cjs\" \"plugins/shared/*.test.cjs\" \"plugins/deepseek/*.test.js\"",
+    "pretest:core": "npm run plugins:build",
+    "protocol:demo": "node scripts/device-protocol.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test:core": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
+    "test:shortcuts": "node --test scripts/test-shortcuts.mjs",
+    "test:activation": "node --test scripts/test-agent-activation.mjs",
+    "test:deepseek": "node --test plugins/deepseek/*.test.js scripts/test-deepseek-bundle.mjs",
+    "test:accessibility": "node --test scripts/test-accessibility.mjs",
+    "desktop:build": "tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@xiami-lab/ai-micro-agent-sdk": "https://codeload.github.com/xiami-lab/ai-micro-agent-sdk/tar.gz/78a68c7963806efff4dd11a06648f90e69de7d3f",
+    "esbuild": "0.25.12",
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.7.0",
+    "vite": "^6.1.0"
+  }
+}

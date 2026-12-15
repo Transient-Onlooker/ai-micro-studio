@@ -1,0 +1,1989 @@
+{
+  "windows": {
+    "workbuddy:K01:press": {
+      "name": "侧边栏",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "B",
+      "foregroundOnly": true
+    },
+    "workbuddy:K02:press": {
+      "name": "全屏",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "F11",
+      "foregroundOnly": true
+    },
+    "workbuddy:K03:press": {
+      "name": "增大字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "=",
+      "foregroundOnly": true
+    },
+    "workbuddy:K04:press": {
+      "name": "减小字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "-",
+      "foregroundOnly": true
+    },
+    "workbuddy:K05:press": {
+      "name": "上一个对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "[",
+      "foregroundOnly": true
+    },
+    "workbuddy:K06:press": {
+      "name": "下一个对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "]",
+      "foregroundOnly": true
+    },
+    "workbuddy:K07:press": {
+      "name": "上一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "[",
+      "foregroundOnly": true
+    },
+    "workbuddy:K08:press": {
+      "name": "下一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "]",
+      "foregroundOnly": true
+    },
+    "workbuddy:K09:press": {
+      "name": "取消",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Escape",
+      "foregroundOnly": true
+    },
+    "workbuddy:K10:press": {
+      "name": "删除文字",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "workbuddy:K11:press": {
+      "name": "麦克风",
+      "action": "workbuddy-voice",
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "workbuddy:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "workbuddy:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "workbuddy:ENC:cw": {
+      "name": "向上浏览",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "workbuddy:ENC:ccw": {
+      "name": "向下浏览",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "workbuddy:ENC:press": {
+      "name": "唤起／隐藏 WorkBuddy",
+      "action": "shortcut",
+      "modifiers": [
+        "Shift",
+        "Alt"
+      ],
+      "key": "W",
+      "foregroundOnly": false
+    },
+    "workbuddy:JOY:up": {
+      "name": "上一选项",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "workbuddy:JOY:down": {
+      "name": "下一选项",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "workbuddy:JOY:left": {
+      "name": "展开／收起会话栏",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "B",
+      "foregroundOnly": true
+    },
+    "workbuddy:JOY:right": {
+      "name": "定位当前会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "key": "E",
+      "foregroundOnly": true
+    },
+    "workbuddy:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K01:press": {
+      "name": "侧边栏",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "B",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K02:press": {
+      "name": "全屏",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "F11",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K03:press": {
+      "name": "增大字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "=",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K04:press": {
+      "name": "减小字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "-",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K05:press": {
+      "name": "上一个对话",
+      "action": "shortcut",
+      "key": "Tab",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "foregroundOnly": true
+    },
+    "claude-desktop:K06:press": {
+      "name": "下一个对话",
+      "action": "shortcut",
+      "key": "Tab",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "foregroundOnly": true
+    },
+    "claude-desktop:K07:press": {
+      "name": "取消",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Escape",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K08:press": {
+      "name": "全选",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K09:press": {
+      "name": "退格",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K10:press": {
+      "name": "撤销",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "Z",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K11:press": {
+      "name": "Claude 语音",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "D",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "claude-desktop:ENC:cw": {
+      "name": "向下浏览",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "claude-desktop:ENC:ccw": {
+      "name": "向上浏览",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "claude-desktop:ENC:press": {
+      "name": "唤起 Claude Code",
+      "action": "claude-activate",
+      "key": "",
+      "modifiers": [],
+      "foregroundOnly": false
+    },
+    "claude-desktop:JOY:up": {
+      "name": "光标上移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "claude-desktop:JOY:down": {
+      "name": "光标下移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "claude-desktop:JOY:left": {
+      "name": "光标左移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowLeft",
+      "foregroundOnly": true
+    },
+    "claude-desktop:JOY:right": {
+      "name": "光标右移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowRight",
+      "foregroundOnly": true
+    },
+    "claude-desktop:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K01:press": {
+      "name": "全选",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K02:press": {
+      "name": "复制",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "C",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K03:press": {
+      "name": "粘贴",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "V",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K04:press": {
+      "name": "剪切",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "X",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K05:press": {
+      "name": "撤销",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "Z",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K06:press": {
+      "name": "重做",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "key": "Z",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K07:press": {
+      "name": "查找",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "F",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K08:press": {
+      "name": "批准（待接入）",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K09:press": {
+      "name": "拒绝（待接入）",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K10:press": {
+      "name": "换行",
+      "action": "shortcut",
+      "modifiers": [
+        "Shift"
+      ],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K11:press": {
+      "name": "退格",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K12:press": {
+      "name": "新建会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "codex-desktop:ENC:cw": {
+      "name": "下一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "Tab",
+      "foregroundOnly": true
+    },
+    "codex-desktop:ENC:ccw": {
+      "name": "上一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "key": "Tab",
+      "foregroundOnly": true
+    },
+    "codex-desktop:ENC:press": {
+      "name": "新建会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:up": {
+      "name": "光标上移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:down": {
+      "name": "光标下移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:left": {
+      "name": "光标左移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowLeft",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:right": {
+      "name": "光标右移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowRight",
+      "foregroundOnly": true
+    },
+    "codex-desktop:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "deepseek:K07:press": {
+      "name": "搜索会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "K",
+      "foregroundOnly": true
+    },
+    "deepseek:K08:press": {
+      "name": "停止生成",
+      "action": "deepseek-cancel",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K09:press": {
+      "name": "允许本次请求",
+      "action": "deepseek-approve",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K10:press": {
+      "name": "拒绝请求",
+      "action": "deepseek-deny",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K11:press": {
+      "name": "微信输入法",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Meta"
+      ],
+      "key": "",
+      "foregroundOnly": false
+    },
+    "deepseek:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "deepseek:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "deepseek:K01:press": {
+      "name": "会话 1",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K02:press": {
+      "name": "会话 2",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K03:press": {
+      "name": "会话 3",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K04:press": {
+      "name": "会话 4",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K05:press": {
+      "name": "会话 5",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K06:press": {
+      "name": "会话 6",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:ENC:cw": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:ENC:ccw": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:ENC:press": {
+      "name": "静音",
+      "action": "volume-mute",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": false
+    },
+    "deepseek:JOY:up": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:JOY:down": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:JOY:left": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:JOY:right": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:K01:press": {
+      "name": "上一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "antigravity:K02:press": {
+      "name": "下一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "antigravity:K03:press": {
+      "name": "搜索会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "K",
+      "foregroundOnly": true
+    },
+    "antigravity:K04:press": {
+      "name": "聚焦输入框",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "L",
+      "foregroundOnly": true
+    },
+    "antigravity:K05:press": {
+      "name": "对话内查找",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "F",
+      "foregroundOnly": true
+    },
+    "antigravity:K06:press": {
+      "name": "查找文件",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "P",
+      "foregroundOnly": true
+    },
+    "antigravity:K07:press": {
+      "name": "命令面板",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "key": "P",
+      "foregroundOnly": true
+    },
+    "antigravity:K08:press": {
+      "name": "关闭当前弹层",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Escape",
+      "foregroundOnly": true
+    },
+    "antigravity:K09:press": {
+      "name": "换行",
+      "action": "shortcut",
+      "modifiers": [
+        "Shift"
+      ],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "antigravity:K10:press": {
+      "name": "退格",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "antigravity:K11:press": {
+      "name": "微信输入法",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Meta"
+      ],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "antigravity:K13:press": {
+      "name": "发送消息",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "antigravity:ENC:cw": {
+      "name": "向下浏览",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:ENC:ccw": {
+      "name": "向上浏览",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:ENC:press": {
+      "name": "聚焦输入框",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "L",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:up": {
+      "name": "光标上移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:down": {
+      "name": "光标下移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:left": {
+      "name": "光标左移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowLeft",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:right": {
+      "name": "光标右移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowRight",
+      "foregroundOnly": true
+    },
+    "antigravity:TOUCH:tap": {
+      "name": "",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K07:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "key": "Enter",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K08:press": {
+      "name": "退出当前操作",
+      "action": "shortcut",
+      "key": "Escape",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K09:press": {
+      "name": "换行",
+      "action": "shortcut",
+      "key": "Enter",
+      "modifiers": [
+        "Shift"
+      ],
+      "foregroundOnly": true
+    },
+    "cursor:K10:press": {
+      "name": "删除／退格",
+      "action": "shortcut",
+      "key": "Backspace",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K11:press": {
+      "name": "粘贴",
+      "action": "shortcut",
+      "key": "V",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "foregroundOnly": true
+    },
+    "cursor:K12:press": {
+      "name": "命令菜单",
+      "action": "shortcut",
+      "key": "/",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K13:press": {
+      "name": "全选",
+      "action": "shortcut",
+      "key": "A",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "foregroundOnly": true
+    },
+    "cursor:K01:press": {
+      "name": "会话 1",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K02:press": {
+      "name": "会话 2",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K03:press": {
+      "name": "会话 3",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K04:press": {
+      "name": "会话 4",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K05:press": {
+      "name": "会话 5",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K06:press": {
+      "name": "会话 6",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:ENC:cw": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:ENC:ccw": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:ENC:press": {
+      "name": "静音",
+      "action": "volume-mute",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": false
+    },
+    "cursor:JOY:up": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:JOY:down": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:JOY:left": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:JOY:right": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    }
+  },
+  "macos": {
+    "workbuddy:K01:press": {
+      "name": "侧边栏",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "B",
+      "foregroundOnly": true
+    },
+    "workbuddy:K02:press": {
+      "name": "全屏",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Meta"
+      ],
+      "key": "F",
+      "foregroundOnly": true
+    },
+    "workbuddy:K03:press": {
+      "name": "增大字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "=",
+      "foregroundOnly": true
+    },
+    "workbuddy:K04:press": {
+      "name": "减小字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "-",
+      "foregroundOnly": true
+    },
+    "workbuddy:K05:press": {
+      "name": "上一个对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "[",
+      "foregroundOnly": true
+    },
+    "workbuddy:K06:press": {
+      "name": "下一个对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "]",
+      "foregroundOnly": true
+    },
+    "workbuddy:K07:press": {
+      "name": "上一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "[",
+      "foregroundOnly": true
+    },
+    "workbuddy:K08:press": {
+      "name": "下一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "]",
+      "foregroundOnly": true
+    },
+    "workbuddy:K09:press": {
+      "name": "取消",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Escape",
+      "foregroundOnly": true
+    },
+    "workbuddy:K10:press": {
+      "name": "删除文字",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "workbuddy:K11:press": {
+      "name": "麦克风",
+      "action": "workbuddy-voice",
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "workbuddy:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "workbuddy:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "workbuddy:ENC:cw": {
+      "name": "向上浏览",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "workbuddy:ENC:ccw": {
+      "name": "向下浏览",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "workbuddy:ENC:press": {
+      "name": "唤起／隐藏 WorkBuddy",
+      "action": "shortcut",
+      "modifiers": [
+        "Shift",
+        "Alt"
+      ],
+      "key": "W",
+      "foregroundOnly": false
+    },
+    "workbuddy:JOY:up": {
+      "name": "上一选项",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "workbuddy:JOY:down": {
+      "name": "下一选项",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "workbuddy:JOY:left": {
+      "name": "展开／收起会话栏",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "B",
+      "foregroundOnly": true
+    },
+    "workbuddy:JOY:right": {
+      "name": "定位当前会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta",
+        "Shift"
+      ],
+      "key": "E",
+      "foregroundOnly": true
+    },
+    "workbuddy:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K01:press": {
+      "name": "侧边栏",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "B",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K02:press": {
+      "name": "全屏",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Meta"
+      ],
+      "key": "F",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K03:press": {
+      "name": "增大字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "=",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K04:press": {
+      "name": "减小字号",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "-",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K05:press": {
+      "name": "上一个对话",
+      "action": "shortcut",
+      "key": "Tab",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "foregroundOnly": true
+    },
+    "claude-desktop:K06:press": {
+      "name": "下一个对话",
+      "action": "shortcut",
+      "key": "Tab",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "foregroundOnly": true
+    },
+    "claude-desktop:K07:press": {
+      "name": "取消",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Escape",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K08:press": {
+      "name": "全选",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K09:press": {
+      "name": "退格",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K10:press": {
+      "name": "撤销",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "Z",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K11:press": {
+      "name": "Claude 语音",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "D",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "claude-desktop:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "claude-desktop:ENC:cw": {
+      "name": "向下浏览",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "claude-desktop:ENC:ccw": {
+      "name": "向上浏览",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "claude-desktop:ENC:press": {
+      "name": "唤起 Claude Code",
+      "action": "claude-activate",
+      "key": "",
+      "modifiers": [],
+      "foregroundOnly": false
+    },
+    "claude-desktop:JOY:up": {
+      "name": "光标上移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "claude-desktop:JOY:down": {
+      "name": "光标下移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "claude-desktop:JOY:left": {
+      "name": "光标左移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowLeft",
+      "foregroundOnly": true
+    },
+    "claude-desktop:JOY:right": {
+      "name": "光标右移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowRight",
+      "foregroundOnly": true
+    },
+    "claude-desktop:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K01:press": {
+      "name": "全选",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K02:press": {
+      "name": "复制",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "C",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K03:press": {
+      "name": "粘贴",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "V",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K04:press": {
+      "name": "剪切",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "X",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K05:press": {
+      "name": "撤销",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "Z",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K06:press": {
+      "name": "重做",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta",
+        "Shift"
+      ],
+      "key": "Z",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K07:press": {
+      "name": "查找",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "F",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K08:press": {
+      "name": "批准（待接入）",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K09:press": {
+      "name": "拒绝（待接入）",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K10:press": {
+      "name": "换行",
+      "action": "shortcut",
+      "modifiers": [
+        "Shift"
+      ],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K11:press": {
+      "name": "退格",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K12:press": {
+      "name": "新建会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "codex-desktop:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "codex-desktop:ENC:cw": {
+      "name": "下一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl"
+      ],
+      "key": "Tab",
+      "foregroundOnly": true
+    },
+    "codex-desktop:ENC:ccw": {
+      "name": "上一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Shift"
+      ],
+      "key": "Tab",
+      "foregroundOnly": true
+    },
+    "codex-desktop:ENC:press": {
+      "name": "新建会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:up": {
+      "name": "光标上移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:down": {
+      "name": "光标下移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:left": {
+      "name": "光标左移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowLeft",
+      "foregroundOnly": true
+    },
+    "codex-desktop:JOY:right": {
+      "name": "光标右移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowRight",
+      "foregroundOnly": true
+    },
+    "codex-desktop:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "A",
+      "foregroundOnly": true
+    },
+    "deepseek:K07:press": {
+      "name": "搜索会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "K",
+      "foregroundOnly": true
+    },
+    "deepseek:K08:press": {
+      "name": "停止生成",
+      "action": "deepseek-cancel",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K09:press": {
+      "name": "允许本次请求",
+      "action": "deepseek-approve",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K10:press": {
+      "name": "拒绝请求",
+      "action": "deepseek-deny",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K11:press": {
+      "name": "微信输入法",
+      "action": "shortcut",
+      "key": "V",
+      "modifiers": ["Ctrl", "Alt"],
+      "foregroundOnly": true
+    },
+    "deepseek:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "deepseek:K13:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "deepseek:K01:press": {
+      "name": "会话 1",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K02:press": {
+      "name": "会话 2",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K03:press": {
+      "name": "会话 3",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K04:press": {
+      "name": "会话 4",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K05:press": {
+      "name": "会话 5",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:K06:press": {
+      "name": "会话 6",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:ENC:cw": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:ENC:ccw": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:ENC:press": {
+      "name": "静音",
+      "action": "volume-mute",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": false
+    },
+    "deepseek:JOY:up": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:JOY:down": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:JOY:left": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:JOY:right": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "deepseek:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:K01:press": {
+      "name": "上一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "antigravity:K02:press": {
+      "name": "下一个会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Alt"
+      ],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "antigravity:K03:press": {
+      "name": "搜索会话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "K",
+      "foregroundOnly": true
+    },
+    "antigravity:K04:press": {
+      "name": "聚焦输入框",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "L",
+      "foregroundOnly": true
+    },
+    "antigravity:K05:press": {
+      "name": "对话内查找",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "F",
+      "foregroundOnly": true
+    },
+    "antigravity:K06:press": {
+      "name": "查找文件",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "P",
+      "foregroundOnly": true
+    },
+    "antigravity:K07:press": {
+      "name": "命令面板",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta",
+        "Shift"
+      ],
+      "key": "P",
+      "foregroundOnly": true
+    },
+    "antigravity:K08:press": {
+      "name": "关闭当前弹层",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Escape",
+      "foregroundOnly": true
+    },
+    "antigravity:K09:press": {
+      "name": "换行",
+      "action": "shortcut",
+      "modifiers": [
+        "Shift"
+      ],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "antigravity:K10:press": {
+      "name": "退格",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Backspace",
+      "foregroundOnly": true
+    },
+    "antigravity:K11:press": {
+      "name": "微信输入法",
+      "action": "shortcut",
+      "modifiers": [
+        "Ctrl",
+        "Alt"
+      ],
+      "key": "V",
+      "foregroundOnly": true
+    },
+    "antigravity:K12:press": {
+      "name": "新建对话",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "N",
+      "foregroundOnly": true
+    },
+    "antigravity:K13:press": {
+      "name": "发送消息",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "Enter",
+      "foregroundOnly": true
+    },
+    "antigravity:ENC:cw": {
+      "name": "向下浏览",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:ENC:ccw": {
+      "name": "向上浏览",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "antigravity:ENC:press": {
+      "name": "聚焦输入框",
+      "action": "shortcut",
+      "modifiers": [
+        "Meta"
+      ],
+      "key": "L",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:up": {
+      "name": "光标上移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowUp",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:down": {
+      "name": "光标下移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowDown",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:left": {
+      "name": "光标左移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowLeft",
+      "foregroundOnly": true
+    },
+    "antigravity:JOY:right": {
+      "name": "光标右移",
+      "action": "shortcut",
+      "modifiers": [],
+      "key": "ArrowRight",
+      "foregroundOnly": true
+    },
+    "antigravity:TOUCH:tap": {
+      "name": "",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K07:press": {
+      "name": "发送",
+      "action": "shortcut",
+      "key": "Enter",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K08:press": {
+      "name": "退出当前操作",
+      "action": "shortcut",
+      "key": "Escape",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K09:press": {
+      "name": "换行",
+      "action": "shortcut",
+      "key": "Enter",
+      "modifiers": [
+        "Shift"
+      ],
+      "foregroundOnly": true
+    },
+    "cursor:K10:press": {
+      "name": "删除／退格",
+      "action": "shortcut",
+      "key": "Backspace",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K11:press": {
+      "name": "粘贴",
+      "action": "shortcut",
+      "key": "V",
+      "modifiers": [
+        "Meta"
+      ],
+      "foregroundOnly": true
+    },
+    "cursor:K12:press": {
+      "name": "命令菜单",
+      "action": "shortcut",
+      "key": "/",
+      "modifiers": [],
+      "foregroundOnly": true
+    },
+    "cursor:K13:press": {
+      "name": "全选",
+      "action": "shortcut",
+      "key": "A",
+      "modifiers": [
+        "Meta"
+      ],
+      "foregroundOnly": true
+    },
+    "cursor:K01:press": {
+      "name": "会话 1",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K02:press": {
+      "name": "会话 2",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K03:press": {
+      "name": "会话 3",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K04:press": {
+      "name": "会话 4",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K05:press": {
+      "name": "会话 5",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:K06:press": {
+      "name": "会话 6",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:ENC:cw": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:ENC:ccw": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:ENC:press": {
+      "name": "静音",
+      "action": "volume-mute",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": false
+    },
+    "cursor:JOY:up": {
+      "name": "上滚",
+      "action": "scroll-up",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:JOY:down": {
+      "name": "下滚",
+      "action": "scroll-down",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:JOY:left": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:JOY:right": {
+      "name": "未分配",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    },
+    "cursor:TOUCH:tap": {
+      "name": "蓝牙配置",
+      "action": "none",
+      "modifiers": [],
+      "key": "",
+      "foregroundOnly": true
+    }
+  }
+}

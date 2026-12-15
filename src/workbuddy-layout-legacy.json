@@ -1,0 +1,320 @@
+[
+  {
+    "windows": {
+      "workbuddy:K07:press": {
+        "name": "取消",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Escape",
+        "foregroundOnly": true
+      },
+      "workbuddy:K08:press": {
+        "name": "全选",
+        "action": "shortcut",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "key": "A",
+        "foregroundOnly": true
+      },
+      "workbuddy:K09:press": {
+        "name": "退格",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Backspace",
+        "foregroundOnly": true
+      },
+      "workbuddy:K10:press": {
+        "name": "撤销",
+        "action": "shortcut",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "key": "Z",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:up": {
+        "name": "光标上移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowUp",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:down": {
+        "name": "光标下移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowDown",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:left": {
+        "name": "光标左移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowLeft",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:right": {
+        "name": "光标右移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowRight",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:cw": {
+        "name": "向下浏览",
+        "action": "scroll-down",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:ccw": {
+        "name": "向上浏览",
+        "action": "scroll-up",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      }
+    },
+    "macos": {
+      "workbuddy:K07:press": {
+        "name": "取消",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Escape",
+        "foregroundOnly": true
+      },
+      "workbuddy:K08:press": {
+        "name": "全选",
+        "action": "shortcut",
+        "modifiers": [
+          "Meta"
+        ],
+        "key": "A",
+        "foregroundOnly": true
+      },
+      "workbuddy:K09:press": {
+        "name": "退格",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Backspace",
+        "foregroundOnly": true
+      },
+      "workbuddy:K10:press": {
+        "name": "撤销",
+        "action": "shortcut",
+        "modifiers": [
+          "Meta"
+        ],
+        "key": "Z",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:up": {
+        "name": "光标上移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowUp",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:down": {
+        "name": "光标下移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowDown",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:left": {
+        "name": "光标左移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowLeft",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:right": {
+        "name": "光标右移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowRight",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:cw": {
+        "name": "向下浏览",
+        "action": "scroll-down",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:ccw": {
+        "name": "向上浏览",
+        "action": "scroll-up",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      }
+    }
+  },
+  {
+    "windows": {
+      "workbuddy:K07:press": {
+        "name": "上一个会话",
+        "action": "shortcut",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "key": "[",
+        "foregroundOnly": true
+      },
+      "workbuddy:K08:press": {
+        "name": "下一个会话",
+        "action": "shortcut",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "key": "]",
+        "foregroundOnly": true
+      },
+      "workbuddy:K09:press": {
+        "name": "取消",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Escape",
+        "foregroundOnly": true
+      },
+      "workbuddy:K10:press": {
+        "name": "删除文字",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Backspace",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:up": {
+        "name": "上一选项",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowUp",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:down": {
+        "name": "下一选项",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowDown",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:left": {
+        "name": "展开／收起会话栏",
+        "action": "shortcut",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "key": "B",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:right": {
+        "name": "定位当前会话",
+        "action": "shortcut",
+        "modifiers": [
+          "Ctrl",
+          "Shift"
+        ],
+        "key": "E",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:cw": {
+        "name": "向上浏览",
+        "action": "scroll-up",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:ccw": {
+        "name": "向下浏览",
+        "action": "scroll-down",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      }
+    },
+    "macos": {
+      "workbuddy:K07:press": {
+        "name": "上一个会话",
+        "action": "shortcut",
+        "modifiers": [
+          "Meta"
+        ],
+        "key": "[",
+        "foregroundOnly": true
+      },
+      "workbuddy:K08:press": {
+        "name": "下一个会话",
+        "action": "shortcut",
+        "modifiers": [
+          "Meta"
+        ],
+        "key": "]",
+        "foregroundOnly": true
+      },
+      "workbuddy:K09:press": {
+        "name": "取消",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Escape",
+        "foregroundOnly": true
+      },
+      "workbuddy:K10:press": {
+        "name": "删除文字",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "Backspace",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:up": {
+        "name": "光标上移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowUp",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:down": {
+        "name": "光标下移",
+        "action": "shortcut",
+        "modifiers": [],
+        "key": "ArrowDown",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:left": {
+        "name": "展开／收起会话栏",
+        "action": "shortcut",
+        "modifiers": [
+          "Meta"
+        ],
+        "key": "B",
+        "foregroundOnly": true
+      },
+      "workbuddy:JOY:right": {
+        "name": "定位当前会话",
+        "action": "shortcut",
+        "modifiers": [
+          "Meta",
+          "Shift"
+        ],
+        "key": "E",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:cw": {
+        "name": "向下浏览",
+        "action": "scroll-down",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      },
+      "workbuddy:ENC:ccw": {
+        "name": "向上浏览",
+        "action": "scroll-up",
+        "modifiers": [],
+        "key": "",
+        "foregroundOnly": true
+      }
+    }
+  }
+]

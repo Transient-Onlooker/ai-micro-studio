@@ -1,0 +1,590 @@
+[
+  {
+    "usage": 4,
+    "key": "A",
+    "label": "A",
+    "code": "KeyA"
+  },
+  {
+    "usage": 5,
+    "key": "B",
+    "label": "B",
+    "code": "KeyB"
+  },
+  {
+    "usage": 6,
+    "key": "C",
+    "label": "C",
+    "code": "KeyC"
+  },
+  {
+    "usage": 7,
+    "key": "D",
+    "label": "D",
+    "code": "KeyD"
+  },
+  {
+    "usage": 8,
+    "key": "E",
+    "label": "E",
+    "code": "KeyE"
+  },
+  {
+    "usage": 9,
+    "key": "F",
+    "label": "F",
+    "code": "KeyF"
+  },
+  {
+    "usage": 10,
+    "key": "G",
+    "label": "G",
+    "code": "KeyG"
+  },
+  {
+    "usage": 11,
+    "key": "H",
+    "label": "H",
+    "code": "KeyH"
+  },
+  {
+    "usage": 12,
+    "key": "I",
+    "label": "I",
+    "code": "KeyI"
+  },
+  {
+    "usage": 13,
+    "key": "J",
+    "label": "J",
+    "code": "KeyJ"
+  },
+  {
+    "usage": 14,
+    "key": "K",
+    "label": "K",
+    "code": "KeyK"
+  },
+  {
+    "usage": 15,
+    "key": "L",
+    "label": "L",
+    "code": "KeyL"
+  },
+  {
+    "usage": 16,
+    "key": "M",
+    "label": "M",
+    "code": "KeyM"
+  },
+  {
+    "usage": 17,
+    "key": "N",
+    "label": "N",
+    "code": "KeyN"
+  },
+  {
+    "usage": 18,
+    "key": "O",
+    "label": "O",
+    "code": "KeyO"
+  },
+  {
+    "usage": 19,
+    "key": "P",
+    "label": "P",
+    "code": "KeyP"
+  },
+  {
+    "usage": 20,
+    "key": "Q",
+    "label": "Q",
+    "code": "KeyQ"
+  },
+  {
+    "usage": 21,
+    "key": "R",
+    "label": "R",
+    "code": "KeyR"
+  },
+  {
+    "usage": 22,
+    "key": "S",
+    "label": "S",
+    "code": "KeyS"
+  },
+  {
+    "usage": 23,
+    "key": "T",
+    "label": "T",
+    "code": "KeyT"
+  },
+  {
+    "usage": 24,
+    "key": "U",
+    "label": "U",
+    "code": "KeyU"
+  },
+  {
+    "usage": 25,
+    "key": "V",
+    "label": "V",
+    "code": "KeyV"
+  },
+  {
+    "usage": 26,
+    "key": "W",
+    "label": "W",
+    "code": "KeyW"
+  },
+  {
+    "usage": 27,
+    "key": "X",
+    "label": "X",
+    "code": "KeyX"
+  },
+  {
+    "usage": 28,
+    "key": "Y",
+    "label": "Y",
+    "code": "KeyY"
+  },
+  {
+    "usage": 29,
+    "key": "Z",
+    "label": "Z",
+    "code": "KeyZ"
+  },
+  {
+    "usage": 30,
+    "key": "1",
+    "label": "1",
+    "code": "Digit1"
+  },
+  {
+    "usage": 31,
+    "key": "2",
+    "label": "2",
+    "code": "Digit2"
+  },
+  {
+    "usage": 32,
+    "key": "3",
+    "label": "3",
+    "code": "Digit3"
+  },
+  {
+    "usage": 33,
+    "key": "4",
+    "label": "4",
+    "code": "Digit4"
+  },
+  {
+    "usage": 34,
+    "key": "5",
+    "label": "5",
+    "code": "Digit5"
+  },
+  {
+    "usage": 35,
+    "key": "6",
+    "label": "6",
+    "code": "Digit6"
+  },
+  {
+    "usage": 36,
+    "key": "7",
+    "label": "7",
+    "code": "Digit7"
+  },
+  {
+    "usage": 37,
+    "key": "8",
+    "label": "8",
+    "code": "Digit8"
+  },
+  {
+    "usage": 38,
+    "key": "9",
+    "label": "9",
+    "code": "Digit9"
+  },
+  {
+    "usage": 39,
+    "key": "0",
+    "label": "0",
+    "code": "Digit0"
+  },
+  {
+    "usage": 40,
+    "key": "Enter",
+    "label": "回车",
+    "code": "Enter"
+  },
+  {
+    "usage": 41,
+    "key": "Escape",
+    "label": "Esc",
+    "code": "Escape"
+  },
+  {
+    "usage": 42,
+    "key": "Backspace",
+    "label": "退格",
+    "code": "Backspace"
+  },
+  {
+    "usage": 43,
+    "key": "Tab",
+    "label": "Tab",
+    "code": "Tab"
+  },
+  {
+    "usage": 44,
+    "key": "Space",
+    "label": "空格",
+    "code": "Space"
+  },
+  {
+    "usage": 45,
+    "key": "-",
+    "label": "-",
+    "code": "Minus"
+  },
+  {
+    "usage": 46,
+    "key": "=",
+    "label": "=",
+    "code": "Equal"
+  },
+  {
+    "usage": 47,
+    "key": "[",
+    "label": "[",
+    "code": "BracketLeft"
+  },
+  {
+    "usage": 48,
+    "key": "]",
+    "label": "]",
+    "code": "BracketRight"
+  },
+  {
+    "usage": 49,
+    "key": "\\",
+    "label": "\\",
+    "code": "Backslash"
+  },
+  {
+    "usage": 50,
+    "key": "NonUSHash",
+    "label": "非美式 #",
+    "code": ""
+  },
+  {
+    "usage": 51,
+    "key": ";",
+    "label": ";",
+    "code": "Semicolon"
+  },
+  {
+    "usage": 52,
+    "key": "'",
+    "label": "'",
+    "code": "Quote"
+  },
+  {
+    "usage": 53,
+    "key": "`",
+    "label": "`",
+    "code": "Backquote"
+  },
+  {
+    "usage": 54,
+    "key": ",",
+    "label": ",",
+    "code": "Comma"
+  },
+  {
+    "usage": 55,
+    "key": ".",
+    "label": ".",
+    "code": "Period"
+  },
+  {
+    "usage": 56,
+    "key": "/",
+    "label": "/",
+    "code": "Slash"
+  },
+  {
+    "usage": 57,
+    "key": "CapsLock",
+    "label": "Caps Lock",
+    "code": "CapsLock"
+  },
+  {
+    "usage": 58,
+    "key": "F1",
+    "label": "F1",
+    "code": "F1"
+  },
+  {
+    "usage": 59,
+    "key": "F2",
+    "label": "F2",
+    "code": "F2"
+  },
+  {
+    "usage": 60,
+    "key": "F3",
+    "label": "F3",
+    "code": "F3"
+  },
+  {
+    "usage": 61,
+    "key": "F4",
+    "label": "F4",
+    "code": "F4"
+  },
+  {
+    "usage": 62,
+    "key": "F5",
+    "label": "F5",
+    "code": "F5"
+  },
+  {
+    "usage": 63,
+    "key": "F6",
+    "label": "F6",
+    "code": "F6"
+  },
+  {
+    "usage": 64,
+    "key": "F7",
+    "label": "F7",
+    "code": "F7"
+  },
+  {
+    "usage": 65,
+    "key": "F8",
+    "label": "F8",
+    "code": "F8"
+  },
+  {
+    "usage": 66,
+    "key": "F9",
+    "label": "F9",
+    "code": "F9"
+  },
+  {
+    "usage": 67,
+    "key": "F10",
+    "label": "F10",
+    "code": "F10"
+  },
+  {
+    "usage": 68,
+    "key": "F11",
+    "label": "F11",
+    "code": "F11"
+  },
+  {
+    "usage": 69,
+    "key": "F12",
+    "label": "F12",
+    "code": "F12"
+  },
+  {
+    "usage": 70,
+    "key": "PrintScreen",
+    "label": "Print Screen",
+    "code": "PrintScreen"
+  },
+  {
+    "usage": 71,
+    "key": "ScrollLock",
+    "label": "Scroll Lock",
+    "code": "ScrollLock"
+  },
+  {
+    "usage": 72,
+    "key": "Pause",
+    "label": "Pause",
+    "code": "Pause"
+  },
+  {
+    "usage": 73,
+    "key": "Insert",
+    "label": "Insert",
+    "code": "Insert"
+  },
+  {
+    "usage": 74,
+    "key": "Home",
+    "label": "Home",
+    "code": "Home"
+  },
+  {
+    "usage": 75,
+    "key": "PageUp",
+    "label": "Page Up",
+    "code": "PageUp"
+  },
+  {
+    "usage": 76,
+    "key": "Delete",
+    "label": "Delete",
+    "code": "Delete"
+  },
+  {
+    "usage": 77,
+    "key": "End",
+    "label": "End",
+    "code": "End"
+  },
+  {
+    "usage": 78,
+    "key": "PageDown",
+    "label": "Page Down",
+    "code": "PageDown"
+  },
+  {
+    "usage": 79,
+    "key": "ArrowRight",
+    "label": "→",
+    "code": "ArrowRight"
+  },
+  {
+    "usage": 80,
+    "key": "ArrowLeft",
+    "label": "←",
+    "code": "ArrowLeft"
+  },
+  {
+    "usage": 81,
+    "key": "ArrowDown",
+    "label": "↓",
+    "code": "ArrowDown"
+  },
+  {
+    "usage": 82,
+    "key": "ArrowUp",
+    "label": "↑",
+    "code": "ArrowUp"
+  },
+  {
+    "usage": 83,
+    "key": "NumLock",
+    "label": "Num Lock",
+    "code": "NumLock"
+  },
+  {
+    "usage": 84,
+    "key": "NumpadDivide",
+    "label": "小键盘 /",
+    "code": "NumpadDivide"
+  },
+  {
+    "usage": 85,
+    "key": "NumpadMultiply",
+    "label": "小键盘 *",
+    "code": "NumpadMultiply"
+  },
+  {
+    "usage": 86,
+    "key": "NumpadSubtract",
+    "label": "小键盘 -",
+    "code": "NumpadSubtract"
+  },
+  {
+    "usage": 87,
+    "key": "NumpadAdd",
+    "label": "小键盘 +",
+    "code": "NumpadAdd"
+  },
+  {
+    "usage": 88,
+    "key": "NumpadEnter",
+    "label": "小键盘 Enter",
+    "code": "NumpadEnter"
+  },
+  {
+    "usage": 89,
+    "key": "Numpad1",
+    "label": "小键盘 1",
+    "code": "Numpad1"
+  },
+  {
+    "usage": 90,
+    "key": "Numpad2",
+    "label": "小键盘 2",
+    "code": "Numpad2"
+  },
+  {
+    "usage": 91,
+    "key": "Numpad3",
+    "label": "小键盘 3",
+    "code": "Numpad3"
+  },
+  {
+    "usage": 92,
+    "key": "Numpad4",
+    "label": "小键盘 4",
+    "code": "Numpad4"
+  },
+  {
+    "usage": 93,
+    "key": "Numpad5",
+    "label": "小键盘 5",
+    "code": "Numpad5"
+  },
+  {
+    "usage": 94,
+    "key": "Numpad6",
+    "label": "小键盘 6",
+    "code": "Numpad6"
+  },
+  {
+    "usage": 95,
+    "key": "Numpad7",
+    "label": "小键盘 7",
+    "code": "Numpad7"
+  },
+  {
+    "usage": 96,
+    "key": "Numpad8",
+    "label": "小键盘 8",
+    "code": "Numpad8"
+  },
+  {
+    "usage": 97,
+    "key": "Numpad9",
+    "label": "小键盘 9",
+    "code": "Numpad9"
+  },
+  {
+    "usage": 98,
+    "key": "Numpad0",
+    "label": "小键盘 0",
+    "code": "Numpad0"
+  },
+  {
+    "usage": 99,
+    "key": "NumpadDecimal",
+    "label": "小键盘 .",
+    "code": "NumpadDecimal"
+  },
+  {
+    "usage": 100,
+    "key": "IntlBackslash",
+    "label": "非美式 \\",
+    "code": "IntlBackslash"
+  },
+  {
+    "usage": 101,
+    "key": "ContextMenu",
+    "label": "菜单",
+    "code": "ContextMenu"
+  }
+]

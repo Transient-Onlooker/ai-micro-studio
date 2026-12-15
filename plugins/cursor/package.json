@@ -1,0 +1,12 @@
+{
+  "name":"ai-micro-cursor",
+  "displayName":"AI Micro · Cursor",
+  "description":"将六个 AI Micro 会话键绑定到 Cursor 本地 Agent 对话。",
+  "publisher":"ai-micro",
+  "version":"0.1.2",
+  "engines":{"vscode":"^1.96.0"},
+  "main":"./extension.cjs",
+  "activationEvents":["onStartupFinished"],
+  "extensionKind":["ui"],
+  "capabilities":{"untrustedWorkspaces":{"supported":false},"virtualWorkspaces":false}
+}
