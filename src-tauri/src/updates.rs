@@ -38,7 +38,6 @@ pub struct Service {
     pub snapshot: Mutex<Snapshot>,
     pub firmware: Mutex<Option<crate::firmware_update::Candidate>>,
     pending: Mutex<Option<tauri_plugin_updater::Update>>,
-    prompted: Mutex<String>,
 }
 impl Default for Service {
     fn default() -> Self {
@@ -57,7 +56,6 @@ impl Default for Service {
             }),
             firmware: Mutex::new(None),
             pending: Mutex::new(None),
-            prompted: Mutex::new(String::new()),
         }
     }
 }
@@ -116,10 +114,11 @@ pub fn update_status(app: tauri::AppHandle) -> Result<Snapshot, String> {
         .map_err(|_| "更新服务不可用")?
         .clone();
     snapshot.busy = is_busy();
-    snapshot.autostart = app
-        .autolaunch()
-        .is_enabled()
-        .map_err(|_| "无法读取开机启动设置")?;
+    // 开机启动状态不可用时，仍允许查看两类更新。
+    match app.autolaunch().is_enabled() {
+        Ok(enabled) => snapshot.autostart = enabled,
+        Err(_) => snapshot.startup_error = "无法读取开机启动设置".into(),
+    }
     Ok(snapshot)
 }
 #[tauri::command]
@@ -144,12 +143,10 @@ pub fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<(), String>
     });
     Ok(())
 }
-async fn check_app(app: &tauri::AppHandle, background: bool) -> Result<(), String> {
-    modify(app, |s| {
-        s.app.phase = "checking".into();
-        s.app.error.clear();
+async fn app_candidate(app: &tauri::AppHandle) -> Result<Option<tauri_plugin_updater::Update>, String> {
+    let builder = app.updater_builder().version_comparator(|current, release| {
+        crate::release_version::newer_app(&current, &release.version)
     });
-    let builder = app.updater_builder();
     // NSIS 的 /D 必须是最后一个参数，路径即使含空格也不能加引号。
     // 显式覆盖当前程序目录，不能依赖安装器默认路径或历史注册表记录。
     #[cfg(target_os = "windows")]
@@ -170,26 +167,33 @@ async fn check_app(app: &tauri::AppHandle, background: bool) -> Result<(), Strin
         // 下载位置只能是正式官网的安装包目录，不能由清单重定向到任意主机。
         let url = &update.download_url;
         if url.scheme() != "https"
-            || url.host_str() != Some("micro.diyshare.cn")
-            || !url.path().starts_with("/downloads/ai-micro/")
+            || url.host_str() != Some("micro.xiami-lab.com")
+            || !url.path().starts_with("/downloads/ai-micro/unified/")
+            || !url.username().is_empty() || url.password().is_some() || url.port().is_some()
         {
             return Err("更新包下载地址不受信任".into());
         }
+        if update.signature.trim().is_empty() {
+            return Err("更新包缺少签名".into());
+        }
+    }
+    Ok(candidate)
+}
+
+async fn check_app(app: &tauri::AppHandle) -> Result<(), String> {
+    *app.state::<Service>().pending.lock().map_err(|_| "更新服务不可用")? = None;
+    modify(app, |s| {
+        s.app.phase = "checking".into();
+        s.app.error.clear();
+    });
+    let candidate = app_candidate(app).await?;
+    if let Some(update) = &candidate {
         modify(app, |s| {
             s.app.phase = "available".into();
             s.app.version = update.version.clone();
             s.app.notes = update.body.clone().unwrap_or_default();
             s.app.progress = 0;
         });
-        if background {
-            let state = app.state::<Service>();
-            let mut prompted = state.prompted.lock().map_err(|_| "更新服务不可用")?;
-            if *prompted != update.version {
-                *prompted = update.version.clone();
-                modify(app, |s| s.prompt += 1);
-                crate::show_main_window(app);
-            }
-        }
     } else {
         modify(app, |s| {
             s.app.phase = "latest".into();
@@ -218,7 +222,7 @@ fn nsis_install_directory(executable: &Path) -> Result<std::ffi::OsString, Strin
 #[tauri::command]
 pub async fn check_app_update(app: tauri::AppHandle) -> Result<(), String> {
     let _busy = Busy::take()?;
-    let result = check_app(&app, false).await;
+    let result = check_app(&app).await;
     if let Err(e) = &result {
         modify(&app, |s| {
             s.app.phase = "error".into();
@@ -335,12 +339,15 @@ pub async fn check_firmware_update(app: tauri::AppHandle) -> Result<(), String> 
 }
 #[tauri::command]
 pub async fn install_firmware_update(app: tauri::AppHandle) -> Result<(), String> {
+    install_checked(app, None).await
+}
+pub(crate) async fn install_checked(app: tauri::AppHandle, expected: Option<(String,String)>) -> Result<(), String> {
     let _busy = Busy::take()?;
     DEVICE_PAUSED.store(true, Ordering::SeqCst);
     let copy = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         std::thread::sleep(Duration::from_secs(2));
-        crate::firmware_update::install(&copy)
+        crate::firmware_update::install(&copy, expected)
     })
     .await
     .map_err(|_| "固件更新未完成，请重连检查".to_owned())
@@ -356,42 +363,28 @@ pub async fn install_firmware_update(app: tauri::AppHandle) -> Result<(), String
     }
     result
 }
-pub fn start(app: tauri::AppHandle) {
-    let initialized = app
-        .path()
-        .app_config_dir()
-        .map(|p| p.join("startup-initialized"));
-    if let Ok(path) = initialized {
-        if !path.exists() {
-            if let Err(e) = set_autostart(app.clone(), true) {
-                modify(&app, |s| s.startup_error = e);
-            }
-        }
+// 只查询版本清单。提示不占用设备，也不能作为安装凭据。
+#[tauri::command]
+pub async fn discover_update(
+    app: tauri::AppHandle,
+    kind: String,
+    current_firmware: Option<String>,
+) -> Result<Option<String>, String> {
+    if is_busy() || std::env::args().any(|arg| arg == "--layers-offline-check") {
+        return Err("暂缓检查更新".into());
     }
-    std::thread::spawn(move || {
-        // 网络未就绪时下一轮重试；错误不弹窗，用户可在更新面板查看并手动重试。
-        std::thread::sleep(Duration::from_secs(20));
-        loop {
-            if let Ok(_busy) = Busy::take() {
-                let result = tauri::async_runtime::block_on(check_app(&app, true));
-                if let Err(e) = &result {
-                    modify(&app, |s| {
-                        s.app.phase = "error".into();
-                        s.app.error = e.clone();
-                    });
-                }
-                drop(_busy);
-                std::thread::sleep(if result.is_ok() {
-                    Duration::from_secs(6 * 3600)
-                } else {
-                    Duration::from_secs(15 * 60)
-                });
-            } else {
-                std::thread::sleep(Duration::from_secs(60));
-            }
+    match kind.as_str() {
+        "app" => Ok(app_candidate(&app).await?.map(|update| update.version)),
+        "firmware" => {
+            let current = current_firmware.filter(|s| !s.is_empty()).ok_or("尚未读取固件版本")?;
+            tauri::async_runtime::spawn_blocking(move || crate::firmware_update::discover(&current))
+                .await
+                .map_err(|_| "检查固件版本失败")?
         }
-    });
+        _ => Err("未知更新类型".into()),
+    }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

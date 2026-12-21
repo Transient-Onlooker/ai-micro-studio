@@ -31,7 +31,8 @@ export function useClaudeSlots(enabled:boolean,agent:string="claude-desktop") {
 }
 export function ClaudeSlotEditor({state,index,busy,onChange,onDraft,agent="claude-desktop"}:{state:ClaudeSlots;index:number;busy:boolean;onChange:(change:ClaudeSlotChange)=>Promise<boolean>;onDraft:(dirty:boolean,save:()=>Promise<boolean>)=>void;agent?:string}) {
   const workbuddy=agent==="workbuddy";
-  const recentOrder=workbuddy || agent==="deepseek";
+  const stable=state.stableSlots===true;
+  const recentOrder=!stable && (workbuddy || agent==="deepseek");
   const slot=state.slots[index];
   const [id,setId]=useState(slot?.id??""),[pinned,setPinned]=useState(slot?.pinned??false);
   const [base,setBase]=useState({id:slot?.id??"",pinned:slot?.pinned??false,revision:state.revision});
@@ -59,8 +60,9 @@ export function ClaudeSlotEditor({state,index,busy,onChange,onDraft,agent="claud
       {candidates.map(s=><option key={s.id} value={s.id}>{s.title} · {s.project || s.id.slice(-8)}</option>)}
     </select></label>
     {<label className="scope"><input type="checkbox" checked={pinned} disabled={!id} onChange={e=>setPinned(e.target.checked)}/><strong>固定在这个按键，不自动替换</strong></label>}
-    <p className="panel-note">{recentOrder?`按 ${workbuddy?"WorkBuddy":"DeepSeek Harness"} 会话最后更新时间从新到旧排列，最新会话在 K01；继续工作产生更新后自动前移，单纯查看不会前移。手动固定的按键保留原位，其余位置按时间排序。选择其他会话会同时将其固定；取消固定后恢复自动排序。`:agent==="cursor"?"会话自动填入空位，已有位置保持不变。可以手动更换绑定；固定的会话即使暂时不可用也会保留。":"按最近活动自动分配六个会话，旧会话重新活跃也会补入。运行中、等待处理、当前查看和固定的会话优先保留，其他按键位置不移动。"}</p>
-    {!!state.waiting && <p className="session-waiting" role="status">{recentOrder?`另有 ${state.waiting} 个会话未进入当前六键，可在上方选择并固定。`:`有 ${state.waiting} 个新会话等待位置，可在上方选择替换。`}</p>}
+    {stable ? <p className="panel-note">新会话先补空位，后台更新不会改变键位。六键已满时，主动打开其他会话会替换最久未用的空闲会话。固定、运行中和等待处理的会话会保留。</p> :
+      <p className="panel-note">{recentOrder?`按 ${workbuddy?"WorkBuddy":"DeepSeek Harness"} 会话最后更新时间从新到旧排列，最新会话在 K01；继续工作产生更新后自动前移，单纯查看不会前移。手动固定的按键保留原位，其余位置按时间排序。选择其他会话会同时将其固定；取消固定后恢复自动排序。`:agent==="cursor"?"会话自动填入空位，已有位置保持不变。可以手动更换绑定；固定的会话即使暂时不可用也会保留。":"按最近活动自动分配六个会话，旧会话重新活跃也会补入。运行中、等待处理、当前查看和固定的会话优先保留，其他按键位置不移动。"}</p>}
+    {!!state.waiting && <p className="session-waiting" role="status">{(stable || recentOrder)?`另有 ${state.waiting} 个会话未分配到六键，可在上方选择并固定。`:`有 ${state.waiting} 个新会话等待位置，可在上方选择替换。`}</p>}
     {!!state.error && <p className="integration-error" role="status">{state.error}</p>}
     {!!notice && <p className="panel-note" role="status">{notice}</p>}
     {!!state.notice && <p className="panel-note" role="status">{state.notice}</p>}

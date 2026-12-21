@@ -1,0 +1,125 @@
+/* 设置中心三种布局共用控件与内容。 */
+.st-center {
+  width:360px;padding:0;border:none;border-radius:20px;box-shadow:var(--lift),0 0 0 1px #70758c1c;
+  background:var(--panel);color:var(--text);font-size:13px;line-height:1.5;white-space:normal;
+  max-height:calc(100vh - 40px);--pad:21px;--soft:color-mix(in srgb,var(--blue) 8%,var(--panel));
+}
+.st-center[open] {display:flex;flex-direction:column}
+.st-center::backdrop {background:transparent;backdrop-filter:none}
+.st-center h2,.st-center h3,.st-center h4,.st-center p {margin:0}
+.st-center h2 {font-size:16px;font-weight:650;margin-right:auto}
+.st-center h3 {font-size:18px;margin-bottom:15px}
+.st-center h4 {font-size:12px;font-weight:500;color:var(--muted);margin:16px 0 4px}
+.st-center h4:first-child {margin-top:0}
+.st-center p,.st-center small {font-size:12px;color:var(--muted);line-height:1.6}
+.st-center p {margin-top:12px}
+.st-center strong,.st-center label {font-weight:550}
+.st-center button {display:flex;align-items:center;font-size:13px;gap:9px;border-radius:9px;white-space:nowrap}
+.st-center button:enabled:hover {color:var(--blue);background:var(--soft)}
+.st-header,.st-variants,.st-footer,.st-seg,.st-row,.st-range,.st-light-head,.st-color {display:flex;align-items:center}
+.st-header {gap:6px;padding:15px 14px 13px var(--pad);flex:none}
+.st-center button.st-icon {width:28px;height:28px;justify-content:center;color:var(--muted)}
+.st-header button[aria-label="返回设置菜单"] {margin-left:-9px}
+.st-center .st-variants,.st-seg {padding:3px;background:var(--bg);border-radius:10px;gap:2px}
+.st-center .st-variants button,.st-center .st-seg button {color:var(--muted);font-size:12px;justify-content:center;height:24px;min-width:28px;border-radius:7px}
+.st-center .st-seg button {padding:0 12px}
+.st-center :is(.st-variants,.st-seg) button[aria-pressed=true] {color:var(--blue);font-weight:600;background:var(--panel);box-shadow:var(--elevation)}
+.st-main {display:flex;min-height:0;flex:1}
+.st-center nav {display:flex;gap:3px;flex-direction:column;flex:none}
+.st-center nav button[data-edited=true] span::after {content:"";position:absolute;width:4px;height:4px;margin:3px 0 0 3px;background:var(--blue);border-radius:50%}
+.st-center nav button {height:40px;padding:0 12px;gap:11px;color:var(--text)}
+.st-center nav button svg {color:var(--muted)}
+.st-center nav button[aria-pressed=true] {color:var(--blue);background:var(--soft);font-weight:600}
+.st-center nav button[aria-pressed=true] svg {color:inherit}
+.st-center nav button svg:last-child {margin-left:auto;width:13px}
+.st-content {flex:1;min-width:0;padding:2px var(--pad) 12px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.st-footer {padding:12px var(--pad) 16px;gap:8px;justify-content:flex-end;flex:none}
+.st-footer small {margin-right:auto}
+.st-footer .st-cancel {padding:7px 13px;color:var(--muted)}
+.st-center .st-footer .btn.primary {padding:6px 19px;justify-content:center}
+.st-center .st-notice {color:var(--blue);margin:0;padding:0 var(--pad)}
+.st-row,.st-center .st-link {min-height:48px;width:100%;justify-content:space-between;gap:10px;padding:7px 0}
+.st-row small {display:block}
+.st-link+.st-row,.st-row+.st-row,.st-row+.st-link,.st-link+.st-link {border-top:1px solid var(--line);border-radius:0}
+.st-center .st-link span {margin-right:auto}
+.st-center .st-link svg {color:var(--muted)}
+.st-center .st-link svg:last-child {width:14px}
+.st-center .st-link:hover {background:transparent;color:var(--blue)}
+.st-center .st-link:hover svg {color:inherit}
+.st-center .st-link small {font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.st-row select,.st-center .st-check {font:inherit;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:9px;padding:5px 9px}
+.st-center .st-check {font-size:12px}
+.st-center button.st-toggle {height:21px;width:36px;border-radius:12px;padding:3px;background:color-mix(in srgb,var(--muted) 32%,var(--panel))}
+.st-toggle i {width:15px;height:15px;background:white;border-radius:50%;box-shadow:0 1px 3px #14162a36;transition:transform .16s}
+.st-center button.st-toggle[aria-checked=true] {background:var(--brand)}
+.st-center button.st-toggle:hover {filter:brightness(.94);background:color-mix(in srgb,var(--muted) 45%,var(--panel))}
+.st-toggle[aria-checked=true] i {transform:translateX(15px)}
+.st-content[data-section=device] .cue-level {padding-block:12px 16px}
+.st-content[data-section=general] .st-row,.st-content[data-section=general] .st-link {min-height:60px}
+.st-content[data-section=config] .st-link {min-height:40px}
+.st-center:has(.cue-level) .st-content>p {margin-top:4px}
+.st-center .cue-level {padding-block:8px}
+.st-center .cue-level>div+div {margin-top:4px}
+.st-dot {width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px #59688c29}
+.st-light-head {justify-content:space-between;gap:12px;margin-top:8px}
+.st-light-head output {font-variant-numeric:tabular-nums;font-weight:600;color:var(--blue)}
+.st-range {gap:12px;margin:13px 0 22px;color:var(--muted);min-height:32px}
+.st-center .st-range svg:last-child {width:22px;height:22px}
+.st-range input {flex:1;appearance:none;min-width:0;height:6px;border-radius:8px;cursor:pointer}
+.st-range input::-webkit-slider-thumb {appearance:none;background:white;border:1px solid #7778a433;box-shadow:0 1px 5px #171d4452;border-radius:50%;width:18px;height:18px}
+.st-center .st-light-note {margin:4px 0 10px}
+.st-colors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.st-color {min-width:0;gap:7px;border-radius:9px;padding:4px 2px}
+.st-color[data-flash=true] {
+  background:color-mix(in srgb,var(--ring-color) calc(var(--guide-strength) * 30%),var(--panel));
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.st-color span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.st-color input[type=color] {appearance:none;flex:none;width:24px;height:24px;padding:2px;border:1px solid var(--line);border-radius:50%;background:var(--panel);cursor:pointer}
+.st-color input::-webkit-color-swatch-wrapper {padding:0}
+.st-color input::-webkit-color-swatch {border:0;border-radius:50%;box-shadow:inset 0 0 0 1px #59688c33}
+.st-color input:hover {border-color:var(--blue)}
+.st-center .st-color button {font-size:12px;color:var(--muted);padding:5px 4px}
+.st-color button:disabled {opacity:.45}
+/* A 由齿轮下方展开。 */
+.st-center[data-view=A] {position:fixed;inset:var(--st-top,62px) var(--st-edge,22px) auto auto;margin:0;max-height:calc(100vh - var(--st-top,62px) - 14px);border-radius:16px}
+.st-center[data-menu=true] {width:242px;--pad:17px}
+.st-center[data-menu=true] .st-header {padding:10px 8px 8px 18px}
+.st-center[data-menu=true] .st-header h2 {font-size:14px}
+.st-center[data-menu=true] .st-main {padding:1px 7px 8px;overflow:auto}
+.st-center[data-menu=true] nav {width:100%;gap:0}
+/* B 原地收起编辑器，键盘与设置并排，关闭后恢复编辑上下文。 */
+.st-center[data-view=B] {width:clamp(344px,37vw,412px);position:fixed;inset:50% auto auto calc(50% + min(22vw,258px));transform:translate(-50%,-50%);margin:0;height:min(452px,calc(100vh - 152px));max-height:calc(100vh - 24px)}
+.st-center[data-view=B] .st-main {flex-direction:column}
+.st-center[data-view=B] nav {flex-direction:row;justify-content:space-between;margin:0 var(--pad) 13px;gap:4px;background:var(--bg);padding:3px;border-radius:11px}
+.st-center[data-view=B] nav button {flex:1 1 auto;justify-content:center;height:31px;gap:4px;padding:0 4px;font-size:12px;color:var(--muted)}
+.st-center[data-view=B] nav button svg {display:none}
+.st-center[data-view=B] nav button[aria-pressed=true] {background:var(--panel);color:var(--blue);box-shadow:var(--elevation)}
+.st-center[data-view=B] .st-footer {border-top:1px solid var(--line)}
+@media(min-width:761px) {
+  .with-scene:has(.st-center[open][data-view=B]) .l-stage .l-board {
+    width:min(90cqh,450px,44cqw);transform:translateX(calc(-.5 * (clamp(344px,37vw,412px) + 4vw)));
+  }
+  .with-scene:has(.st-center[open][data-view=B]) .l-stage .l-side {visibility:hidden}
+}
+/* C 独立窗口 */
+.st-center[data-view=C] {width:min(718px,92vw);height:min(474px,90vh);--pad:26px}
+.st-center[data-view=C]::backdrop {background:#14192938;backdrop-filter:blur(4px)}
+.st-center[data-view=C] .st-header {padding:17px 18px 15px 25px;border-bottom:1px solid var(--line)}
+.st-center[data-view=C] .st-header h2 {font-size:18px}
+.st-center[data-view=C] nav {width:176px;border-right:1px solid var(--line);padding:17px 12px}
+.st-center[data-view=C] nav button {padding-inline:16px;font-size:14px}
+.st-center[data-view=C] .st-content {padding-top:20px}
+.st-center[data-view=C] .st-footer {border-top:1px solid var(--line)}
+@media(max-height:610px){
+  .st-center[data-view=B] {--pad:17px;height:calc(100vh - 132px)}
+  .st-center[data-view=B] .st-header {padding-block:10px}
+  .st-center[data-view=B] nav {margin-bottom:7px}
+  .st-center[data-view=B] .st-footer {padding-block:9px}
+  .st-row,.st-center .st-link {min-height:43px}
+}
+@media(max-width:760px){
+  .st-center[data-view=B] {inset:50% auto auto 50%;height:min(465px,92vh)}
+  .st-center[data-view=C] nav {width:115px;padding-inline:6px}
+  .st-center[data-view=C] {--pad:15px}
+}

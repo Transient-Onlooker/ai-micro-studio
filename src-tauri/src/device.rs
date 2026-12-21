@@ -6,6 +6,7 @@ use crate::{
     State,
 };
 use hidapi::{BusType, HidApi, HidDevice};
+use crate::layers::{self,Port};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -83,11 +84,11 @@ struct Link {
     device: HidDevice,
     #[cfg(target_os = "windows")]
     writer: crate::windows_hid::Writer,
-    #[cfg(not(target_os = "windows"))]
     bluetooth: bool,
     token: String,
     sequence: u32,
     input_sequence: u64,
+    web_requested: Option<Instant>,
     decoder: Decoder,
     events: VecDeque<Event>,
 }
@@ -126,6 +127,10 @@ impl Link {
         self.decoder.feed(&packet[..size])
     }
     fn receive_event(&mut self, line: &str) -> Result<(), String> {
+        if line == "AMYIELD\tweb" {
+            self.web_requested = Some(Instant::now());
+            return Ok(());
+        }
         if let Some(v) = crate::input_events::accept(&self.token, &mut self.input_sequence, line)? {
             if self.events.len() >= 32 { return Err("设备输入队列已满".into()); }
             self.events.push_back(Event { value: v, received: Instant::now() });
@@ -142,7 +147,7 @@ impl Link {
             };
             (
                 format!("{verb}\t{}\t{}{tail}", self.token, self.sequence),
-                format!("AMACK\t{}", self.sequence),
+                if verb=="AMREAD" {format!("AMDATA\t{}\t",self.sequence)} else {format!("AMACK\t{}",self.sequence)},
             )
         } else {
             (verb.to_owned(), format!("{verb}\t"))
@@ -151,7 +156,7 @@ impl Link {
         let deadline = Instant::now() + Duration::from_millis(800);
         while Instant::now() < deadline {
             if let Some(line) = self.read()? {
-                if line == expected || (payload.is_none() && line.starts_with(&expected)) {
+                if line == expected || ((payload.is_none() || verb=="AMREAD") && line.starts_with(&expected)) {
                     return Ok(line);
                 }
                 if let Some(reason) = protocol::device_error(&line) {
@@ -167,14 +172,27 @@ impl Link {
         let _ = self.request("AMREPORT", Some("00000000000000"));
     }
 }
-fn config(app: &tauri::AppHandle) -> Result<Config, String> {
-    Ok(app
-        .state::<State>()
-        .store
-        .lock()
-        .map_err(|_| "配置服务不可用")?
-        .config
-        .clone())
+impl Port for Link {
+    fn ble_status(&mut self)->Result<String,String>{
+        if !self.bluetooth { return Err("连接方式已变化，请重新读取设置".into()); }
+        self.request("AMSTATUS", None)
+    }
+    fn status(&mut self)->Result<layers::Device,String>{
+        layers::Device::parse(&self.request("AMSTATUS",None)?)
+    }
+    fn read_part(&mut self,offset:usize)->Result<Vec<u8>,String>{
+        let line=self.request("AMREAD",Some(&offset.to_string()))?;
+        layers::decode_chunk(&line,self.sequence,offset)
+    }
+    fn send(&mut self,verb:&str,payload:&str)->Result<(),String>{
+        self.request(verb,Some(payload)).map(|_|())
+    }
+}
+
+fn config(app: &tauri::AppHandle) -> Result<Config,String> {
+    let mut config=app.state::<State>().store.lock().map_err(|_|"配置服务不可用")?.config.clone();
+    config.active_agent_id=app.state::<layers::Service>().current();
+    Ok(config)
 }
 fn publish(app: &tauri::AppHandle, mut s: Status) {
     sanitize_status(&mut s);
@@ -225,9 +243,13 @@ fn foreground(app: &tauri::AppHandle) -> Option<String> {
 // User copy is an allowlist: never interpolate a driver/OS error into it.
 fn connection_message(error: &str, os: &str) -> (&'static str, &'static str) {
     let lower = error.to_ascii_lowercase();
-    let hid = ["hid_open_path", "hidapi", "iohid", "iokit/"].iter().any(|v| lower.contains(v));
+    let hid = ["hid_open_path", "hidapi", "iohid", "iokit/", "蓝牙 hid", "usb hid"].iter().any(|v| lower.contains(v));
     if os == "macos" && hid && ["e00002e2", "not permitted", "e00002c1", "privilege violation"].iter().any(|v| lower.contains(v)) {
-        ("hid-access-blocked", "系统未允许 AI Micro Studio 访问设备，请检查输入监控权限")
+        ("hid-access-blocked", "连接键盘需要开启“输入监控”")
+    } else if error == "检测到多台 AI Micro，请只连接需要使用的一台" {
+        ("connection-failed", "发现多台键盘，请只保留要连接的那一台。")
+    } else if error == "设备身份或协议不匹配" || error == "固件缺少输入能力" || error == "设备缺少能力列表" {
+        ("connection-failed", "键盘固件与当前应用不兼容，请检查固件版本。")
     } else if lower.contains("e00002d8") || lower.contains("not ready") {
         ("device-not-ready", "设备暂未准备好，正在自动重连。请保持设备开机，稍后再试。")
     } else if ["disconnected", "device removed", "no such device", "not connected"].iter().any(|v| lower.contains(v)) {
@@ -333,6 +355,7 @@ impl SessionMode {
             Self::AgentSessions => ("AMFRAME", "000000"),
         }
     }
+    #[cfg(test)]
     fn initialize(self, mode_switch: bool, instant_lights: bool,
         mut send: impl FnMut(&str, &str) -> Result<(), String>) -> Result<(), String> {
         if self == Self::Codex && !mode_switch {
@@ -349,6 +372,7 @@ impl SessionMode {
         }
         Ok(())
     }
+    #[cfg(test)]
     fn suspend(self, mode_switch: bool,
         mut send: impl FnMut(&str, &str) -> Result<(), String>) -> Result<(), String> {
         if mode_switch {
@@ -410,14 +434,18 @@ fn session(app: &tauri::AppHandle, stop: &AtomicBool) -> Result<(), String> {
         device: info.open_device(&api).map_err(|e| device_open_error(&e.to_string(), std::env::consts::OS, bluetooth))?,
         #[cfg(target_os = "windows")]
         writer: crate::windows_hid::Writer::open(info.path(), bluetooth)?,
-        #[cfg(not(target_os = "windows"))]
         bluetooth,
         token: uuid::Uuid::new_v4().simple().to_string(),
         sequence: 0,
-        input_sequence: 0,
+        input_sequence: 0, web_requested: None,
         decoder: Decoder::default(),
         events: VecDeque::new(),
     };
+    // 先查询状态，不打断网页读写或其他客户端的会话。
+    let probe=link.request("AMSTATUS",None)?;
+    layers::Device::parse(&probe)?;
+    let raw:Value=serde_json::from_str(probe.split_once('\t').ok_or("状态不完整")?.1).map_err(|_|"状态不正确")?;
+    if raw["online"]==true {return Err("键盘正在使用中，等待当前操作完成…".into());}
     link.write(&format!("AMHELLO\t{}", link.token))?;
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut hello = None;
@@ -441,7 +469,7 @@ fn session(app: &tauri::AppHandle, stop: &AtomicBool) -> Result<(), String> {
         return Err("设备身份或协议不匹配".into());
     }
     let caps = hello["capabilities"].as_array().ok_or("设备缺少能力列表")?;
-    if !["input-events", "hid-report", "slot-states"]
+    if !["input-events", "hid-report", "slot-states","unified-layers-v1"]
         .iter()
         .all(|cap| caps.iter().any(|v| v.as_str() == Some(cap)))
     {
@@ -457,21 +485,40 @@ fn session(app: &tauri::AppHandle, stop: &AtomicBool) -> Result<(), String> {
     };
     // 配置变化留在这个物理连接中处理，不重新枚举、握手或等待重连。
     let result = (|| {
-        while !stop.load(Ordering::Relaxed) && !crate::updates::DEVICE_PAUSED.load(Ordering::SeqCst) {
-            agent_session(app, stop, &mut link, caps, &mut status)?;
+        // 部分蓝牙主机不提供序列号，这时只在本次连接内允许沿用设备设置草稿。
+        let serial = info.serial_number().unwrap_or_default();
+        *app.state::<layers::Service>().cli_id.lock().map_err(|_|"设备识别失败")? =
+            if bluetooth && serial.is_empty() { format!("ble-{}", uuid::Uuid::new_v4()) } else { serial.to_string() };
+        let mut layers=layers::Connection::open(&mut link,&app.state::<layers::Service>())?;
+        let service = app.state::<layers::Service>();
+        if !bluetooth && caps.iter().any(|v| v == "web-handoff-v1") {
+            link.request("AMWEBREADY", Some(""))?;
+        }
+        while !stop.load(Ordering::Relaxed) && !service.paused() && !crate::updates::DEVICE_PAUSED.load(Ordering::SeqCst) {
+            match agent_session(app, stop, &mut link, caps, &mut status, &mut layers) {
+                Err(reason) if reason==protocol::LAYER_CHANGED=>{
+                    link.events.clear();
+                    layers.resync(&mut link,&app.state::<layers::Service>())?;
+                }
+                other=>other?,
+            }
         }
         Ok(())
     })();
     let _ = link.request("AMBYE", Some(""));
-    // 只有真实连接错误、退出或更新暂停才撤销设备状态。
+    // 完成设备清理后再撤销连接状态。
     publish(app, Status { reason: "设备连接已结束".into(), ..Status::default() });
     result
 }
 
 fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
-    caps: &[Value], status: &mut Status) -> Result<(), String> {
+    caps: &[Value], status: &mut Status, layers:&mut layers::Connection) -> Result<(), String> {
     let integration_revision = app.state::<State>().integration_revision.load(Ordering::Relaxed);
-    let initial = config(app)?;
+    let mut initial = config(app)?;
+    initial.cues.brightness=layers.layout.brightness;
+    let use_sessions=layers.active().sessions;
+    let route_epoch=layers.device.epoch;
+    let route_generation=layers.generation;
     let mut community = if let Some(id)=crate::community::external(initial.active_agent_id.as_deref()) {
         let state=app.state::<State>();
         let controller=state.community()?.controller(id);
@@ -479,8 +526,8 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
         if controller.is_none() { return Ok(()); }
         controller
     } else { None };
-    let claude_slots = initial.active_agent_id.as_deref()==Some("claude-desktop") && app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.enabled;
-    let workbuddy_slots = initial.active_agent_id.as_deref()==Some("workbuddy") && app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.enabled();
+    let claude_slots = use_sessions && initial.active_agent_id.as_deref()==Some("claude-desktop") && app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.enabled;
+    let workbuddy_slots = use_sessions && initial.active_agent_id.as_deref()==Some("workbuddy") && app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.enabled();
     let bridge_agent=initial.active_agent_id.as_deref().filter(|a|crate::deepseek::supported(a));
     let bridge_hub=app.state::<State>().bridge(bridge_agent.unwrap_or("deepseek"))?.hub.clone();
     // 建立设备会话时清除离线期间积压提示。
@@ -492,7 +539,11 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
     let codex_native = session_mode == SessionMode::Codex;
     let mode_switch = caps.iter().any(|v| v == "codex-native-mode");
     let instant_lights = caps.iter().any(|v| v == "function-key-lights");
-    session_mode.initialize(mode_switch, instant_lights, |verb, payload| link.request(verb, Some(payload)).map(|_| ()))?;
+    // AMSYNC 后设备已按持久布局进入原生或通用控制。
+    if matches!(session_mode, SessionMode::AgentSessions | SessionMode::Generic) {
+        let (verb, payload)=session_mode.keepalive(mode_switch);
+        link.send(verb, payload)?;
+    }
     let brightness_supported = caps.iter().any(|v| v == "global-brightness");
     if brightness_supported {
         link.request("AMBRIGHT", Some(&initial.cues.brightness.to_string()))?;
@@ -565,12 +616,23 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
     let mut workbuddy_view = app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.selected_id();
     let result = (|| -> Result<(), String> {
         while !stop.load(Ordering::Relaxed) {
-            if crate::updates::DEVICE_PAUSED.load(Ordering::SeqCst) { break; }
+            let service = app.state::<layers::Service>();
+            if link.web_requested.take().is_some_and(|at| at.elapsed() < Duration::from_secs(2))
+                && !voice.is_active() && !keyboard.is_active() {
+                // 仅接收固件转发的显式请求。繁忙时丢弃，不排队到写入结束后再断开。
+                let _ = service.pause("已让网页接手，点击「连接键盘」可重新连接");
+            }
+            if service.paused() || crate::updates::DEVICE_PAUSED.load(Ordering::SeqCst) { break; }
             if config(app)?.revision != initial.revision || app.state::<State>().integration_revision.load(Ordering::Relaxed) != integration_revision {
                 break;
             }
-            if agent=="claude-desktop" && app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.enabled != claude_slots {break;}
-            if agent=="workbuddy" && app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.enabled() != workbuddy_slots {break;}
+            if layers.poll(link,app,voice.is_active() || keyboard.is_active())? {
+                // 保存或切层期间到达的让出请求不得跨到下一轮路由。
+                link.web_requested = None;
+                break;
+            }
+            if use_sessions && agent=="claude-desktop" && app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.enabled != claude_slots {break;}
+            if use_sessions && agent=="workbuddy" && app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.enabled() != workbuddy_slots {break;}
             #[cfg(any(target_os="windows",target_os="macos"))]
             if agent == "workbuddy" {
                 let window = crate::workbuddy_ui::foreground_window();
@@ -697,7 +759,8 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                 cue_poll = Instant::now();
             }
             if health.elapsed() >= Duration::from_secs(if codex_native { 2 } else { 10 }) {
-                let data = link.request(if readback { "AMSTATUS" } else { "MKSTATUS" }, None)?;
+                let data = link.request("AMSTATUS",None)?;
+                if layers::Device::parse(&data)?!=layers.device {return Err(protocol::LAYER_CHANGED.into());}
                 let v: Value = serde_json::from_str(data.split_once('\t').ok_or("状态无效")?.1)
                     .map_err(|_| "状态无效")?;
                 if readback {
@@ -738,6 +801,16 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                 if link.events.len() < 32 { link.events.push_back(Event { value, received: Instant::now() }); }
             }
             while let Some(event) = link.events.pop_front() {
+                if !layers.device.accepts(&event.value) {continue;}
+                let custom=event.value["host"].as_str().and_then(|id|
+                    crate::layer_actions::agent_binding(app,layers,event.value["id"].as_str()?,id));
+                if let Some(action)=event.value["host"].as_str().filter(|_|custom.is_none()){
+                    if event.value["pressed"]==true && !voice.is_active() && !keyboard.is_active() && event.received.elapsed()<Duration::from_millis(200) {
+                        let id=event.value["id"].as_str().unwrap_or_default();
+                        crate::layer_actions::dispatch(app,layers,id,action);
+                    }
+                    continue;
+                }
                 // 未启用 Agent 时丢弃输入；原生事件由 Report 6 直达 Codex，不能重复转发。
                 if !matches!(session_mode,SessionMode::Generic | SessionMode::AgentSessions) { continue; }
                 let id = event.value["id"].as_str().unwrap_or("");
@@ -769,15 +842,23 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                     if let Some(report) = keyboard.release(&slot) { link.request("AMREPORT", Some(&report))?; }
                 }
                 #[cfg(any(target_os="windows",target_os="macos"))]
-                if agent == "workbuddy" && down && initial.bindings.get(&slot).and_then(|b|crate::workbuddy_ui::binding(&slot,b)).is_none() {
+                if agent == "workbuddy" && down && custom.as_ref().or_else(||initial.bindings.get(&slot)).and_then(|b|crate::workbuddy_ui::binding(&slot,b)).is_none() {
                     // 六会话键、新建、取消以及用户自定义动作都会取消旧审批选择。
                     workbuddy_ui = None;
                 }
+                if use_sessions && !session_slots && crate::claude_sessions::key_index(id).is_some() {continue;}
                 if session_slots {
                     if let Some(index)=crate::claude_sessions::key_index(id) {
                         let repeated=session_keys[index];session_keys[index]=down;
                         if down && !repeated && event.received.elapsed()<Duration::from_millis(200) {
-                            // 六槽键全局定向打开；不透传旧快捷键，也不自动处理审批。
+                            if (workbuddy_slots && !platform::workbuddy_running()) || (claude_slots && !platform::claude_running()) {
+                                status.last_action=Some(format!("{id} 对应的应用未运行"));
+                                publish(app,status.clone());
+                                continue;
+                            }
+                            if link.status()?!=layers.device {return Err(protocol::LAYER_CHANGED.into())}
+                            if event.received.elapsed()>=Duration::from_millis(300) {continue;}
+                            // 六槽键全局定向打开，绝不透传其他快捷键。
                             let bound=if bridge_slots {bridge_hub.lock().map_err(|_|"Agent 接入不可用")?.bound_existing(index)} else if workbuddy_slots {app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.bound(index)} else {app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.slots[index].id.clone()};
                             let result=bound.as_deref().ok_or("这个位置尚未分配会话".to_string()).and_then(|bound| {
                                 if bridge_slots {
@@ -787,20 +868,20 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                                     // 系统深链调用不能阻塞 HID 心跳及松键。
                                     let app=app.clone();let bound=bound.to_owned();let revision=initial.revision;
                                     tauri::async_runtime::spawn_blocking(move|| {
-                                        if config(&app).is_ok_and(|c|c.revision==revision && c.active_agent_id.as_deref()==Some("workbuddy")) {
+                                        if platform::workbuddy_running() && app.state::<layers::Service>().live(route_epoch,route_generation) && config(&app).is_ok_and(|c|c.revision==revision && c.active_agent_id.as_deref()==Some("workbuddy")) {
                                             if let Err(e)=crate::workbuddy_sessions::open(&app,index,&bound) {
                                                 if let Ok(mut status)=app.state::<State>().status.lock() {status.last_action=Some(format!("K{:02}：{}",index+1,e));}
                                             }
                                         }
                                     });Ok(())
-                                } else {crate::claude_sessions::open(app,index,bound)}
+                                } else {crate::claude_sessions::open_guarded(app,index,bound,Some((route_epoch,route_generation)))}
                             });
                             status.last_action=Some(match result {Ok(())=>format!("{id}：已请求打开对应会话"),Err(e)=>format!("{id}：{e}")});publish(app,status.clone());
                         }
                         continue;
                     }
                 }
-                let Some(binding) = initial.bindings.get(&slot) else {
+                let Some(binding) = custom.as_ref().or_else(||initial.bindings.get(&slot)) else {
                     continue;
                 };
                 // 过期按下不能因全局作用域绕过；松开仍须清除锁存。
@@ -957,7 +1038,12 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
     })();
     #[cfg(target_os="windows")]
     drop(workbuddy_ui);
-    let release_result = if keyboard.is_active() || voice.is_active() {
+    // 让出连接前撤销临时亮度。保存或切层已切换到新布局时不回写旧值。
+    if result.is_ok() && applied_brightness != initial.cues.brightness
+        && layers.device.epoch == route_epoch && layers.generation == route_generation {
+        let _ = link.request("AMBRIGHT", Some(&initial.cues.brightness.to_string()));
+    }
+    let release_result = if layers.device.epoch==route_epoch && (keyboard.is_active() || voice.is_active()) {
         link.request("AMREPORT", Some("00000000000000")).map(|_| ())
     } else { Ok(()) };
     if let Some(h)=&claude_hub {h.lock().map_err(|_|"Claude 接入服务不可用")?.detach_device();}
@@ -966,7 +1052,7 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
     // 错误交给物理连接层处理，不能保留虚假的在线状态。
     result?;
     release_result?;
-    session_mode.suspend(mode_switch, |verb, payload| link.request(verb, Some(payload)).map(|_| ()))?;
+    // 切层时设备已释放旧按键并递增 epoch，保持同一物理连接。
     link.events.clear();
     status.suspend_agent();
     publish(app, status.clone());
@@ -978,20 +1064,33 @@ pub fn start(app: tauri::AppHandle) {
         if state.stop.load(Ordering::Relaxed) {
             break;
         }
+        let service = app.state::<layers::Service>();
+        if service.paused() {
+            service.finish_pause();
+            std::thread::sleep(Duration::from_millis(100));
+            continue;
+        }
         if crate::updates::DEVICE_PAUSED.load(Ordering::SeqCst) {
             publish(&app, Status { reason: "正在更新，设备控制暂时暂停".into(), ..Status::default() });
             std::thread::sleep(Duration::from_millis(100));
             continue;
         }
         let revision = config(&app).ok().map(|c| c.revision);
-        if let Err(e) = session(&app, &state.stop) {
-            publish(
-                &app,
-                connection_failure(&e, std::env::consts::OS),
-            );
+        let result=session(&app,&state.stop);
+        if service.paused() {
+            service.finish_pause();
+            continue;
+        }
+        // 分层界面及挂起的设备请求共用离线消息。原始错误仅保存在诊断字段。
+        if let Err(e) = result {
+            let failure = connection_failure(&e, std::env::consts::OS);
+            service.offline(&failure.reason);
+            publish(&app, failure);
+        } else {
+            service.offline("没找到键盘，请检查电源和连接。");
         }
         for _ in 0..20 {
-            if config(&app).ok().map(|c| c.revision) != revision {
+            if service.paused() || config(&app).ok().map(|c| c.revision) != revision {
                 break;
             }
             if state.stop.load(Ordering::Relaxed) {
@@ -1176,6 +1275,19 @@ mod connection_tests {
     }
 
     #[test]
+    fn layer_connection_denials_show_only_chinese_and_keep_driver_diagnostics() {
+        for bluetooth in [true, false] {
+            for raw in ["hidapi error: hid_open_path: (0xE00002E2) not permitted", "(0xE00002C1) privilege violation"] {
+                let details = device_open_error(raw, "macos", bluetooth);
+                let failure = connection_failure(&details, "macos");
+                assert_eq!(failure.reason, "连接键盘需要开启“输入监控”");
+                assert_eq!(failure.connection_issue.as_deref(), Some("hid-access-blocked"));
+                assert!(failure.connection_details.unwrap().contains(raw));
+            }
+        }
+    }
+
+    #[test]
     fn connection_guidance_only_classifies_actual_mac_hid_denials() {
         for raw in ["hid_open_path: (0xE00002E2) not permitted", "hid_open_path: (0xE00002C1) privilege violation"] {
             let status = connection_failure(raw, "macos");
@@ -1269,11 +1381,10 @@ mod hardware_tests {
             device: matches[0].open_device(&api).map_err(|e| e.to_string())?,
             #[cfg(target_os = "windows")]
             writer: crate::windows_hid::Writer::open(matches[0].path(), bluetooth)?,
-            #[cfg(not(target_os = "windows"))]
             bluetooth,
             token: uuid::Uuid::new_v4().simple().to_string(),
             sequence: 0,
-            input_sequence: 0,
+            input_sequence: 0, web_requested: None,
             decoder: Decoder::default(),
             events: VecDeque::new(),
         };

@@ -1,0 +1,7 @@
+{
+  "identifier": "windows-titlebar",
+  "description": "仅允许 Windows 主窗口拖动、最小化及请求关闭到托盘",
+  "platforms": ["windows"],
+  "windows": ["main"],
+  "permissions": ["core:window:allow-start-dragging", "core:window:allow-minimize", "core:window:allow-close"]
+}

@@ -1,0 +1,50 @@
+.review-changes {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.review-changes .rc-alert {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+}
+.review-changes .rc-scroll {
+  overflow: auto;
+  max-height: min(48vh, 430px);
+  scrollbar-width: thin;
+}
+.review-changes table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+.review-changes :is(td, th) {
+  padding: 9px 8px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  font-weight: 400;
+  text-align: left;
+}
+.review-changes thead th {
+  position: sticky;
+  top: 0;
+  padding-top: 3px;
+  color: var(--muted);
+  background: var(--panel);
+}
+.review-changes thead th:first-child { width: 28%; }
+.review-changes th[scope=rowgroup] {
+  padding-block: 6px;
+  font-weight: 600;
+  border-radius: 7px;
+  background: var(--bg);
+}
+.review-changes tbody tr + tr + tr > * { border-top: 1px solid var(--line); }
+.review-changes td:first-of-type { color: var(--muted); }
+.review-changes td:last-child { color: var(--blue); font-weight: 550; }
+.review-changes small { display: block; color: var(--danger); font-size: 12px; }

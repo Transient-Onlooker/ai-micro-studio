@@ -1,0 +1,7 @@
+{
+  "identifier": "macos-titlebar",
+  "description": "允许从 Mac 主窗口顶栏拖动窗口，窗口按钮由系统提供",
+  "platforms": ["macOS"],
+  "windows": ["main"],
+  "permissions": ["core:window:allow-start-dragging"]
+}

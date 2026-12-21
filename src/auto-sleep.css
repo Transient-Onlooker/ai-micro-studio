@@ -1,0 +1,16 @@
+.am-sleep {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px 12px; flex-wrap:wrap; padding:12px 0; border-top:1px solid var(--line);
+}
+.am-sleep>div { flex:1 1 155px }
+.am-sleep label { display:block; font-weight:600; line-height:1.5 }
+.am-sleep small { display:block; margin:3px 0 0; font-size:12px; line-height:1.5; color:var(--muted) }
+.am-sleep select, .layers .am-sleep select {
+  flex:0 0 auto; width:auto; max-width:100%; min-width:108px; min-height:32px;
+  font:inherit; font-size:13px; color:inherit; background:var(--soft,var(--bg));
+  border:1px solid var(--line); border-radius:9px; padding:4px 7px; cursor:pointer
+}
+.am-sleep select:disabled { color:var(--muted); cursor:default }
+.am-sleep select:focus-visible { outline:2px solid var(--brass,var(--brand,var(--blue))); outline-offset:2px }
+.layers .cue-level:has(+.am-sleep) {border-bottom:0}
+.layers .am-sleep {font-size:13px}

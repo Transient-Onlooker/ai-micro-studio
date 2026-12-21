@@ -1,0 +1,94 @@
+/* A 贴近层栏，B 同屏整理，C 逐层核对键位。 */
+.with-scene .lm-dialog {--pad:20px;max-height:calc(100vh - 24px);overflow:auto;font-size:13px}
+.lm-dialog .dialog-heading {margin-bottom:14px}
+.lm-dialog fieldset.lm-body {display:block;padding:0;border:0;margin:0;min-width:0}
+.lm-dialog button:not(.btn):not(.switch):not(.dialog-close) {transition:background .12s,color .12s}
+.lm-dialog button:disabled:not(.switch):not(.lm-default):not(.lm-home) {opacity:.4;cursor:default}
+.lm-dialog button:focus-visible,.lm-dialog input:focus-visible {outline:2px solid var(--blue);outline-offset:1px}
+.lm-dialog svg {width:17px;height:17px;flex:none}
+.lm-order,.lm-actions,.lm-identity,.lm-foot,.lm-order button,.lm-actions button,.lm-choose,.lm-num,.lm-confirm>div,.lm-row,.lm-grip,.lm-home,.lm-undo {
+  display:flex;align-items:center;gap:7px;min-width:0
+}
+.lm-identity {gap:10px}
+.lm-identity>span:not(.lm-num) {font-size:12px;color:var(--muted);margin-left:6px;flex:none}
+.lm-dialog .switch {flex:none;margin:0}
+.lm-num {width:23px;height:23px;border-radius:7px;background:color-mix(in srgb,var(--lm-accent) 32%,var(--panel));
+  box-shadow:inset 0 0 0 1px #7f889829;color:var(--text);justify-content:center;font-size:12px;font-weight:600;flex:none}
+.lm-dialog input.lm-name {display:block;flex:1;min-width:0;width:100%;min-height:0;height:36px;border-radius:9px;line-height:1.4;
+  font-size:14px;font-weight:550;background:var(--bg);border:1px solid transparent;color:var(--text);padding:0 10px}
+.lm-dialog input.lm-name[aria-invalid=true] {border-color:var(--danger)}
+.lm-dialog input.lm-color {appearance:none;cursor:pointer;width:23px;height:23px;min-height:0;flex:none;padding:0;border:0;border-radius:50%;background:none}
+.lm-color::-webkit-color-swatch-wrapper {padding:0}
+.lm-color::-webkit-color-swatch {border-radius:50%;border:1px solid #8a94a870}
+.lm-dialog .lm-desc {display:flex;align-items:center;justify-content:space-between;margin:7px 0 0 34px}
+.lm-desc .lm-restore {display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:7px;font-size:12px;color:var(--muted)}
+.lm-desc .lm-restore svg {width:15px;height:15px}
+.lm-desc .lm-restore:hover:enabled {background:var(--al-wash);color:var(--blue)}
+.lm-order,.lm-actions {gap:4px;margin-top:12px}
+.lm-order button,.lm-actions button,.lm-undo {font-size:13px;justify-content:center;height:33px;padding:0 9px;border-radius:9px;white-space:nowrap}
+.lm-order button:hover:enabled,.lm-actions button:hover:enabled,.lm-undo:enabled:hover,.lm-home:enabled:hover {background:var(--al-wash);color:var(--blue)}
+.lm-order>:first-child {margin-right:auto}
+.lm-order strong {margin-left:8px;font-size:13px}
+.lm-order button:not(:first-child) {background:var(--bg)}
+.lm-order .lm-default:disabled {color:var(--muted);cursor:default}
+.lm-actions {border-top:1px solid var(--line);padding-top:10px;justify-content:space-between}
+.lm-actions .lm-remove,.lm-dialog .lm-invalid {color:var(--danger)}
+.lm-actions .lm-remove:enabled:hover {background:color-mix(in srgb,var(--danger) 7%,var(--panel));color:var(--danger)}
+.lm-undo {color:var(--muted);width:32px;padding:0}
+.lm-foot {margin-top:12px}
+.lm-foot small {margin-left:auto}
+.lm-dialog .lm-confirm .btn {font-size:13px;min-height:34px;padding:7px 15px;border-radius:10px}
+.lm-msg,.lm-invalid {display:block;overflow-wrap:anywhere;margin:10px 5px 0;font-size:12px;text-align:left}
+.lm-dialog .lm-confirm {display:grid;gap:6px;margin:10px 0 0;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.lm-confirm>div {justify-content:flex-end;margin-top:4px}
+.lm-dialog:has(.lm-confirm) .lm-body {opacity:.52}
+.with-scene .lm-A {position:fixed;inset:auto;margin:0;width:372px;--pad:16px;border-radius:18px}
+.lm-A::backdrop {background:#1c294607;backdrop-filter:none}
+.lm-A .lm-identity {gap:8px}
+.lm-A .lm-actions button {padding-inline:6px}
+.with-scene .lm-B {width:624px}
+.lm-list {display:grid;gap:3px;align-content:start;min-width:0}
+.lm-row {border-radius:11px;padding:6px 8px;border:1px solid transparent;gap:5px}
+.lm-row:hover {background:var(--bg)}
+.lm-row[data-focus=true] {background:var(--al-wash);color:var(--blue)}
+.lm-row[data-over=true] {border-color:var(--blue)}
+.lm-grip {cursor:grab;color:var(--muted);justify-content:center;height:30px;opacity:.7}
+.lm-grip svg {pointer-events:none}
+.lm-choose {gap:10px;font-size:13px;font-weight:550;min-height:30px}
+.lm-B .lm-head,.lm-B .lm-row {display:grid;grid-template-columns:18px 31px minmax(110px,1fr) 42px 112px 44px 44px;
+  align-items:center;justify-items:center;gap:5px;padding:4px 9px}
+.lm-head {color:var(--muted);font-size:12px;margin-bottom:4px}
+.lm-head>span:first-child {grid-column:1/3;white-space:nowrap}
+.lm-head>span:nth-child(2) {justify-self:start;margin-left:11px}
+.lm-B input.lm-name {background:transparent;height:32px;font-size:13px;font-weight:500}
+.lm-B input.lm-name:hover,.lm-B input.lm-name:focus {background:var(--panel)}
+.lm-kind {color:var(--muted);font-size:12px;width:100%;height:30px}
+.lm-home {justify-content:center;width:30px;height:30px;color:var(--muted);border-radius:8px}
+.lm-home[aria-pressed=true] {color:var(--blue)}
+.lm-home:disabled[aria-pressed=false] {opacity:.25}
+.lm-B .lm-order {border-top:1px solid var(--line);padding-top:9px}
+.lm-B .lm-actions {margin-top:5px;padding:0;border:0;justify-content:flex-start;gap:8px}
+.lm-B .lm-remove {margin-left:auto}
+.with-scene .lm-C {width:582px}
+.lm-split {display:grid;grid-template-columns:minmax(0,1fr) 258px;gap:15px;margin-bottom:14px}
+.lm-C .lm-row {height:43px;padding:4px 9px 4px 6px}
+.lm-C .lm-choose {flex:1;justify-content:flex-start}
+.lm-choose>span:nth-child(2) {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lm-choose>svg,.lm-choose>small {margin-left:auto;flex:none}
+.lm-C .al-preview {gap:9px}
+.lm-C .al-map {width:225px}
+.lm-C .lm-actions {justify-content:flex-start}
+.lm-C .lm-remove {margin-left:auto}
+.lm-C:has(.lm-confirm) .lm-split,.lm-B:has(.lm-confirm) .lm-list,.lm-B:has(.lm-confirm) .lm-head {display:none}
+@media (max-height:625px) {
+  .with-scene .lm-dialog {--pad:14px}
+  .lm-dialog .dialog-heading {margin-bottom:10px}
+  .lm-C .lm-row {height:37px}
+  .lm-C .al-map {width:198px}
+  .lm-C .al-map span {font-size:10px}
+  .lm-C .al-preview {gap:6px;padding:7px}
+  .lm-C .lm-split,.lm-B .lm-head {margin-bottom:6px}
+  .lm-B .lm-row {padding-block:2px}
+  .lm-dialog .lm-order,.lm-dialog .lm-actions,.lm-dialog .lm-foot {margin-top:7px}
+  .lm-C .lm-actions {padding-top:5px}
+}

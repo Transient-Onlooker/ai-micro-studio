@@ -1,5 +1,6 @@
 //! Agent 本地插件桥（DeepSeek Harness、Cursor）。仅接收会话元数据，命令绑定页面实例、会话及请求身份。
 use crate::claude_sessions::{Binding, Session, Slot, Snapshot};
+use crate::layer_awareness::{Candidate, StableSlots, slot_file};
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 use std::{collections::{BTreeSet,VecDeque}, fs, io::{Read, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
@@ -29,6 +30,7 @@ struct Question { session:String, key:String, index:Option<usize> }
 pub struct Command { pub(crate) expires_at:u64, pub(crate) id:String, instance:String, pub(crate) action:String, pub(crate) session:String, request:Option<String>, question_index:Option<usize>, steps:i32 }
 struct Pending { command:Command, created:Instant }
 pub struct Hub {
+    stable:Option<StableSlots>,completed_at:u64,
     agent:String, prefs:Preferences, path:PathBuf, load_error:bool, revision:u64,
     rows:Vec<Row>, selected:Option<String>, focused:bool, instance:String, sequence:u64,
     last:Option<Instant>, pending:Option<Pending>, pub notice:Option<String>, cues:Vec<u8>,
@@ -56,15 +58,17 @@ pub fn scroll_binding(slot:&str,b:&crate::config::Binding)->Option<i32>{
 impl Hub {
     #[cfg(test)]
     fn open(dir:&Path)->Self {Self::for_agent(dir,"deepseek")}
-    fn for_agent(dir:&Path,agent:&str)->Self {
-        let path=dir.join(format!("{agent}-slots.json"));
+    fn for_agent(dir:&Path,agent:&str)->Self {Self::load(dir,agent,false)}
+    fn load(dir:&Path,agent:&str,layered:bool)->Self {
+        let (path,stable)=slot_file(dir,agent,layered && agent=="deepseek");
         let (prefs,error)=match fs::read(&path) {
             Ok(b)=>match serde_json::from_slice::<Preferences>(&b) {Ok(p)=> (p,None),Err(_)=>(Preferences::default(),Some("Agent 会话绑定无法读取，原文件未覆盖".into()))},
             Err(e) if e.kind()==std::io::ErrorKind::NotFound=>(Preferences::default(),None),
             Err(_)=>(Preferences::default(),Some("Agent 会话绑定无法读取，原文件未覆盖".into())),
         };
-        Self{agent:agent.into(),prefs,path,load_error:error.is_some(),revision:0,rows:vec![],selected:None,focused:false,instance:String::new(),sequence:0,last:None,pending:None,notice:error,cues:vec![],active:false,native_owner:None,question:None,navigation_queue:VecDeque::new()}
+        Self{stable:stable.then(StableSlots::default),completed_at:0,agent:agent.into(),prefs,path,load_error:error.is_some(),revision:0,rows:vec![],selected:None,focused:false,instance:String::new(),sequence:0,last:None,pending:None,notice:error,cues:vec![],active:false,native_owner:None,question:None,navigation_queue:VecDeque::new()}
     }
+    pub(crate) fn completed_at(&self)->u64 {if self.live() {self.completed_at} else {0}}
     pub fn live(&self)->bool {self.last.is_some_and(|t|t.elapsed()<Duration::from_secs(3))}
     pub fn enabled(&self)->bool {self.prefs.enabled}
     pub fn bound(&self,index:usize)->Option<String> {self.prefs.slots.get(index).and_then(|b|b.id.clone())}
@@ -109,9 +113,16 @@ impl Hub {
         if same && u.sequence<=self.sequence {return Err("过期快照".into());}
         if !same && self.live() {return Err("已有另一个 Agent 窗口接入，请关闭多余页面".into());}
         if !same || !self.live() {self.pending=None;self.navigation_queue.clear();self.cues.clear();if !self.load_error {self.notice=None;}}
-        if same && self.live() && self.active {
+        if same && self.live() {
+            let now=crate::workbuddy::now_ms();
+            if let Some(stable)=self.stable.as_mut().filter(|_|self.prefs.enabled && u.focused && u.selected!=self.selected) {
+                if let Some(id)=u.selected.as_deref() {stable.visit(id,now);}
+            }
             for r in &u.sessions { if let Some(old)=self.rows.iter().find(|o|o.id==r.id) {
-                if old.code!=r.code {match r.code {4=>self.cues.push(1),3|6=>self.cues.push(2),5=>self.cues.push(3),_=>{}}}
+                if matches!(old.code,2|3|6) && r.code==4 && r.updated>=old.updated && r.updated<=now {
+                    self.completed_at=self.completed_at.max(r.updated);
+                }
+                if self.active && old.code!=r.code {match r.code {4=>self.cues.push(1),3|6=>self.cues.push(2),5=>self.cues.push(3),_=>{}}}
             }}
         }
         self.cues.truncate(32);
@@ -123,7 +134,13 @@ impl Hub {
         self.question=u.question;
         self.instance=u.instance;self.sequence=u.sequence;self.rows=u.sessions;self.selected=u.selected;self.focused=u.focused;self.last=Some(Instant::now());
         let mut next=self.prefs.clone();
-        if self.agent=="deepseek" {
+        if let Some(stable)=self.stable.as_mut().filter(|_|next.enabled) {
+            let rows=self.rows.iter().map(|r|Candidate {
+                id:&r.id,updated:r.updated,protected:matches!(r.code,2|3|6),
+            });
+            let opening=self.pending.as_ref().filter(|p|p.command.action=="open").map(|p|p.command.session.as_str());
+            stable.assign(&mut next.slots,rows,|_|false,opening);
+        } else if self.agent=="deepseek" {
             if next.enabled {
                 // Harness 的真实更新时间决定顺序；查看焦点只影响灯态，不置顶旧会话。
                 let pinned:BTreeSet<_>=next.slots.iter().filter(|b|b.pinned).filter_map(|b|b.id.as_deref()).collect();
@@ -215,7 +232,7 @@ impl Hub {
     pub fn snapshot(&self)->Snapshot {
         let live=self.live();let sessions:Vec<_>=self.rows.iter().map(|r|Session{id:r.id.clone(),title:r.title.clone(),project:r.project.clone(),state:if !live {"连接已断开"}else{match r.code{2=>"运行中",3=>"等待批准",4=>"本轮结束 · 未查看",5=>"出错",6=>"等待输入",_=>"空闲"}}.into(),code:if live{r.code}else{0},updated:r.updated,focused_at:0,archived:false,mapped:self.prefs.slots.iter().any(|b|b.id.as_ref()==Some(&r.id))}).collect();
         let slots=self.prefs.slots.iter().enumerate().map(|(index,b)|Slot{index,id:b.id.clone(),pinned:b.pinned,session:sessions.iter().find(|s|Some(&s.id)==b.id.as_ref()).cloned()}).collect();
-        Snapshot{enabled:self.prefs.enabled,revision:self.revision,source:None,source_manual:false,sources:vec![],slots,waiting:sessions.iter().filter(|s|!s.mapped).count(),sessions,selected:if live{self.selected.clone()}else{None},opening:self.pending.as_ref().filter(|p|p.command.action=="open").map(|p|p.command.session.clone()),notice:self.notice.clone(),error:(!live).then(||format!("等待 {} 本地桥连接，请查看接入说明",label(&self.agent))),running:live}
+        Snapshot{stable_slots:self.stable.is_some(),enabled:self.prefs.enabled,revision:self.revision,source:None,source_manual:false,sources:vec![],slots,waiting:sessions.iter().filter(|s|!s.mapped).count(),sessions,selected:if live{self.selected.clone()}else{None},opening:self.pending.as_ref().filter(|p|p.command.action=="open").map(|p|p.command.session.clone()),notice:self.notice.clone(),error:(!live).then(||format!("等待 {} 本地桥连接，请查看接入说明",label(&self.agent))),running:live}
     }
 }
 pub struct Service {pub hub:Arc<Mutex<Hub>>,pub(crate) stop:Arc<AtomicBool>,pub error:Option<String>}
@@ -237,13 +254,18 @@ pub fn open_agent_slot(app:&tauri::AppHandle,agent:&str,index:usize,id:&str)->Re
 impl Drop for Service {fn drop(&mut self){self.stop.store(true,Ordering::Relaxed);}}
 impl Service {
     pub fn open(dir:&Path)->Self {Self::for_agent(dir,"deepseek")}
-    pub fn for_agent(dir:&Path,agent:&str)->Self {
+    pub fn offline_preview(dir:&Path,agent:&str)->Self {
+        // 未纳入第一批分层适配的接入不占用正式版的回环端口。
+        Self{hub:Arc::new(Mutex::new(Hub::load(dir,agent,true))),stop:Arc::new(AtomicBool::new(false)),error:Some("分层测试版暂未接入".into())}
+    }
+    pub fn for_agent(dir:&Path,agent:&str)->Self {Self::load(dir,agent,false)}
+    fn load(dir:&Path,agent:&str,layered:bool)->Self {
         if !crate::config::ENABLED_AGENTS.contains(&agent) {
             // 暂停开放时不监听桥端口，也不改写已有会话槽或接入凭据。
             return Self{hub:Arc::new(Mutex::new(Hub::for_agent(dir,agent))),stop:Arc::new(AtomicBool::new(false)),error:Some("该 Agent 暂未开放".into())};
         }
         assert!(supported(agent));let port=port(agent);
-        let hub=Arc::new(Mutex::new(Hub::for_agent(dir,agent)));let stop=Arc::new(AtomicBool::new(false));
+        let hub=Arc::new(Mutex::new(Hub::load(dir,agent,layered)));let stop=Arc::new(AtomicBool::new(false));
         let start=||->Result<(TcpListener,String),String>{
             fs::create_dir_all(dir).map_err(|e|e.to_string())?;
             let token_path=dir.join(format!("{agent}-bridge-token"));
@@ -400,6 +422,22 @@ fn serve(mut stream:TcpStream,token:&str,hub:&Arc<Mutex<Hub>>)->Result<(),String
         u.sessions=(1..=8).map(|n|Row{id:format!("s{n}"),title:"同名会话".into(),project:"项目".into(),code:1,updated:n,request:None}).collect();u
     }
     fn slot_ids(h:&Hub)->Vec<Option<String>> {h.prefs.slots.iter().map(|b|b.id.clone()).collect()}
+    #[test] fn layered_harness_keeps_positions_and_only_replaces_idle_on_view() {
+        let dir=tempfile::tempdir().unwrap();let mut h=Hub::load(dir.path(),"deepseek",true);
+        h.update(recent_update(1)).unwrap();
+        let before=slot_ids(&h);
+        let mut bg=recent_update(2);bg.focused=false;bg.sessions[1].updated=200;bg.sessions[2].code=6;
+        h.update(bg).unwrap();assert_eq!(slot_ids(&h),before);
+        let mut view=recent_update(3);view.selected=Some("s2".into());view.sessions[2].code=6;
+        h.update(view).unwrap();
+        let mut expected=before;expected[4]=Some("s2".into());
+        assert_eq!(slot_ids(&h),expected);
+        let mut working=recent_update(4);working.focused=false;working.sessions[1].code=2;
+        h.update(working).unwrap();
+        let mut done=recent_update(5);done.focused=false;done.sessions[1].code=4;done.sessions[1].updated=300;
+        h.update(done).unwrap();
+        assert_eq!(h.completed_at(),300);assert!(h.drain().is_empty());
+    }
     #[test] fn deepseek_recent_activity_reorders_all_six_and_moves_lights_by_identity() {
         let dir=tempfile::tempdir().unwrap();let mut h=Hub::open(dir.path());h.set_active(true);
         h.update(recent_update(1)).unwrap();

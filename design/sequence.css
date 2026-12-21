@@ -1,0 +1,100 @@
+/* 在模拟窗口内单独展示步骤，按键录入沿用 Studio 同一套键码。 */
+dialog.studio-sequence {
+  --sq-accent: #5844f5;
+  width: 716px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  box-shadow: 0 20px 55px -14px #181b343b;
+  overscroll-behavior: contain;
+}
+.dark .studio-sequence { --sq-accent: #b9b2ff; }
+.studio-sequence::backdrop { background: #22263c38; backdrop-filter: blur(3px); }
+.studio-sequence .dialog-close { background: transparent; box-shadow: none; border: 0; }
+.studio-sequence .dialog-heading { margin-bottom: 18px; }
+.studio-sequence .sq-work {
+  padding: 0; border: 0; margin: 0; min-width: 0;
+  display: grid; grid-template-columns: minmax(186px, 34%) minmax(0, 1fr); gap: 24px;
+}
+.studio-sequence .sq-work > section { min-width: 0; }
+.studio-sequence .sq-track {
+  display: flex; flex-direction: column; padding: 10px;
+  background: var(--bg); border-radius: 14px;
+}
+.studio-sequence .sq-row {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 31px; flex-wrap: wrap; margin-bottom: 10px; gap: 5px;
+}
+.studio-sequence .sq-track .sq-row { padding-inline: 5px; margin-bottom: 5px; }
+.studio-sequence .sq-row > span, .studio-sequence .sq-list button span:first-child {
+  color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.studio-sequence .sq-list {
+  position: relative; max-height: min(40vh, 280px); overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: thin; margin-bottom: 12px;
+}
+.studio-sequence .sq-list button {
+  display: flex; align-items: baseline; width: 100%; gap: 12px;
+  padding: 10px; text-align: left; font-size: 13px;
+  overflow-wrap: anywhere; border-radius: 9px; min-height: 40px;
+}
+.studio-sequence .sq-list button:focus-visible { outline-offset: -2px; }
+.studio-sequence .sq-list button:hover:enabled { background: var(--panel); }
+.studio-sequence .sq-list button[data-highlight="true"] {
+  background: var(--panel); color: var(--sq-accent); font-weight: 600; opacity: 1;
+}
+.studio-sequence .sq-list button[data-highlight="true"] span:first-child { color: inherit; }
+.studio-sequence .sq-append { display: flex; margin-top: auto; gap: 6px; }
+.studio-sequence .sq-append .btn {
+  flex: 1; padding: 5px 4px; gap: 3px; font-size: 13px; font-weight: 500;
+}
+.studio-sequence .sq-tools { display: flex; flex-wrap: wrap; gap: 2px; }
+.studio-sequence .sq-tools button {
+  min-height: 30px; padding: 3px 8px; border-radius: 7px; color: var(--muted); font-size: 13px;
+}
+.studio-sequence .sq-tools button:hover:enabled { background: var(--bg); color: var(--text); }
+.studio-sequence .sq-row .sq-tools button:last-child:hover { color: var(--danger); }
+.studio-sequence .sq-tools button[aria-pressed=true],
+.studio-sequence .shortcut-modifiers .btn[aria-pressed=true] {
+  background: var(--tint); color: var(--sq-accent); border-color: var(--sq-accent);
+}
+.studio-sequence .sq-details .field { margin: 14px 0 8px; }
+.studio-sequence .sq-details .field input, .studio-sequence .sq-details .field select {
+  background: var(--panel); border-color: var(--button-border); height: 37px;
+}
+.studio-sequence .shortcut-summary { margin-bottom: 14px; }
+.studio-sequence .shortcut-summary .btn { color: var(--sq-accent); background: var(--tint); border-color: transparent; }
+.studio-sequence .shortcut-summary strong { font-weight: 500; font-size: 14px; }
+.studio-sequence .shortcut-modifiers .btn {
+  padding: 5px 2px; font-size: 12px; font-weight: 500; white-space: normal; overflow-wrap: anywhere;
+}
+.studio-sequence .shortcut-editor > .small.muted:first-of-type { display: none; }
+.studio-sequence .shortcut-editor .native-advanced { color: var(--muted); }
+.studio-sequence .shortcut-recorder.active { flex-wrap: wrap; overflow-wrap: anywhere; }
+.studio-sequence .dialog-actions {
+  gap: 10px; border-top: 1px solid var(--line);
+  padding-top: 17px; align-items: center; margin-top: 20px;
+}
+.studio-sequence .dialog-actions .btn { min-height: 38px; padding: 7px 15px; font-size: 14px; }
+.studio-sequence .dialog-actions .btn.primary:enabled { background: #5844f5; color: white; }
+.studio-sequence .dialog-actions .btn:disabled { background: var(--bg); color: var(--muted); opacity: .72; }
+.studio-sequence .sq-status {
+  flex: 1 1 190px; min-width: 0; display: flex; align-items: center; gap: 10px;
+  color: var(--muted); font-size: 12px; overflow-wrap: anywhere;
+}
+.studio-sequence .sq-status .btn { color: var(--text); }
+@media (max-width: 640px) {
+  .studio-sequence .sq-work { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .studio-sequence .sq-list { max-height: 128px; }
+  .studio-sequence .sq-track .sq-row { margin-bottom: 4px; }
+  .studio-sequence .sq-track { padding: 8px; }
+  .studio-sequence .sq-list button { min-height: 36px; padding: 8px; }
+  .studio-sequence .sq-status { flex-basis: 100%; }
+  .studio-sequence .shortcut-summary { flex-wrap: wrap; }
+  .studio-sequence .shortcut-modifiers .btn { font-size: 11px; }
+}
+@media (max-width: 440px) {
+  .studio-sequence .shortcut-modifiers { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

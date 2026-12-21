@@ -1,10 +1,14 @@
 # AI Micro 通用 Agent 固件通信参考
 
+使用 Studio 0.3.0 时，请先阅读[分层配置和蓝牙偏好接口](unified-layout.md)。本页保留旧协议及离线示例。
+
 本文以通用固件 `0.2.18-ai-micro-agent` 和协议 `ai-micro-agent-v1` 为基线。AI Micro Studio 自 0.2.107 起支持第 11 节的可选扩展。Windows 已在通用固件 0.2.19 的开发版上通过 USB 验证 WorkBuddy 六槽状态及选中位置回读。其他版本请先读取握手能力和各配置接口的版本。
 
 [机器可读的 HID 命令表](firmware-api.json)和[离线编码示例](../scripts/device-protocol.mjs)可配合使用。在仓库运行 `npm run protocol:demo` 查看示例分片。此命令不连接设备，生成的会话仅用于演示。
 
 新增 Agent 时请按[贡献指南](../CONTRIBUTING.md)复用上位机的[设备服务](../src-tauri/src/device.rs)。下面的接口供开发桌面上位机或独立设备客户端时使用。运行独立客户端前先退出原上位机，两个进程同时握手会互相中断。社区适配器配对信息与下文的设备会话各自独立，不能互换。
+
+无麦版统一固件另有[分层配置与 AML2 编码说明](unified-layout.md)。下文的通用版本无需支持该扩展。
 
 ## 1. 选择通道
 

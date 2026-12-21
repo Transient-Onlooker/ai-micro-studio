@@ -8,6 +8,9 @@ pub mod device;
 pub mod platform;
 pub mod protocol;
 mod input_events;
+mod layer_awareness;
+mod layers;
+mod layer_actions;
 mod keyboard_simulator;
 pub mod runtime;
 pub mod workbuddy;
@@ -30,6 +33,7 @@ mod brightness;
 mod cue_preview;
 mod native_keymap;
 mod device_volume;
+mod release_version;
 mod updates;
 mod update_transport;
 mod firmware_update;
@@ -128,16 +132,16 @@ async fn launch_cursor_agents(state:tauri::State<'_,State>)->Result<String,Strin
     tauri::async_runtime::spawn_blocking(move||cursor_agents::launch(hub,stop)).await.map_err(|_|"Cursor Agents 启动未完成")?
 }
 #[tauri::command]
-async fn read_device_volume()->Result<device_volume::Volume,String>{
-    tauri::async_runtime::spawn_blocking(device_volume::read).await.map_err(|_|"音量读取失败")?
+async fn read_device_volume(app:tauri::AppHandle)->Result<device_volume::Volume,String>{
+    tauri::async_runtime::spawn_blocking(move||layers::preferences::request(&app,None,layers::preferences::Action::Read)).await.map_err(|_|"设备设置读取失败")?
 }
 #[tauri::command]
-async fn save_device_volume(device_id:String,revision:u32,volume:u8)->Result<device_volume::Volume,String>{
-    tauri::async_runtime::spawn_blocking(move||device_volume::save(device_id,revision,volume)).await.map_err(|_|"音量保存失败")?
+async fn save_device_volume(app:tauri::AppHandle,device_id:String,revision:u32,volume:u8,sleep_minutes:Option<u8>)->Result<device_volume::Volume,String>{
+    tauri::async_runtime::spawn_blocking(move||layers::preferences::request(&app,Some(device_id),layers::preferences::Action::Save(revision,volume,sleep_minutes))).await.map_err(|_|"设备设置保存失败")?
 }
 #[tauri::command]
-async fn preview_device_volume(device_id:String,volume:u8)->Result<(),String>{
-    tauri::async_runtime::spawn_blocking(move||device_volume::preview(device_id,volume)).await.map_err(|_|"音量试听失败")?
+async fn preview_device_volume(app:tauri::AppHandle,device_id:String,volume:u8)->Result<(),String>{
+    tauri::async_runtime::spawn_blocking(move||layers::preferences::request(&app,Some(device_id),layers::preferences::Action::Preview(volume)).map(|_|())).await.map_err(|_|"音量试听失败")?
 }
 #[tauri::command]
 async fn read_native_keymap() -> Result<native_keymap::Configuration, String> {
@@ -332,6 +336,28 @@ fn configure_workbuddy_slots(expected_revision:u64,slot:Option<usize>,id:Option<
 async fn open_workbuddy_slot(index:usize,id:String,app:tauri::AppHandle)->Result<(),String> {
     tauri::async_runtime::spawn_blocking(move||workbuddy_sessions::open(&app,index,&id)).await.map_err(|_|"会话打开未完成")?
 }
+#[cfg(target_os = "windows")]
+fn set_taskbar_icon(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, LoadIconW, SendMessageW, GWLP_HINSTANCE, ICON_BIG, WM_SETICON,
+    };
+
+    let Ok(hwnd) = window.hwnd() else { return };
+    // Tauri 只设置标题栏小图标。首次显示窗口前显式设置大图标，避免任务栏沿用旧缓存。
+    // SAFETY: 在 setup 的主线程使用当前窗口句柄。LoadIconW 返回与程序同寿命的共享资源。
+    unsafe {
+        let instance = GetWindowLongPtrW(hwnd.0, GWLP_HINSTANCE);
+        if instance == 0 {
+            return;
+        }
+        let resource = tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID;
+        let icon = LoadIconW(instance as _, resource as usize as *const u16);
+        if !icon.is_null() {
+            SendMessageW(hwnd.0, WM_SETICON, ICON_BIG as usize, icon as isize);
+        }
+    }
+}
+
 fn show_main_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -340,9 +366,32 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 pub fn run() {
-    // 沿用原开机启动标识，保留 Windows 启动项禁用状态及 macOS LaunchAgent。
+    let context = tauri::generate_context!();
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    let context = {
+        // 创建窗口前指定顶栏，保持键盘编辑区与预览同尺寸。
+        let mut context = context;
+        if let Some(main) = context.config_mut().app.windows.iter_mut().find(|w| w.label == "main") {
+            #[cfg(target_os = "windows")]
+            {
+                main.decorations = false;
+            }
+            #[cfg(target_os = "macos")]
+            {
+                main.title_bar_style = tauri::TitleBarStyle::Overlay;
+                main.hidden_title = true;
+                // AppKit 保留原生窗口按钮。y 是容器附加高度，按 48pt 顶栏实测对齐。
+                main.traffic_light_position = Some(tauri::utils::config::LogicalPosition { x: 16.0, y: 26.0 });
+            }
+        }
+        context
+    };
+    // 分层本地版沿用 Studio 标识与既有启动项，不自动更新。
     tauri::Builder::default()
         .manage(updates::Service::default())
+        .manage(layers::Service::default())
+        .manage(layers::cli::Control::new())
+        .manage(layer_actions::Store::default())
         .plugin(tauri_plugin_autostart::Builder::new().app_name("AI Micro").arg("--background").build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
@@ -353,6 +402,8 @@ pub fn run() {
             #[cfg(target_os="macos")]
             mac_workbuddy::initialize(app.handle().clone());
             if let Some(window) = app.get_webview_window("main") {
+                #[cfg(target_os = "windows")]
+                set_taskbar_icon(&window);
                 window_layout::fit_work_area(&window)?;
             }
             let path = app.path().app_config_dir()?.join("settings.json");
@@ -362,10 +413,22 @@ pub fn run() {
             if community.switch(store.config.active_agent_id.as_deref(), || Ok(())).is_err() {
                 store.config.active_agent_id = None;
             }
-            let integration = integration::Integration::open(app.path().home_dir()?, app.path().app_config_dir()?);
-            let cursor=deepseek::Service::for_agent(&app.path().app_config_dir()?,"cursor");
+            let offline_check = std::env::args().any(|arg| arg == "--layers-offline-check");
+            let home = app.path().home_dir()?;
+            let dir = app.path().app_config_dir()?;
+            let integration = if offline_check {
+                integration::Integration::offline_check(home.clone(), dir.clone())
+            } else {
+                integration::Integration::open(home.clone(), dir.clone())
+            };
+            let claude = if offline_check {
+                claude_integration::Integration::offline_check(home, dir)
+            } else {
+                claude_integration::Integration::open(home, dir)
+            };
+            let cursor=deepseek::Service::offline_preview(&app.path().app_config_dir()?,"cursor");
             if let Ok(mut h)=cursor.hub.lock(){h.set_active(store.config.active_agent_id.as_deref()==Some("cursor"));}
-            let deepseek=deepseek::Service::open(&app.path().app_config_dir()?);
+            let deepseek=deepseek::Service::offline_preview(&app.path().app_config_dir()?,"deepseek");
             if let Ok(mut hub)=deepseek.hub.lock(){hub.set_active(store.config.active_agent_id.as_deref()==Some("deepseek"));}
             app.manage(State {
                 store: Mutex::new(store),
@@ -374,16 +437,17 @@ pub fn run() {
                 workbuddy: Mutex::new(integration),
                 deepseek, cursor,
                 community: Mutex::new(community),
-                claude: Mutex::new(claude_integration::Integration::open(app.path().home_dir()?, app.path().app_config_dir()?)),
-                claude_sessions: Mutex::new(claude_sessions::Service::open(&app.path().app_config_dir()?)),
-                workbuddy_sessions: Mutex::new(workbuddy_sessions::Service::open(&app.path().app_config_dir()?)),
+                claude: Mutex::new(claude),
+                claude_sessions: Mutex::new(claude_sessions::Service::open_layered(&app.path().app_config_dir()?)),
+                workbuddy_sessions: Mutex::new(workbuddy_sessions::Service::open_layered(&app.path().app_config_dir()?)),
                 integration_revision: AtomicU64::new(0),
                 brightness_preview: Mutex::new(brightness::Preview::default()),
                 cue_preview: Mutex::new(cue_preview::Preview::default()),
             });
             let show = MenuItem::with_id(app, "show", "打开 AI Micro Studio", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出 AI Micro Studio", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quit])?;
+            let hud = MenuItem::with_id(app, "hud", "显示或隐藏键位速查", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &hud, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .tooltip("AI Micro Studio")
                 .menu(&menu)
@@ -402,6 +466,16 @@ pub fn run() {
                     "show" => {
                         show_main_window(app);
                     }
+                    "hud" => {
+                        if let Some(window)=app.get_webview_window("hud"){
+                            if window.is_visible().unwrap_or(false){let _=window.hide();}else{let _=window.show();}
+                        }else{
+                            let _=tauri::WebviewWindowBuilder::new(app,"hud",tauri::WebviewUrl::App("index.html".into()))
+                                .title("AI Micro · 键位速查").inner_size(580.,440.)
+                                .resizable(false).always_on_top(true).decorations(false)
+                                .focused(false).focusable(false).skip_taskbar(true).build();
+                        }
+                    }
                     "quit" => {
                         if updates::is_busy() { show_main_window(app); return; }
                         app.state::<State>().stop.store(true, Ordering::Relaxed);
@@ -417,12 +491,9 @@ pub fn run() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
-            keyboard_simulator::setup(app.handle())?;
-            device::start(app.handle().clone());
-            claude_sessions::start(app.handle().clone());
-            workbuddy_sessions::start(app.handle().clone());
-            updates::start(app.handle().clone());
-            if !std::env::args().any(|a| a == "--background") { show_main_window(app.handle()); }
+            if !offline_check { layers::cli::start(app.handle().clone()); }
+            // 只有用户明确请求连接时才启动设备和会话线程。
+            if !std::env::args().any(|a| a == "--background" || a == "--layers-offline-check") { show_main_window(app.handle()); }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -433,15 +504,13 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            updates::update_status,
-            updates::set_autostart,
-            updates::check_app_update,
-            updates::install_app_update,
-            updates::check_firmware_update,
-            updates::install_firmware_update,
-            read_native_keymap,
-            read_device_volume, save_device_volume, preview_device_volume,
-            save_native_keymap,
+            updates::discover_update, updates::update_status, updates::check_app_update, updates::install_app_update,
+            updates::check_firmware_update, updates::install_firmware_update, updates::set_autostart,
+            layer_actions::list_layer_apps, layer_actions::choose_layer_app,
+            layers::cli::editor::cli_take, layers::cli::editor::cli_reply, layers::cli::editor::cli_stage,
+            layers::cli::cli_editor_state,
+            layers::export_layers_file, layers::get_layers, layers::connect_layers, layers::disconnect_layers, layers::write_layers, layers::select_layer,
+            layer_actions::list_host_actions, layer_actions::save_host_action,
             read_config,
             save_config,
             community_list,
@@ -453,6 +522,8 @@ pub fn run() {
             accessibility::open_accessibility_settings,
             accessibility::open_input_monitoring_settings,
             preview_brightness,
+            read_device_volume, save_device_volume, preview_device_volume,
+            layers::reset::prepare_factory_reset, layers::reset::confirm_factory_reset, layers::reset::check_factory_reset,
             preview_cue,
             cancel_cue_preview,
             workbuddy_integration,
@@ -474,7 +545,7 @@ pub fn run() {
             open_claude_slot,
             select_claude_request
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("AI Micro Studio 启动失败，原配置已保留")
         .run(|_app, _event| {
             // 关闭窗口后程序仍在托盘运行；点击 macOS Dock 图标时恢复主窗口。

@@ -29,10 +29,14 @@ struct Response {
     agent_keys_mode: Option<String>,
 }
 fn validate(version: u8, bindings: &[Binding], agent_keys_mode: Option<&str>) -> Result<(), String> {
-    let count = match version { 2 => 14, 3 | 4 => 20, _ => return Err("不支持此按键配置协议，请更新软件或设备固件".into()) };
+    if version == 1 { return Err("旧版七键配置仅支持升级前备份".into()); }
+    validate_read(version,bindings,agent_keys_mode)
+}
+fn validate_read(version: u8, bindings: &[Binding], agent_keys_mode: Option<&str>) -> Result<(), String> {
+    let count = match version { 1 => 7, 2 => 14, 3 | 4 => 20, _ => return Err("不支持此按键配置协议，请更新软件或设备固件".into()) };
     if bindings.len() != count { return Err("按键配置数量与版本不一致，请重新读取".into()); }
     if (version >= 3 && !matches!(agent_keys_mode, Some("task" | "custom"))) ||
-        (version == 2 && agent_keys_mode.is_some()) { return Err("Agent 六键模式无效，请重新读取".into()); }
+        (version < 3 && agent_keys_mode.is_some()) { return Err("Agent 六键模式无效，请重新读取".into()); }
     for (index, b) in bindings.iter().enumerate() {
         if (index >= 14 && b.mode == "native") || (index < 14 && b.mode == "disabled") {
             return Err("Agent 六键必须整体切换模式，不能单独保留任务功能".into());
@@ -49,7 +53,7 @@ fn validate(version: u8, bindings: &[Binding], agent_keys_mode: Option<&str>) ->
     }
     Ok(())
 }
-fn select_port(ports: Vec<SerialPortInfo>, expected: Option<&str>) -> Result<(String, String), String> {
+pub(crate) fn select_port(ports: Vec<SerialPortInfo>, expected: Option<&str>) -> Result<(String, String), String> {
     let mut candidates = std::collections::BTreeMap::new();
     for p in ports {
         let SerialPortType::UsbPort(info) = p.port_type else { continue };
@@ -108,7 +112,7 @@ fn request<T: Read + Write + ?Sized>(port: &mut T, verb: &str, mut body: serde_j
                         Some("storage_failed") => "设备保存未确认，请重新读取检查",
                         _ => "设备拒绝了按键配置，原配置保留",
                     }.into()); }
-                    validate(reply.version, &reply.bindings, reply.agent_keys_mode.as_deref())?;
+                    validate_read(reply.version, &reply.bindings, reply.agent_keys_mode.as_deref())?;
                     return Ok(Configuration { device_id: device_id.into(), version: reply.version, revision: reply.revision,
                         storage_ready: reply.storage_ready, bindings: reply.bindings, agent_keys_mode: reply.agent_keys_mode });
                 }
@@ -118,6 +122,24 @@ fn request<T: Read + Write + ?Sized>(port: &mut T, verb: &str, mut body: serde_j
     }
     Err("未收到配置响应，请确认固件支持局部改键，重新连接 USB 后重试".into())
 }
+// 在升级已锁定的同一串口读取，避免重新枚举后备份了其他设备。
+pub(crate) fn legacy_keys(port: &mut dyn SerialPort, serial: &str) -> Result<Option<serde_json::Value>,String> {
+    let cfg = request(port, "KEYMAP_GET", serde_json::json!({}), serial)
+        .map_err(|e| format!("读取旧键位失败，未写入固件。{e}"))?;
+    legacy_content(cfg)
+}
+
+fn legacy_content(cfg: Configuration) -> Result<Option<serde_json::Value>,String> {
+    if !cfg.storage_ready { return Err("旧键位存储不可用，未写入固件。".into()); }
+    if cfg.agent_keys_mode.as_deref() != Some("custom") && cfg.bindings.iter().enumerate()
+        .all(|(i,b)| b.mode == if i < 14 { "native" } else { "disabled" }) {
+        return Ok(None);
+    }
+    let mut content = serde_json::json!({"version":cfg.version,"revision":cfg.revision,"bindings":cfg.bindings});
+    if let Some(mode)=cfg.agent_keys_mode { content["agentKeysMode"]=serde_json::json!(mode); }
+    Ok(Some(content))
+}
+
 pub fn read() -> Result<Configuration, String> {
     let _guard = ACCESS.try_lock().map_err(|_| "正在操作设备，请稍后重试")?;
     let (id, mut port) = open(None)?;
@@ -157,6 +179,22 @@ mod tests {
         if version >= 3 { bindings.extend(vec![Binding { mode:"disabled".into(), modifiers:0, keys:vec![] };6]); }
         Configuration { device_id:"a".into(), version, revision:41, storage_ready:true,
             agent_keys_mode: (version >= 3).then(|| "task".into()), bindings }
+    }
+    #[test]
+    fn lab_backups_keep_only_import_fields() {
+        for version in 1..=4 {
+            let mut cfg = configuration(version);
+            if version==1 { cfg.bindings.truncate(7); }
+            validate_read(version,&cfg.bindings,cfg.agent_keys_mode.as_deref()).unwrap();
+            assert_eq!(legacy_content(cfg.clone()).unwrap(),None);
+            cfg.bindings[3]=Binding{mode:"keyboard".into(),modifiers:0,keys:vec![42]};
+            let saved=legacy_content(cfg.clone()).unwrap().unwrap();
+            assert_eq!(saved["bindings"][3]["keys"][0],42);
+            assert_eq!(saved.get("agentKeysMode").is_some(),version>=3);
+            assert!(saved.get("deviceId").is_none());
+            cfg.storage_ready=false;
+            assert!(legacy_content(cfg).is_err());
+        }
     }
     #[test]
     fn versions_and_six_key_modes_are_validated_together() {

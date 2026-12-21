@@ -1,0 +1,81 @@
+/* 只在设计入口渲染模拟灯光，保持键帽留白和原有丝印。 */
+#root { min-height: 100vh; }
+.layers.design-overlay { display: contents; }
+.design-agent-board.layers {
+  width: min(100%, 390px, 56vh); height: auto; min-height: 0; background: none; flex: none;
+}
+.design-agent-board .l-keyboard { flex: none; }
+.design-agent-board[data-event="2"] { --event: #398aff; }
+.design-agent-board[data-event="3"] { --event: #f2a423; }
+.design-agent-board[data-event="4"] { --event: #1db580; }
+.design-agent-board[data-event="5"] { --event: #ed5e68; }
+.design-agent-board [data-key="K01"][data-key-mode="session"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(closest-side, var(--event,transparent), transparent); opacity: .7;
+}
+.app .keyboard-side { background: #f2f3f6; }
+.dark .app .keyboard-side { background: #191a1f; }
+.app .brand img { width: 29px; height: 29px; }
+.app .brand strong { font: 650 19px "Segoe UI Variable Display","Segoe UI",sans-serif; letter-spacing: -.65px; }
+.l-board { isolation: isolate; position: relative; }
+/* 颜色只落在外壳导光带上。沿用键盘的圆角和上方不透光的内面板。 */
+.preview-light .l-board .l-keyboard {
+  --guide:color-mix(in srgb, var(--ring-color) calc(100% * var(--guide-strength)), transparent);
+  background:
+    linear-gradient(115deg, color-mix(in srgb, white 16%, transparent), transparent 52%, #2031650c),
+    linear-gradient(var(--guide),var(--guide)),
+    linear-gradient(138deg, #e5e7ea, #f9fafb 46%, #e9ecf0);
+}
+.preview-light .l-board::before {
+  content:""; position:absolute; inset:0; border-radius:11.5%; z-index:1; pointer-events:none;
+  box-shadow:inset 0 0 2px 1px #ffffff96, inset 0 0 12px 3px #ffffff85;
+  opacity:var(--guide-strength);
+}
+.preview-session .l-board .l-keyboard [data-key="K01"][data-key-mode="session"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(closest-side, var(--task-color), transparent);
+  box-shadow: inset 0 0 0 1px var(--task-color), inset 0 0 18px var(--task-color);
+  opacity: calc(var(--intensity) * .8);
+}
+.design-info p, .design-info dl { line-height: 1.75; }
+.design-info dl { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px; margin: 22px 0 0; }
+.design-info dt { font-weight: 600; }
+.design-info dd { margin: 0; color: var(--muted); }
+.design-info .l-danger { margin-right: auto; }
+.design-light { width: 320px; margin-right: max(24px,4vw); }
+.design-light::backdrop { background: #25273a14; backdrop-filter: none; }
+.design-light output { color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 55%; }
+.design-light input { display: block; width: 100%; cursor: pointer; accent-color: var(--blue); margin: 0 0 24px; }
+@media(min-width:761px) {
+  .preview-lighting .l-stage .l-side { visibility: hidden; }
+  .preview-lighting .l-stage .l-board { width: min(90cqh, 460px, 100cqw - 375px); transform: translateX(-176px); }
+}
+@media(max-width: 930px) {
+  .l-header { padding-inline: 16px; }
+  .l-header .l-status { gap: 6px; }
+  .l-header .l-settings .l-icon { width: 31px; }
+  .l-header:has(.ed-modes,.ed-invalid):has(.l-draft) .l-brand h1 { display: none; }
+}
+@media(max-width:760px) {
+  .l-header .l-status { flex: 1; justify-content: flex-end; }
+  .l-header { min-height: 64px; }
+  .l-settings { white-space: nowrap; }
+  .layers .l-stage { container-type: normal; }
+  .l-stage .l-keyboard { width: 100%; }
+  .design-light { margin: auto auto 15px; width: min(420px,95vw); }
+  .preview-lighting .l-stage .l-board { width: min(45vw,32vh); }
+  .preview-lighting .l-stage .l-side { display: none; }
+  .l-stage[data-editing=true] .l-side { animation: none; }
+  .l-workspace { padding-inline: 15px; }
+}
+@media(max-width:540px) {
+  .l-header .l-brand { flex: 1 0 100%; }
+  .l-header .l-status { justify-content: space-between; }
+  .l-header .l-connection span { max-width: 40vw; }
+  .l-header .l-draft { order: 3; }
+  .l-header .l-brand h1 { display: block !important; }
+  .l-settings { margin-left: auto; }
+  .l-header .l-settings::before { content: none; }
+  .l-status .l-live { margin-right: 4px; }
+  .l-tab .l-name { max-width: 110px; }
+}

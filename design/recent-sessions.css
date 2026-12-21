@@ -1,0 +1,22 @@
+.with-scene .recent-panel.sb-panel {gap:10px;width:var(--inspector);padding:20px;overflow:auto;scrollbar-width:thin}
+.recent-panel h2 {font-size:18px;margin:0;font-weight:650;letter-spacing:-.4px}
+.recent-panel .sb-sub {padding-bottom:10px;border-bottom:1px solid var(--rim)}
+.recent-rows {display:grid;gap:3px}
+.recent-rows button {display:flex;align-items:center;gap:12px;padding:0 11px;min-height:clamp(39px,8.7cqh,48px);border-radius:11px;text-align:left}
+.recent-rows button:hover {background:var(--bg)}
+.recent-rows button[aria-pressed=true] {background:var(--wash);color:var(--blue)}
+.recent-rows span {font-size:12px;font-weight:600;line-height:24px;width:38px;text-align:center;border-radius:7px;
+  background:var(--bg);color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.recent-rows [aria-pressed=true] span {background:var(--blue);color:white}
+.recent-rows b {font-size:14px;font-weight:540;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.recent-rows small {white-space:nowrap}
+.recent-panel .recent-rule {border-top:1px solid var(--rim);padding:12px 2px 0}
+@media(max-height:625px){
+  .with-scene .recent-panel.sb-panel {padding:13px;gap:6px}
+  .recent-panel .sb-sub {padding-bottom:6px}
+  .recent-rows button {min-height:36px;gap:8px;padding-inline:8px}
+  .recent-panel .recent-rule {padding-top:8px}
+}
+@media(max-width:760px){
+  .with-scene .recent-panel.sb-panel {position:static;width:min(100%,410px)}
+}

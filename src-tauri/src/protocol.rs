@@ -1,8 +1,15 @@
 use crate::config::Binding;
 // 只显示已知的错误说明，不把外设返回的任意字符串写到界面或日志中。
+pub const LAYER_CHANGED: &str = "键盘已切层，正在核对新的按键配置";
 pub fn device_error(line: &str) -> Option<&'static str> {
     let code = line.strip_prefix("MKERR\t").or_else(|| (line == "MKERR").then_some(""))?;
     Some(match code {
+        "stale_layer" => LAYER_CHANGED,
+        "voice_busy" => "请先松开语音按键，再切换键盘层",
+        "input_busy" => "请松开按键并让摇杆回中，再保存布局",
+        "invalid_layout_or_storage" => "设备未接受布局，未确认保存，请核对键位和可用空间",
+        "invalid_generation_or_size" => "键盘配置已变化或文件过大，请重新读取",
+        "session_busy" => "另一客户端正在控制测试键盘",
         "buzzer_muted" => "设备蜂鸣器已静音，请双击电源键开启",
         "inactive_transport" => "当前通道未取得设备控制权，请检查 USB 和蓝牙连接",
         "stale_session" | "invalid_session" => "设备会话失效，正在重新握手",
@@ -10,6 +17,7 @@ pub fn device_error(line: &str) -> Option<&'static str> {
         "invalid_frame" | "invalid_selection" | "invalid_key_mode" => "设备拒绝了会话灯或键位模式设置",
         "invalid_preview" | "invalid_completion" => "设备不接受这组声光参数",
         "invalid_brightness" => "设备亮度应为 0 至 100",
+        "revision_conflict" => "设备设置已变化，请重新读取后调节",
         "invalid_report" => "键盘报告格式无效",
         "report_overflow" => "设备报告队列已满，正在重新连接",
         "unknown_command" => "固件不支持此命令，请检查版本和设备能力",

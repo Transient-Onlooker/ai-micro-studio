@@ -1,0 +1,130 @@
+/* 键盘生效层来自回读，白底始终只表示编辑位置。 */
+.ls-options [role=group] span {width:18px;text-align:center;font:600 12px "Segoe UI",sans-serif}
+.ls-options .ls-simulate {margin-top:5px;color:var(--muted)}
+.ls-options .ls-simulate:disabled {opacity:.5}
+.with-scene .ls-notice {top:65px;z-index:9}
+.ls-head,.ls-status,.ls-status span,.ls-pair,.ls-pair button,.ls-switch,.ls-reason {display:flex;align-items:center;min-width:0}
+.ls-head {gap:12px;white-space:nowrap;font-size:13px}
+.ls-head .ls-status {gap:12px;font-size:13px}
+.with-scene .l-header .ls-head .ls-status span {display:flex;align-items:center;gap:5px;max-width:none;font-size:13px;min-width:0}
+.ls-status .l-live {margin-right:2px;flex-shrink:0}
+.ls-head b,.ls-pair b,.ls-switch b {font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:12em}
+.ls-status .ls-edit {border-left:1px solid var(--line);padding-left:12px}
+.ls-edit svg {color:var(--blue);flex:none}
+.ls-status .ls-edit b {color:var(--blue)}
+.with-scene .l-workspace[data-indicator] .l-list {position:relative}
+.with-scene .l-workspace[data-indicator] .l-tab {position:relative}
+[data-indicator] .l-layer[aria-current=true] .l-number {position:relative}
+[data-indicator] .l-layer[aria-current=true] .l-number::after {
+  content:"";position:absolute;right:-3px;bottom:-3px;width:7px;height:7px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 0 2px var(--surface);
+}
+[data-indicator] [data-selected=true] .l-layer[aria-current=true] .l-number::after {box-shadow:0 0 0 2px var(--panel)}
+.ls-switch,.ls-pair button,.ls-reason {
+  white-space:nowrap;border:0;padding:0 12px;gap:6px;height:31px;border-radius:10px;
+  justify-content:center;font-size:13px;background:var(--panel);color:var(--blue);
+}
+.ls-switch svg,.ls-pair svg {flex:none}
+.ls-reason {color:var(--muted);font-size:12px}
+.ls-switch:not(:disabled):hover,.ls-pair button:hover {background:var(--tint);color:var(--blue)}
+.ls-bubble,.ls-pair {position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:max-content;
+  animation:ls-up .15s ease-out both}
+@keyframes ls-up {from{transform:translate(-50%,3px);opacity:0}}
+/* A · 操作在选中的层名上方，切换时不用离开层栏。 */
+.ls-bubble {bottom:calc(100% + 9px);border-radius:10px;box-shadow:var(--elevation);background:var(--panel)}
+.ls-bubble:after {
+  content:"";position:absolute;bottom:-4px;left:calc(50% - 4px);width:8px;height:8px;transform:rotate(45deg);
+  background:inherit;box-shadow:1px 1px #8085991e;pointer-events:none;
+}
+.ls-bubble:has(button:hover) {background:var(--tint)}
+.ls-bubble .ls-switch {height:30px;font-size:12px}
+.ls-bubble .ls-reason {height:29px;padding-inline:10px}
+.ls-bubble .ls-switch svg {width:15px;height:15px}
+.ls-head[data-indicator=tab] .ls-status .ls-edit svg {width:15px;height:15px}
+/* B · 两种状态在同一条顶栏里，按钮靠近目标。 */
+.ls-head[data-indicator=header][data-split=true] {
+  background:var(--panel);box-shadow:var(--elevation);border-radius:14px;padding:4px 4px 4px 14px;
+}
+.ls-head[data-indicator=header] .ls-switch,.ls-pair .ls-switch {color:white;background:var(--brand)}
+.ls-head[data-indicator=header] .ls-switch:hover,.ls-pair .ls-switch:hover {color:white;background:#4730e8}
+.ls-head[data-indicator=header] .ls-reason {background:var(--bg)}
+.ls-head[data-indicator=header][data-split=true] .ls-status span {flex-direction:column;align-items:start;gap:0;position:relative;font-size:11px;line-height:1.35;padding:0 6px 0 24px}
+.ls-head[data-indicator=header][data-split=true] .ls-status .ls-edit {padding-left:36px}
+.ls-head[data-indicator=header][data-split=true] .ls-live .l-live {position:absolute;top:13px;left:4px}
+.ls-head[data-indicator=header][data-split=true] .ls-status b {font-size:13px;margin:0}
+.ls-head[data-indicator=header] .ls-edit svg {position:absolute;top:8px;left:13px;width:16px;height:16px}
+/* C · 一端回到键盘正在用的层，另一端让键盘切到编辑层。 */
+.ls-pair {bottom:calc(100% - 2px);gap:4px;border-radius:13px;padding:3px;background:var(--panel);box-shadow:var(--elevation)}
+.ls-pair button {height:30px;font-size:12px}
+.ls-pair button:first-child:not(.ls-switch) {color:var(--muted)}
+.ls-pair button:first-child:not(.ls-switch):hover {color:var(--text);background:var(--bg)}
+.ls-pair .ls-reason {border-left:1px solid var(--line);border-radius:0;height:20px}
+.ls-pair .ls-reason:only-child {border:0}
+/* 展开按键编辑器时腾出独立操作区，不挡住试按或保存。 */
+@media(min-width:761px) {
+  .with-scene .l-workspace:has(.ps-panel):has(.ls-pair,.ls-bubble) {row-gap:max(3vh,38px)}
+  .with-scene [data-bar=keys] .ls-bubble {bottom:calc(100% + 3px)}
+  .with-scene [data-bar=focus] .ls-bubble {bottom:calc(100% + 7px)}
+  .with-scene [data-bar=classic] .ls-bubble {bottom:calc(100% + 6px)}
+  .ls-head .ls-status .ls-live,.ls-head .ls-status .ls-edit {flex-shrink:1}
+}
+@media(max-width:980px) {
+  .ls-head b {max-width:8em}
+  .ls-head[data-indicator=header][data-split=true] .ls-status .ls-edit {padding-left:30px}
+  .ls-head[data-indicator=header][data-split=true] .ls-edit svg {left:8px}
+  .ls-head,.ls-head .ls-status {gap:7px}
+  .ls-status .ls-edit {padding-left:7px}
+  .ls-head[data-indicator=header][data-split=true] .ls-status span {padding-right:0}
+  .with-scene .l-header:has(.ls-head[data-split=true]):has(.ps-draft,.ed-modes) .l-brand h1 {display:none}
+}
+@media(max-height:620px) {
+  .ls-bubble {bottom:calc(100% + 6px)}
+  .ls-pair {bottom:calc(100% - 3px)}
+  .ls-pair button {height:26px}
+}
+@media(min-width:761px) {
+  .with-scene .l-header:has(.ed-modes) .ls-head .ls-status .ls-edit {display:none}
+  .with-scene .l-header:has(.ed-modes) .ls-head .ls-status .ls-live {font-size:0;display:flex;flex-direction:row;padding:0;align-items:center}
+  .with-scene .l-header:has(.ed-modes) .ls-head .ls-live b {font-size:13px;max-width:7em}
+  .with-scene .l-header:has(.ed-modes) .ls-head .ls-live .l-live {position:static}
+}
+@media(max-width:760px) {
+  .with-scene .l-header .ls-head {flex-wrap:wrap}
+  .ls-head b,.ls-pair b {max-width:7em}
+  .ls-bubble,.ls-pair {position:static;transform:none;animation:none}
+  .ls-bubble:after {display:none}
+  .l-tab:has(.ls-bubble) {flex-wrap:wrap;justify-content:center}
+  .ls-pair {order:-1}
+}
+/* D · 固定更多按钮的空间，避免单击后层名横移，让第二下落在别处。 */
+.with-scene [data-indicator=quiet][data-bar=light] .l-tab .l-layer {padding-right:5px;font-weight:550}
+.with-scene [data-indicator=quiet][data-bar=light] .l-tab[data-selected=false] {padding-right:28px}
+.with-scene [data-indicator=quiet][data-bar=light] .l-tab .l-more {width:24px;margin:0 4px 0 0}
+/* 复用层名右侧预留的空间，悬停和键盘聚焦都不改变标签宽度。 */
+.with-scene [data-indicator=quiet] .l-tab[data-selected=false] .l-more {position:absolute;right:0}
+.with-scene [data-indicator=quiet] .l-tab[data-selected=false]:not(:hover,:has(:focus-visible),[data-settings-open=true]) .l-more {
+  opacity:0;pointer-events:none;
+}
+.ls-saved svg {width:16px;height:16px;flex:none}
+.ls-saved {
+  position:absolute;bottom:calc(100% - 2px);left:50%;transform:translateX(-50%);z-index:2;
+  display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 48px);
+  background:var(--panel);color:var(--text);box-shadow:var(--elevation);
+  padding:4px 6px 4px 12px;border-radius:12px;font-size:13px;animation:ls-up .15s ease-out both;
+}
+.ls-saved>svg {color:var(--green);stroke:currentColor;stroke-width:6px}
+.ls-saved .l-icon {height:26px;width:26px;flex:none}
+.ls-saved .ls-apply {color:var(--blue);background:var(--tint);font-weight:600;padding:5px 10px;border-radius:8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32vw;flex:none}
+.ls-saved .ls-apply:hover {color:white;background:var(--brand)}
+@media(max-width:920px) {
+  .with-scene [data-indicator=quiet][data-bar=light] .l-tab[data-selected=false] {padding-right:21px}
+  .with-scene [data-indicator=quiet][data-bar=light] .l-tab .l-more {width:21px;margin:0}
+}
+@media(min-width:761px) {
+  .with-scene .l-workspace[data-indicator=quiet]:has(.ps-panel) {row-gap:max(3vh,38px)}
+}
+@media(max-width:760px) {
+  .ls-saved {position:fixed;bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){.ls-bubble,.ls-pair,.ls-saved {animation:none}}

@@ -1,0 +1,90 @@
+/* 切换样式只改变视觉呈现。保留同一套层按钮、排序手势和设置入口。 */
+.with-scene .l-header:not(:has(.ed-modes)) {display:flex;justify-content:space-between}
+.ps-menu:has(.bar-options) {min-width:192px;max-height:calc(100dvh - 82px);overflow-y:auto}
+.bar-options {border-top:1px solid var(--line);padding-top:4px;margin-top:4px}
+.bar-options kbd {font:12px "Segoe UI",sans-serif;color:var(--muted);margin-left:auto}
+.bar-options button[aria-pressed=true] {color:var(--blue);background:var(--tint)}
+.bar-options button[aria-pressed=true] svg {margin-left:auto}
+.bar-sample {display:flex;align-items:center;justify-content:center;gap:3px;width:42px;color:var(--muted)}
+.bar-sample i {width:10px;height:5px;border-radius:3px;background:currentColor;opacity:.38}
+.bar-sample i:nth-child(2) {background:var(--blue);opacity:1}
+.bar-sample[data-sample=keys] i {width:9px;height:10px;box-shadow:0 2px 0 #8089a4}
+.bar-sample[data-sample=focus] i {width:7px;height:7px}
+.bar-sample[data-sample=focus] i:nth-child(2) {width:19px}
+.bar-sample[data-sample=classic] {border:1px solid var(--line);padding:3px 2px;border-radius:4px}
+.bar-sample[data-sample=classic] i:nth-child(2) {background:var(--text)}
+
+/* 统一占用高度，比较时键盘不跳动。 */
+.with-scene [data-bar]:where(:not([data-bar=classic])) .l-list {
+  min-height:56px;box-shadow:none;background:none;padding:0;gap:5px;justify-content:center;
+}
+.with-scene [data-bar]:not([data-bar=classic]) .l-tab {
+  color:var(--muted);background:none;position:relative;transition:color .15s,background-color .15s,box-shadow .15s;
+}
+.with-scene [data-bar]:not([data-bar=classic]) .l-tab:is(:hover,[data-selected=true]) {color:var(--text)}
+.with-scene [data-bar]:not([data-bar=classic]) .l-tab:hover {background:color-mix(in srgb,var(--text) 4%,transparent)}
+.with-scene [data-bar]:not([data-bar=classic]) .l-tab[data-selected=true] {background:var(--panel);box-shadow:0 0 0 1px #6972981a,0 2px 4px #18234909,0 5px 16px #18234908}
+[data-bar]:not([data-bar=classic]) .l-layer {gap:8px;font-weight:500;height:40px;padding-inline:11px;font-size:13px}
+[data-bar]:not([data-bar=classic]) .l-tab[data-selected=true] .l-layer {font-weight:650;padding-right:0}
+[data-bar]:not([data-bar=classic]) .l-number {
+  height:20px;width:20px;font-size:12px;border-radius:7px;box-shadow:none;border:1px solid #20242b0c;
+  background:color-mix(in srgb,var(--layer-color) 29%,#f3f5fa);
+}
+[data-bar]:not([data-bar=classic]) .l-more {color:var(--muted);width:26px;height:26px;margin:0 5px 0 3px}
+[data-bar]:not([data-bar=classic]) .l-more:hover {background:var(--bg);color:var(--text)}
+[data-bar]:not([data-bar=classic]) .l-tab:has(.l-off) .l-number {filter:grayscale(1);opacity:.55}
+[data-bar]:not([data-bar=classic]) .l-empty {width:34px;height:34px;margin:0 1px;flex:none}
+[data-bar=light] .l-tab {border-radius:12px}
+[data-bar=light] .l-layer {padding-inline:10px}
+[data-bar=light] .l-tab:not([data-selected=true]) .l-number {background:color-mix(in srgb,var(--layer-color) 23%,#f0f2f7)}
+
+/* 每层一个小键帽，层色映在键帽上沿，名字始终在原位。 */
+.with-scene [data-bar=keys] .l-list {gap:clamp(4px,1vw,16px)}
+.with-scene [data-bar=keys] .l-list .l-tab:is([data-selected],:hover) {background:none;box-shadow:none}
+.with-scene [data-bar=keys] .l-list .l-layer {
+  height:56px;width:clamp(90px,9vw,112px);padding:0 3px;flex-direction:column;gap:5px;align-items:center;justify-content:center;font-size:12px;
+}
+[data-bar=keys] .l-layer .l-name {max-width:100%;line-height:16px}
+.with-scene [data-bar=keys] .l-layer .l-number {
+  position:relative;width:35px;height:32px;border-radius:9px;color:var(--text);font-size:14px;
+  background:linear-gradient(145deg,var(--panel),color-mix(in srgb,var(--panel),var(--surface) 60%));
+  box-shadow:0 2px 0 #9199ac4d,0 3px 6px #15192f18;transition:transform .15s,box-shadow .15s;
+}
+[data-bar=keys] .l-number:before {
+  content:"";position:absolute;left:9px;right:9px;top:3px;height:3px;border-radius:4px;
+  background:var(--layer-color);box-shadow:inset 0 0 0 1px #4349520f;
+}
+[data-bar=keys] .l-tab:hover .l-number {transform:translateY(-2px)}
+.with-scene [data-bar=keys] .l-tab[data-selected=true] .l-number {
+  color:var(--blue);box-shadow:0 0 0 1.5px var(--blue),0 3px 0 #6951ed4d,0 4px 10px #5844f523;
+}
+.with-scene [data-bar=keys] .l-tab[data-selected=true] .l-name {color:var(--blue)}
+.with-scene [data-bar=keys] .l-list .l-more {position:absolute;right:0;top:4px;margin:0}
+[data-bar=keys] .l-off {position:absolute;top:10px;left:0;font-size:10px}
+[data-bar=keys] .l-list .l-empty {margin-bottom:19px}
+
+/* 折叠非当前层，鼠标或键盘聚焦时显示全名。 */
+.with-scene [data-bar=focus] .l-list {min-height:0;align-self:center;gap:4px;padding:5px;background:var(--panel);border-radius:16px;box-shadow:var(--elevation)}
+.with-scene [data-bar=focus] .l-list .l-tab[data-selected=true] {background:var(--bg);box-shadow:none;border-radius:11px}
+.with-scene [data-bar=focus] .l-layer .l-number {width:26px;height:26px;border-radius:9px;font-size:13px}
+.with-scene [data-bar=focus] .l-tab .l-layer {padding-inline:7px}
+.with-scene [data-bar=focus] .l-tab[data-selected=true] .l-layer {padding-right:1px}
+[data-bar=focus] .l-tab[data-selected=false] :is(.l-name,.l-off) {display:none}
+[data-bar=focus] .l-tab[data-selected=false] .l-layer:is(:hover,:focus-visible)::after {
+  content:attr(aria-label);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+  white-space:nowrap;pointer-events:none;background:var(--panel);box-shadow:var(--lift);color:var(--text);
+  font-size:12px;border-radius:8px;padding:7px 11px;z-index:2;
+}
+@media(min-width:761px) and (max-width:900px) {
+  .with-scene [data-bar=classic] .l-layer {padding-inline:9px}
+  .with-scene [data-bar=light] .l-list {gap:2px}
+  .with-scene [data-bar=light] .l-tab .l-layer {font-size:12px;padding-inline:6px;gap:5px}
+}
+@media(min-width:761px) {
+  .with-scene .l-header:not(:has(.ed-modes,.ed-invalid)) .l-brand h1 {display:block}
+  .with-scene [data-bar] {grid-template-rows:minmax(0,1fr) 56px}
+  .with-scene [data-bar] .l-list {align-self:center}
+}
+@media(prefers-reduced-motion:reduce) {
+  .with-scene [data-bar] .l-tab,.with-scene [data-bar=keys] .l-layer .l-number {transition:none}
+}

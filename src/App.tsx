@@ -137,7 +137,7 @@ export default function App() {
     <div className={`app${permissionNeeded ? " permission-needed" : ""}`}>
       <header className="app-header">
         <div className="brand">
-          <img src="/assets/ai-micro.png" alt="" />
+          <img src="/assets/ai-micro.svg" alt="" />
           <strong>AI Micro Studio</strong>
         </div>
         <div className="header-device">

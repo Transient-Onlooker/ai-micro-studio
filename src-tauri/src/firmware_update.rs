@@ -1,4 +1,4 @@
-//! 沿用官网资格检查、签名镜像和 CDC A/B 升级；不执行 ROM 擦写或跨家族切换。
+//! 沿用官网资格检查、签名镜像和 CDC A/B 升级；仅允许明确验证的旧版迁移，不执行 ROM 擦写。
 use crate::{update_transport::Connection, updates};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use p256::{
@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::Manager;
-const ORIGIN: &str = "https://micro.diyshare.cn";
+const ORIGIN: &str = "https://micro.xiami-lab.com";
 const KEY_ID: &str = "8e183c18a829ff9f";
 const PUBLIC_KEY: &str = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExlAJOZAsXFsyoKzuahU1ucXdsOu/h1Lg6j8QIRwO3dAGuTk3JLOPV+BwytYqj4V/oUjIrY1qVUot548wsMHZXg==";
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -125,10 +125,14 @@ fn event(client: &Client, receipt: &Receipt, status: &str, extra: Value) -> Resu
 }
 fn latest(client: &Client) -> Result<Release, String> {
     let response = client
-        .get(format!("{ORIGIN}/firmware/agent/releases.json"))
+        .get(format!("{ORIGIN}/firmware/unified/releases.json"))
         .header("Cache-Control", "no-cache")
         .send()
         .map_err(|_| "无法获取固件版本，请检查网络")?;
+    if response.status().as_u16()==404 || response.headers().get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v|v.to_str().ok()).is_some_and(|v|v.starts_with("text/html")) {
+        return Err("官网尚未提供统一固件更新清单，当前固件未更改。".into());
+    }
     let manifest: Value =
         serde_json::from_slice(&limited(response, 1048576)?).map_err(|_| "固件清单无效")?;
     select_release(&manifest)
@@ -139,24 +143,26 @@ fn select_release(manifest: &Value) -> Result<Release, String> {
     }
     let mut candidates = Vec::new();
     for value in manifest["releases"].as_array().ok_or("固件清单缺少版本")? {
-        if value["published"] != true
+        if value.get("targetChip").is_some_and(|c|c!="esp32s3") || value["published"] != true
             || value["available"] != true
             || value["channel"] != "stable"
-            || value["firmwareFamily"] != "agent"
+            || value["firmwareFamily"] != "unified"
         {
             continue;
         }
         let r: Release = serde_json::from_value(value.clone()).map_err(|_| "正式固件清单不完整")?;
         let v = semver::Version::parse(&r.version).map_err(|_| "固件版本格式无效")?;
         if !v.pre.is_empty()
-            || r.firmware_version != format!("{}-ai-micro-agent", r.version)
+            || v < semver::Version::new(0,3,0)
+            || !v.build.is_empty()
+            || (r.firmware_version != r.version && r.firmware_version != format!("{}-unified", r.version))
             || r.hardware_revision != "AI Micro"
             || r.partition_scheme != "ai-micro-ab-v2"
             || r.update_protocol != "cdc-ab-v1"
         {
             return Err("正式固件清单不兼容".into());
         }
-        if !r.image.url.starts_with("/firmware/agent/artifacts/")
+        if !r.image.url.starts_with("/firmware/unified/artifacts/")
             || r.image.url.contains("..")
             || r.image.url.contains(['?', '#', '\\'])
             || r.image.size == 0
@@ -171,44 +177,108 @@ fn select_release(manifest: &Value) -> Result<Release, String> {
     candidates
         .pop()
         .map(|v| v.1)
-        .ok_or("尚无可用的正式通用 Agent 固件".into())
+        .ok_or("尚无可用的统一固件".into())
 }
+// 只使用连接时已读到的版本。不打开串口、不读取回执、不上报设备信息。
+pub(crate) fn discover(current: &str) -> Result<Option<String>, String> {
+    let release = latest(&client()?)?;
+    Ok(update_hint(current, &release))
+}
+
+fn update_hint(current: &str, release: &Release) -> Option<String> {
+    (supported_version(current) && newer(&release.version, current)).then(|| release.firmware_version.clone())
+}
+
+// 这 13 版 S3 安装包与统一固件的分区表逐字节一致。新版本需重新核对。
+fn official(current: &str) -> bool {
+    current.strip_prefix("v0.1.").and_then(|v|v.strip_suffix("-ai-micro-reference"))
+        .is_some_and(|n| matches!(n, "1"|"2"|"3"|"4"|"5"|"6"|"7"|"8"|"9"|"10"|"11"|"12"|"13"))
+}
+
+// 实验室版 0.1.33 开始使用七分区表。限定在已核对的历史发布包，不推断中间版本。
+fn lab_patch(current: &str) -> Option<u8> {
+    let text = current.strip_prefix("0.1.")?.strip_suffix("-ai-micro-idf-nimble")?;
+    if text.len() != 2 || !text.bytes().all(|b| b.is_ascii_digit()) { return None; }
+    let patch = text.parse().ok()?;
+    matches!(patch, 33..=44 | 46 | 60 | 64 | 76 | 77 | 79 | 80).then_some(patch)
+}
+
+fn changed_usb_prefix(current: &str) -> bool {
+    official(current) || lab_patch(current).is_some()
+}
+
+fn backup_lab_keys(connection: &mut Connection, downloads: impl FnOnce() -> Result<std::path::PathBuf, String>) -> Result<(), String> {
+    let Some(content) = connection.legacy_keys()? else { return Ok(()); };
+    let file = json!({"device":"AI Micro","version":1,"kind":"codex-keymap",
+        "platform":std::env::consts::OS,"content":content});
+    let folder = downloads()?;
+    let dest = folder.join(format!("AI-Micro-Codex-{}-{}.json", now(), uuid::Uuid::new_v4().simple()));
+    let save = || -> std::io::Result<()> {
+        let mut tmp = tempfile::NamedTempFile::new_in(&folder)?;
+        tmp.write_all(file.to_string().as_bytes())?;
+        tmp.as_file().sync_all()?;
+        tmp.persist_noclobber(dest)?;
+        Ok(())
+    };
+    save().map_err(|_| "无法将旧键位备份到下载文件夹，未写入固件。请检查目录权限和可用空间。".into())
+}
+
+fn supported_version(current: &str) -> bool {
+    official(current) || crate::release_version::layered_firmware(current)
+        || lab_patch(current).is_some()
+        || current.strip_suffix("-ai-micro-agent").is_some_and(|v| {
+            semver::Version::parse(v).is_ok_and(|n| n.major == 0 && n.minor == 2 && n.pre.is_empty())
+        })
+}
+
 fn compatible(info: &Value, release: &Release) -> Result<String, String> {
     let current = info["firmwareVersion"]
         .as_str()
         .ok_or("设备未报告固件版本")?;
-    let number = current
-        .strip_suffix("-ai-micro-agent")
-        .ok_or("当前不是通用 Agent 固件，请先在官网完整安装")?;
-    let current_version=semver::Version::parse(number).map_err(|_| "设备固件版本无效")?;
-    // 早期宏协议 Agent 也使用 -ai-micro-agent 后缀，不能仅凭名称在线切换到原生融合固件。
-    if current_version < semver::Version::new(0,2,0) {
-        return Err("旧版通用 Agent 需先通过官网完整安装，再使用上位机在线升级".into());
+    if !supported_version(current) {
+        return Err(if current.ends_with("-ai-micro-idf-nimble") {
+            "此实验室版无法直接升级，请保留现有设置并联系售后支持。"
+        } else {
+            "旧固件无法确认兼容性。请保留原版本并先导出配置。"
+        }.into());
     }
-    if !matches!(
+    let source_ok = if official(current) {
+        matches!(info["partitionScheme"].as_str(),Some("ai-micro-reference-v1"|"board3-reference-v1"))
+            && info.get("firmwareFamily").is_none_or(|v|v=="reference")
+            && running_valid(info) && matches!(info["runningPartition"].as_str(),Some("factory"|"ota_0"|"ota_1"))
+    } else if lab_patch(current).is_some() {
+        matches!(info["partitionScheme"].as_str(),Some("ai-micro-ab-v2"|"board3-ab-v2"))
+            && matches!(info["firmwareFamily"].as_str(),None|Some("lab"|"codex-micro"))
+            && running_valid(info) && matches!(info["runningPartition"].as_str(),Some("factory"|"ota_0"|"ota_1"))
+    } else {
+        matches!(info["partitionScheme"].as_str(),Some("ai-micro-ab-v2"|"board3-ab-v2"))
+            && matches!(info["firmwareFamily"].as_str(),None|Some("agent"|"unified"|"codex-micro"))
+    };
+    if !source_ok || !matches!(
         info["hardwareRevision"].as_str(),
         Some("AI Micro" | "Board3")
-    ) || !matches!(
-        info["partitionScheme"].as_str(),
-        Some("ai-micro-ab-v2" | "board3-ab-v2")
-    ) || info["updateProtocol"] != "cdc-ab-v1"
+    ) || info.get("boardModel").is_some() || info["updateProtocol"] != "cdc-ab-v1"
         || info["storageLayoutOk"] != true
+        || info["rollbackSupported"] != true
+        || info.get("targetChip").is_some_and(|chip|chip!="esp32s3")
         || info["keyId"] != release.image.key_id
         || info["maxImageSize"].as_u64().unwrap_or(0) < release.image.size
-        || info["firmwareFamily"] == "macro-keyboard"
     {
-        return Err("当前设备不支持保留配置的在线升级，请先使用官网完整安装".into());
+        return Err("分区或型号不兼容，已停止升级。请保留原配置".into());
     }
     Ok(current.into())
 }
 fn newer(target: &str, current: &str) -> bool {
-    match (
-        semver::Version::parse(target),
-        semver::Version::parse(current.trim_end_matches("-ai-micro-agent")),
-    ) {
-        (Ok(a), Ok(b)) => a > b,
-        _ => false,
-    }
+    if official(current) { return crate::release_version::layered_firmware(target); }
+    crate::release_version::newer_firmware(target,current)
+}
+
+// 官方版和实验室版 USB 序列号前缀为 CM3，统一版为 AMK3。只承认同一芯片的这一次变化。
+fn matches_reboot(from: &str, before: &str, after: &str, mac: &str) -> bool {
+    if before == after { return true; }
+    let id=mac.replace(':',"");
+    changed_usb_prefix(from) && before.eq_ignore_ascii_case(&format!("CM3-{id}"))
+        && after.eq_ignore_ascii_case(&format!("AMK3-{id}"))
 }
 fn verify_image(bytes: &[u8], release: &Release) -> Result<(), String> {
     if bytes.len() as u64 != release.image.size
@@ -239,7 +309,7 @@ fn verify_signature_and_version(
     key.verify(bytes, &signature)
         .map_err(|_| "固件签名校验失败")?;
     // ESP app_desc 中的版本必须与清单一致，不能将别的已签名镜像错配到本次升级。
-    if bytes.first() != Some(&0xe9) || bytes.len() < 80 {
+    if bytes.first() != Some(&0xe9) || bytes.len() < 112 || bytes[12..14] != [9,0] || bytes[80..112].split(|b|*b==0).next()!=Some(b"ai_micro_agent".as_slice()) {
         return Err("固件应用头无效".into());
     }
     let version = std::str::from_utf8(&bytes[48..80])
@@ -282,7 +352,7 @@ fn confirm(
     let receipt: Receipt =
         serde_json::from_slice(&std::fs::read(path).map_err(|_| "无法读取待确认更新")?)
             .map_err(|_| "待确认更新记录损坏，原记录保留")?;
-    if receipt.serial != serial || receipt.mac != mac {
+    if receipt.mac != mac || !matches_reboot(&receipt.from_version,&receipt.serial,serial,mac) {
         return Ok(false);
     }
     if info["firmwareVersion"] != receipt.target_version
@@ -315,6 +385,8 @@ fn confirm(
     Ok(true)
 }
 pub fn check(app: &tauri::AppHandle) -> Result<(), String> {
+    // 检查失败后不得继续安装之前缓存的候选版本。
+    *app.state::<updates::Service>().firmware.lock().map_err(|_| "更新服务不可用")? = None;
     let _access = crate::native_keymap::ACCESS
         .try_lock()
         .map_err(|_| "设备配置或更新操作正在进行")?;
@@ -375,7 +447,7 @@ pub fn check(app: &tauri::AppHandle) -> Result<(), String> {
     };
     Ok(())
 }
-pub fn install(app: &tauri::AppHandle) -> Result<(), String> {
+pub fn install(app: &tauri::AppHandle, expected: Option<(String,String)>) -> Result<(), String> {
     let _access = crate::native_keymap::ACCESS
         .try_lock()
         .map_err(|_| "设备配置操作正在进行")?;
@@ -386,6 +458,9 @@ pub fn install(app: &tauri::AppHandle) -> Result<(), String> {
         .map_err(|_| "更新服务不可用")?
         .take()
         .ok_or("请先检查固件更新")?;
+    if expected.is_some_and(|(id,v)|id!=candidate.serial||v!=candidate.release.firmware_version){
+        return Err("目标键盘或版本已变化，请重新检查".into());
+    }
     if candidate.checked.elapsed() > Duration::from_secs(600) {
         return Err("固件检查已过期，请重新检查后确认".into());
     }
@@ -441,6 +516,10 @@ pub fn install(app: &tauri::AppHandle) -> Result<(), String> {
         let bytes = limited(response, release.image.size)?;
         updates::firmware_progress(app, "verifying", 0);
         verify_image(&bytes, release)?;
+        if lab_patch(&candidate.current).is_some_and(|n| n >= 36) {
+            backup_lab_keys(&mut connection, || app.path().download_dir()
+                .map_err(|_| "无法定位下载文件夹，未写入固件。".to_owned()))?;
+        }
         event(&client, &receipt, "writing", json!({}))?;
         // 写入开始前落盘；即使电脑中断，也必须先重连确认，不能自动重复刷写。
         save_receipt(&path, &receipt)?;
@@ -466,9 +545,10 @@ pub fn install(app: &tauri::AppHandle) -> Result<(), String> {
     let until = Instant::now() + Duration::from_secs(60);
     while Instant::now() < until {
         std::thread::sleep(Duration::from_secs(2));
-        if let Ok(mut next) = Connection::open(Some(&candidate.serial)) {
+        let expected_serial=if changed_usb_prefix(&candidate.current) {None} else {Some(candidate.serial.as_str())};
+        if let Ok(mut next) = Connection::open(expected_serial) {
             if let Ok((info, mac)) = next.inspect() {
-                if mac != candidate.mac {
+                if mac != candidate.mac || !matches_reboot(&candidate.current,&candidate.serial,&next.serial,&mac) {
                     return Err("重连的设备身份不同，更新未确认".into());
                 }
                 if confirm(&client, &path, &next.serial, &info, &mac)? {
@@ -505,9 +585,9 @@ mod tests {
         select_release(&json!({
             "schemaVersion": 1,
             "releases": [{
-                "version": "0.2.7",
-                "firmwareVersion": "0.2.7-ai-micro-agent",
-                "firmwareFamily": "agent",
+                "version": "0.3.1",
+                "firmwareVersion": "0.3.1",
+                "firmwareFamily": "unified",
                 "hardwareRevision": "AI Micro",
                 "partitionScheme": "ai-micro-ab-v2",
                 "updateProtocol": "cdc-ab-v1",
@@ -516,7 +596,7 @@ mod tests {
                 "channel": "stable",
                 "notes": "离线测试",
                 "image": {
-                    "url": "/firmware/agent/artifacts/test-only.bin",
+                    "url": "/firmware/unified/artifacts/test-only.bin",
                     "size": 128,
                     "sha256": "",
                     "signature": "",
@@ -529,7 +609,7 @@ mod tests {
     #[test]
     fn rejects_wrong_device_and_cross_family() {
         let r = release();
-        let valid = json!({"firmwareVersion":"0.2.6-ai-micro-agent","hardwareRevision":"AI Micro","partitionScheme":"ai-micro-ab-v2","updateProtocol":"cdc-ab-v1","storageLayoutOk":true,"keyId":KEY_ID,"maxImageSize":4194304});
+        let valid = json!({"firmwareVersion":"0.2.6-ai-micro-agent","hardwareRevision":"AI Micro","partitionScheme":"ai-micro-ab-v2","updateProtocol":"cdc-ab-v1","storageLayoutOk":true,"rollbackSupported":true,"keyId":KEY_ID,"maxImageSize":4194304});
         assert!(compatible(&valid, &r).is_ok());
         for (key, value) in [
             ("firmwareVersion", json!("0.2.6-ai-micro-macro")),
@@ -540,6 +620,8 @@ mod tests {
             ("hardwareRevision", json!("other")),
             ("partitionScheme", json!("ai-micro-ab-v1")),
             ("firmwareFamily", json!("macro-keyboard")),
+            ("targetChip", json!("esp32s31")),
+            ("rollbackSupported", json!(false)),
         ] {
             let mut v = valid.clone();
             v[key] = value;
@@ -549,6 +631,89 @@ mod tests {
         assert!(!newer("0.2.6", "0.2.7-ai-micro-agent"));
         assert!(newer("0.2.8", "0.2.7-ai-micro-agent"));
     }
+    #[test]
+    fn hints_only_for_older_supported_firmware() {
+        let candidate = release();
+        for current in ["0.3.0-beta.7", "0.3.0-unified", "0.2.19-ai-micro-agent"] {
+            assert_eq!(update_hint(current, &candidate).as_deref(), Some("0.3.1"));
+        }
+        for current in ["", "0.1.80", "0.3.1", "0.3.1-unified", "0.3.2", "0.3.0-mic"] {
+            assert_eq!(update_hint(current, &candidate), None);
+        }
+    }
+
+    #[test]
+    fn migration_is_explicit_and_never_downgrades() {
+        let r=release();
+        let mut info=json!({"hardwareRevision":"AI Micro","partitionScheme":"ai-micro-ab-v2","runningPartition":"factory","updateProtocol":"cdc-ab-v1","storageLayoutOk":true,"rollbackSupported":true,"keyId":KEY_ID,"maxImageSize":4194304});
+        for v in ["0.1.80-ai-micro-idf-nimble","0.2.19-ai-micro-agent","0.3.0-unified-dev.3","0.3.0-unified","0.3.0-beta.7","0.3.0"] {
+            info["firmwareVersion"]=json!(v);
+            assert!(compatible(&info,&r).is_ok() && newer(&r.version,v));
+        }
+        for v in ["0.1.80","0.3.0-unified-dev.bad","0.3.1-mic","0.2.0-ai-micro-macro"] {
+            info["firmwareVersion"]=json!(v);
+            assert!(compatible(&info,&r).is_err());
+        }
+        for (label,ok) in [("0.3.1-unified",true),("0.3.1",true),("0.3.1-beta.1",false),("0.3.2",false)]{
+            let mut release=json!(r);
+            release["firmwareVersion"]=json!(label);
+            assert_eq!(select_release(&json!({"schemaVersion":1,"releases":[release]})).is_ok(),ok);
+        }
+        assert!(!newer("0.3.0","0.3.0-unified"));
+        assert!(!newer("0.3.0","0.3.1-unified-dev.3"));
+        assert!(select_release(&json!({"schemaVersion":1,"releases":[{"published":true,"available":true,"channel":"stable","firmwareFamily":"agent"}]})).is_err());
+    }
+    #[test]
+    fn lab_migration_requires_verified_source_and_confirmed_slot() {
+        let r = release();
+        let mut info = json!({"hardwareRevision":"AI Micro","partitionScheme":"ai-micro-ab-v2",
+            "updateProtocol":"cdc-ab-v1","storageLayoutOk":true,"rollbackSupported":true,
+            "keyId":KEY_ID,"maxImageSize":4194304,"runningPartition":"ota_1","rollbackState":"valid"});
+        for n in [33,34,35,36,37,38,39,40,41,42,43,44,46,60,64,76,77,79,80] {
+            let version = format!("0.1.{n}-ai-micro-idf-nimble");
+            info["firmwareVersion"] = json!(version);
+            info["hardwareRevision"] = json!(if n < 43 {"Board3"} else {"AI Micro"});
+            info["partitionScheme"] = json!(if n < 43 {"board3-ab-v2"} else {"ai-micro-ab-v2"});
+            assert_eq!(compatible(&info, &r).unwrap(),version);
+            assert!(update_hint(&version,&r).is_some());
+            assert!(matches_reboot(&version,"CM3-020304050607","AMK3-020304050607","02:03:04:05:06:07"));
+            assert!(!matches_reboot(&version,"CM3-020304050607","AMK3-020304050608","02:03:04:05:06:07"));
+        }
+        for n in ["5","30","31","32","45","47","59","78","81","079"] {
+            let mut bad = info.clone();
+            bad["firmwareVersion"] = json!(format!("0.1.{n}-ai-micro-idf-nimble"));
+            assert!(compatible(&bad,&r).is_err());
+        }
+        for (k,v) in [("firmwareFamily",json!("agent")),("targetChip",json!("esp32s31")),
+            ("partitionScheme",json!("board3-ab-v1")),("storageLayoutOk",json!(false)),
+            ("rollbackState",json!("pending_verify")),("runningPartition",json!("ota_2")),
+            ("keyId",json!("unknown")),("rollbackSupported",json!(false)),("maxImageSize",json!(1))] {
+            let mut bad=info.clone(); bad[k]=v; assert!(compatible(&bad,&r).is_err());
+        }
+        info["runningPartition"]=json!("factory");
+        info["rollbackState"]=json!("undefined");
+        assert!(compatible(&info,&r).is_ok());
+    }
+    #[test]
+    fn official_migration_checks_layout_and_reboot_identity() {
+        let r=release();
+        let mut info=json!({"hardwareRevision":"AI Micro","partitionScheme":"ai-micro-reference-v1","updateProtocol":"cdc-ab-v1","storageLayoutOk":true,"rollbackSupported":true,"keyId":KEY_ID,"maxImageSize":4194304,"runningPartition":"ota_1","rollbackState":"valid"});
+        for patch in 1..=13 {
+            let v=format!("v0.1.{patch}-ai-micro-reference");
+            info["firmwareVersion"]=json!(v);
+            assert_eq!(compatible(&info,&r).unwrap(),v);
+            assert_eq!(update_hint(&v,&r).as_deref(),Some("0.3.1"));
+        }
+        for (field,value) in [("targetChip","esp32s31"),("partitionScheme","ai-micro-ab-v2"),("firmwareVersion","v0.1.14-ai-micro-reference"),("firmwareFamily","agent"),("rollbackState","pending_verify")] {
+            let mut bad=info.clone();bad[field]=json!(value);assert!(compatible(&bad,&r).is_err());
+        }
+        let v=info["firmwareVersion"].as_str().unwrap();
+        let test=|v,after|matches_reboot(v,"CM3-020304050607",after,"02:03:04:05:06:07");
+        assert!(test(v,"AMK3-020304050607"));
+        assert!(!test(v,"AMK3-020304050608"));
+        assert!(!test("0.3.0","AMK3-020304050607"));
+    }
+
     #[test]
     fn production_key_matches_published_id() {
         let der = STANDARD.decode(PUBLIC_KEY).unwrap();
@@ -561,6 +726,8 @@ mod tests {
         let mut r = release();
         let mut bytes = vec![0; r.image.size as usize];
         bytes[0] = 0xe9;
+        bytes[12] = 9;
+        bytes[80..94].copy_from_slice(b"ai_micro_agent");
         bytes[48..48 + r.firmware_version.len()].copy_from_slice(r.firmware_version.as_bytes());
         let signer = SigningKey::random(&mut OsRng);
         let key = signer.verifying_key();

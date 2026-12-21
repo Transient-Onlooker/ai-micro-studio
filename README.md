@@ -1,18 +1,45 @@
 # AI Micro Studio
 
-**AI Micro Studio，你的 AI Agent 控制中心。**
+AI Micro Studio 是 AI Micro 键盘的开源桌面软件，支持 Windows 和 macOS。你可以为不同应用设置独立的功能层，通过按键、旋钮和摇杆切换会话、执行快捷键或控制音量。
 
-虾米实验室 AI Micro 键盘的桌面上位机，适用于 Windows 和 macOS。用六个会话键查看任务状态和切换会话，用功能键、旋钮和摇杆控制当前启用的 Agent。
+**正式版 0.3.0**　[下载客户端](https://micro.xiami-lab.com/firmware/#download) · [使用指南](https://micro.xiami-lab.com/firmware/#guide) · [在线配置](https://micro.xiami-lab.com/firmware/#editor) · [固件更新](https://micro.xiami-lab.com/firmware/#update)
 
-**源码版 0.2.109**　[固件接口](docs/firmware-api.md) · [如何贡献](CONTRIBUTING.md) · [AI 编程指引](AGENTS.md) · [MIT 许可](LICENSE)
+![AI Micro Studio 首页，当前使用 Codex 层，底部可选择 WorkBuddy、Claude Code 和办公快捷键](docs/screenshots/studio-home.png)
 
-这里公开桌面界面、内置 Agent 适配、社区插件接入、USB 和蓝牙 HID 通信、灯光与按键控制、设备配置以及电脑端升级和验签逻辑。键盘内部运行的固件保持闭源。编译本工程无需固件工程、固件镜像或虾米实验室的签名密钥。
+顶部显示键盘正在使用的层。单击底部的层可以编辑配置，双击才会切换键盘实际使用的层。新设备默认只有 Codex 层，图中展示的是添加其他层后的示例。
 
-## 从哪里开始
+## 用环形指令盘配置按键
+
+点选键盘上的按键，再选单击、双击或长按，就能从右侧转盘选择动作。比如，保留确认键的单击功能，把双击设为静音。修改完成后，点击右上角的「保存到键盘」。
+
+![选中 K08 确认键后，在右侧环形指令盘中选择快捷键、应用程序、文本输入、动作宏、系统控制或高级操作](docs/screenshots/studio-action-wheel.png)
+
+两张截图均来自 Windows 布局，使用模拟设备和示例配置。Codex 层的「跟随插件」表示该按法由 Codex Micro 插件决定。要恢复插件控制，可以移除对应的自定义绑定。
+
+## 让电脑上的 Agent 配置键盘
+
+启动 Studio 并连接键盘后，支持本机命令的 Agent 就能按你的要求改键。下面这条示例会保留确认键的其他按法。
+
+> 请先读取 AI Micro 当前通道的配置，把 Codex 层确认键的双击改为静音。保留单击和长按，保存后读回检查。
+
+也可以在终端中先查看设备、当前布局和命令说明。
+
+```sh
+aimicro status
+aimicro get
+aimicro guide
+```
+
+详见 [CLI 命令和 Agent 使用示例](docs/agent/SKILL.md)。Studio 运行时，同一系统账户下的程序可通过 CLI 修改键盘配置，请只运行可信的程序。应用、命令和文本等本机动作需要 Studio 运行，普通快捷键可由键盘独立执行。
+
+## 开发者入口
+
+本仓库包含桌面界面、Agent 适配、CLI、USB 和蓝牙通信、更新及验签逻辑。键盘固件单独维护。构建客户端无需固件源码、镜像或发布密钥。
 
 | 想做的事 | 入口 |
 | --- | --- |
 | 新增 Agent 或接入已有插件 | 在本仓库实现并[提交 PR](CONTRIBUTING.md)。有客户端插件接口时参考 [DeepSeek Harness](plugins/deepseek/)，需要控制桌面窗口时参考 [WorkBuddy 会话](src-tauri/src/workbuddy_sessions.rs) |
+| 了解新版分层、三通道与蓝牙配置 | [分层协议](docs/unified-layout.md) · [布局模型](src/layers.ts) · [设备服务](src-tauri/src/layers.rs) |
 | 扩展设置界面和按键配置 | 从 [Agent 定义](src/model.ts)、[平台开关](src/agentAvailability.ts) 和[默认按键](src/presets.ts)开始，配套修改[配置校验](src-tauri/src/config.rs) |
 | 开发自己的电脑端设备客户端 | 阅读[固件通信参考](docs/firmware-api.md)、[机器可读命令表](docs/firmware-api.json)和[离线示例](scripts/device-protocol.mjs) |
 | 排查安全问题 | 参照[私下报告指引](SECURITY.md)，不要把真实凭据或聊天数据贴到公开 Issue |
@@ -35,6 +62,8 @@ npm run protocol:demo
 npm ci
 npm run build
 npm test
+node --test src/layers.test.mjs
+npm run design:check
 npm run test:core
 ```
 
@@ -47,29 +76,22 @@ npm run test:core
 
 ## 从旧版本升级
 
-Windows 0.2.109 兼容新版 WorkBuddy 的主程序名称，修复应用已打开时会话灯不亮、部分按键无响应的问题。使用通用 Agent 固件 0.2.18 的用户可直接更新上位机。切入 WorkBuddy 对话后，按住 K11 说话，松开结束。
+Studio 0.3.0 配合 AI Micro 无麦克风版 0.3.0 固件使用。升级前请先备份旧设置，通过 USB 连接键盘，在[固件更新页](https://micro.xiami-lab.com/firmware/#update)检查设备是否支持直接升级。旧版官方固件升级后将无法继续使用 Input，旧布局可能需要重新配置。
 
-软件从 0.2.108 起使用 AI Micro Studio 名称。键盘仍显示为 AI Micro。继续使用原有应用标识、配置目录、开机启动标识及可执行文件名，以便旧版设置和已登记的 Hook 继续生效。
+三个蓝牙通道分别保存布局。插上 USB 后沿用当前通道，例如蓝牙选在 #2，有线编辑的也是 #2 的布局。提示音和自动休眠时间由三个通道共用，可通过 USB 或蓝牙调整。
 
 - Windows 升级时请使用原安装目录。新版安装器会检查原安装信息，仅迁移属于该应用的旧入口。
 - macOS 通过应用内更新后，应用文件仍可能保留原来的文件名。手动安装请先退出旧版，确认只保留一份应用，按系统提示核对辅助功能和输入监控权限。
 
-## 功能与平台
+## Agent 支持
 
-| 客户端 | 当前范围 |
-| --- | --- |
-| Codex | 原生模式，需固件声明支持并提供专用 HID 通道 |
-| Claude Code | Claude 桌面版 Code 会话、会话绑定及 Hook 交互 |
-| WorkBuddy | 会话绑定、完成提醒、窗口、语音和审批选项交互，部分操作依赖系统辅助功能 |
-| DeepSeek Harness | 内置插件桥接与会话、状态、控制命令 |
-| Antigravity | 当前开放 Windows 桌面快捷键 |
-| Cursor | 保留扩展源码和入口，当前未开放启用 |
-| 社区 Agent | 支持多个独立卡片，内置与社区 Agent 同一时间只启用一个 |
-
-具体入口以[平台开关](src/agentAvailability.ts)和设备握手结果为准。软件菜单可见、协议应答成功、真实客户端动作完成是三项不同的验收结果。上位机支持的可选状态读回需要固件声明 `agent-state-readback`，通用固件 0.2.19 支持此扩展。0.2.18 保持原有功能。
+- **Codex** 的原生操作通过 Codex Micro 插件设置。Studio 可对指定按法设置通用动作。
+- **WorkBuddy 和 Claude Code** 的会话与任务状态联动需要在本机启动 Studio，并按应用提示完成接入。支持范围取决于平台、客户端版本和系统权限。
+- 仓库保留早期适配器和社区插件的源码。当前版本可用的功能以 Studio 里的层模板和 Agent 设置为准。
 
 ## 代码导航
 
+- [design](design/) 包含键盘外观、环形指令盘、设置面板以及模拟设备预览。运行 `npm run design` 可在浏览器中查看。
 - [src](src/) 包含 React 界面、配置页、快捷键和按键布局。
 - [src-tauri/src](src-tauri/src/) 包含 Rust 设备服务、系统集成、内置 Agent 及[社区插件协议](src-tauri/src/community/)。
 - [plugins](plugins/) 包含随桌面程序构建的客户端适配源码。

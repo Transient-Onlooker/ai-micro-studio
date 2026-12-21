@@ -1,0 +1,116 @@
+/* 新增层预览。三种呈现共用预设、颜色、名称与草稿落位。 */
+.with-scene .al-dialog {
+  --pad:22px;--al-wash:color-mix(in srgb,var(--blue) 7%,var(--panel));
+  width:590px;max-width:calc(100vw - 28px);padding:var(--pad);
+  background:var(--panel);color:var(--text);border-radius:21px;border:1px solid #8990a021;
+  box-shadow:0 20px 65px #171b3924,0 2px 6px #1925450b;font-size:14px;
+}
+.al-dialog::backdrop {background:#161d322b}
+.al-dialog .dialog-heading {min-height:32px;margin:0 0 16px}
+.al-dialog .dialog-heading h2 {font-size:18px;letter-spacing:-.3px}
+.al-dialog .dialog-close {width:30px;height:30px}
+.al-picker,.al-name,.al-actions,.al-config,.al-colors,.al-back,.al-badge,.al-option {display:flex;align-items:center}
+.al-picker {position:absolute;right:calc(var(--pad) + 40px);top:var(--pad);border-radius:10px;background:var(--bg);padding:3px;gap:1px}
+.al-picker span {font-size:12px;color:var(--muted);margin-inline:7px}
+.al-picker button {width:30px;height:26px;font:600 12px "Segoe UI",sans-serif;border-radius:7px;color:var(--muted)}
+.al-picker button:hover,.al-cancel:hover,.al-back:hover {color:var(--blue);background:var(--al-wash)}
+.al-picker button[aria-pressed=true] {color:var(--blue);background:var(--panel);box-shadow:var(--elevation)}
+.al-option {min-width:0;gap:10px;border-radius:12px;padding:7px 9px;text-align:left;line-height:1.4;color:var(--text)}
+.al-option:hover {background:var(--bg)}
+.al-option[aria-pressed=true] {background:var(--al-wash);color:var(--blue)}
+.al-option>svg {width:15px;height:15px;flex:none;color:var(--muted)}
+.al-option[aria-pressed=true]>svg {color:var(--blue)}
+.al-badge {flex:none;width:30px;height:30px;border-radius:9px;justify-content:center;
+  background:color-mix(in srgb,var(--al-color,#8e98a8) 16%,var(--panel));
+  color:color-mix(in srgb,var(--al-color,#8e98a8) 75%,var(--text))}
+.al-badge svg {width:18px;height:18px}
+.al-name {flex:1;font-size:14px;font-weight:580}
+.al-dialog small {font-size:12px;color:var(--muted);line-height:1.5}
+.al-choices {display:grid;gap:3px}
+.al-setup {display:grid;gap:10px;padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
+.al-config {gap:18px;justify-content:space-between}
+.al-config input,.al-setup select {
+  background:var(--bg);color:var(--text);height:36px;min-width:0;width:100%;border:1px solid var(--line);
+  padding:0 10px;border-radius:9px;font:inherit;font-size:13px;
+}
+.al-config input:focus,.al-setup select:focus {outline:2px solid var(--blue);outline-offset:-1px}
+.al-colors {gap:7px;margin-right:4px}
+.al-colors button {width:19px;height:19px;border-radius:50%;box-shadow:inset 0 0 0 1px #767a911f}
+.al-colors button:hover {transform:scale(1.1)}
+.al-colors button[aria-pressed=true] {box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--blue),inset 0 0 0 1px #767a911f}
+.al-dialog .al-error {color:var(--danger);overflow-wrap:anywhere}
+.al-actions {gap:10px;margin-top:14px;min-height:32px}
+.al-actions small {margin-right:auto}
+.al-actions .btn,.al-cancel {font-size:13px;padding:7px 12px;border-radius:10px;min-height:34px}
+.al-cancel {color:var(--muted)}
+.al-back {gap:7px;font-weight:600;font-size:14px;padding:7px;border-radius:9px}
+.al-back svg {width:16px;height:16px}
+/* A · 靠近加号的短菜单 */
+.with-scene .al-A {--pad:16px;width:350px;border-radius:18px}
+.with-scene .al-A:not(.al-full) {position:fixed;inset:auto;margin:0}
+.al-A:not(.al-full)::backdrop {background:#1c294607;backdrop-filter:none}
+.with-scene .al-receipt {top:auto;bottom:calc(clamp(20px,4.7vh,50px) + 56px);white-space:nowrap}
+.al-receipt span {overflow:hidden;text-overflow:ellipsis}
+.al-receipt button {flex:none}
+.al-receipt .l-quiet {color:var(--blue);font-weight:600;padding-inline:6px}
+.al-A .dialog-heading {margin-bottom:10px}
+.al-A .al-setup {margin-top:8px}
+.al-A .al-import {margin-top:4px}
+.al-A .al-actions {margin-top:8px}
+.al-A .al-actions small {padding-left:7px}
+.al-A .al-config {flex-direction:column;align-items:flex-start;gap:13px}
+.al-A .al-colors {margin:0 3px 4px}
+.al-A .al-back {background:var(--bg);width:100%;padding:10px 12px}
+/* B · 预设画廊 */
+.al-B .al-choices {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.al-B .al-option {flex-direction:column;position:relative;align-items:flex-start;padding:15px;gap:3px;
+  border:1px solid var(--line);border-radius:15px}
+.al-B .al-option>svg {position:absolute;right:13px;top:15px}
+.al-B .al-option:not([aria-pressed=true])>svg {display:none}
+.al-B .al-option[aria-pressed=true] {border-color:var(--blue)}
+.al-B .al-badge {margin-bottom:6px;width:34px;height:34px;border-radius:11px}
+.al-B .al-badge svg {width:20px;height:20px}
+.al-B .al-import {border-style:dashed}
+.al-B .al-choices:has(.al-import:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+/* C · 选择模板时同步展示键位 */
+.with-scene .al-C {width:620px}
+.al-content {min-width:0}
+.al-C .al-content {display:grid;grid-template-columns:215px minmax(0,1fr);gap:18px}
+.al-C .al-choices {align-content:start}
+.al-C .al-choices:has(.al-import:nth-child(-n+4)) {gap:8px}
+.al-C .al-choices:has(.al-import:nth-child(-n+4)) .al-option {padding-block:10px}
+.al-C .al-option {display:grid;grid-template-columns:30px 1fr 15px;gap:0 10px;padding:5px 9px}
+.al-C .al-badge,.al-C .al-option>svg {grid-row:1/3}
+.al-C .al-option>svg {grid-column:3}
+.al-C .al-option small {grid-column:2}
+.al-preview {display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:13px;padding:10px;background:var(--bg);border-radius:16px;text-align:center;min-width:0}
+.al-preview small {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-map {width:min(244px,100%);aspect-ratio:1;min-width:0;background:color-mix(in srgb,var(--al-color) 11%,var(--bg));
+  box-shadow:inset 0 0 0 1px #727b9524,0 2px 2px #19254511,0 8px 18px #1925450a;
+  display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:4px;padding:12px;border-radius:21px}
+.al-map span {display:grid;place-items:center;min-width:0;font-size:11px;font-weight:550;
+  background:var(--panel);box-shadow:0 1px 3px #19254529;border-radius:8px;overflow:hidden;white-space:nowrap}
+.al-map span[data-session=true] {background:color-mix(in srgb,var(--al-color) 20%,var(--panel))}
+.al-map span i {width:4px;height:4px;background:var(--line);border-radius:50%}
+.al-map span[data-keytype=ENC] {border-radius:50%;background:linear-gradient(135deg,#fffdf7 47%,#c9c6bd 49%,#f6f3ee 70%)}
+.al-map span[data-keytype=JOY] {background:radial-gradient(circle,#2b2d32 48%,#1b1b1d 55%,#c4c7cd 58%)}
+.al-map span[data-keytype=TOUCH] {border-radius:50%;margin:5px;background:#25262c;color:#fff;font-size:10px}
+@media(max-height:625px){
+  .with-scene .al-dialog {--pad:15px}
+  .al-dialog .dialog-heading {margin-bottom:10px}
+  .al-C .al-option {padding-block:3px}
+  .al-C .al-map {width:218px}
+  .al-B .al-option {padding:10px 13px}
+  .al-setup {margin-top:10px;padding-top:10px;gap:7px}
+  .al-actions {margin-top:9px}
+}
+@media(max-width:590px){
+  .al-B .al-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .al-C .al-content {grid-template-columns:1fr}
+  .al-C .al-choices {grid-template-columns:1fr 1fr}
+  .al-C .al-option>svg {display:none}
+  .al-C .al-option {grid-template-columns:28px minmax(0,1fr);padding:6px;gap:0 6px}
+  .al-picker span {display:none}
+  .al-config {flex-wrap:wrap;gap:10px}
+}

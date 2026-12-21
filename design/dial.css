@@ -1,0 +1,76 @@
+/* 指令盘沿用工作台的浅色背景，通过扇区填色反馈当前选择。 */
+.with-scene .l-stage[data-style=orbit] {--inspector:clamp(335px,39vw,430px);--gap:clamp(30px,6vw,94px)}
+.ps-panel[data-mode=orbit] {padding:18px 22px}
+.ps-panel[data-mode=orbit] .l-side-head {margin:0 0 10px}
+.ps-panel[data-mode=orbit] .l-side-head h2 {font-size:17px}
+.ps-panel[data-mode=orbit] .l-side-head small {color:var(--ps-quiet);font:12px Consolas,monospace}
+.ps-panel[data-mode=orbit] .ps-panel-actions {margin-top:10px;padding-top:10px}
+.ps-panel[data-mode=orbit][data-wheel=true] {padding:0;border:none;box-shadow:none;overflow:visible;background:transparent}
+.ps-panel[data-wheel=true] .l-side-head {position:absolute;top:1px;left:0;right:0;pointer-events:none}
+.ps-panel[data-wheel=true] .l-side-head button {pointer-events:auto}
+.ps-panel[data-wheel=true] .l-side-head h2 {font-size:15px}
+.with-scene .ps-panel[data-wheel=true] .gesture-tabs {width:56%;margin:0 36px 9px auto;font-size:13px}
+.with-scene .ps-panel[data-wheel=true] .l-side-head {top:4px}
+.with-scene .ps-panel[data-wheel=true] .l-mode {position:absolute;top:0;right:38px;margin:0;gap:10px}
+.with-scene .ps-panel[data-wheel=true] .l-mode+.ed-body {padding-top:45px}
+.with-scene .ps-panel[data-wheel=true] .l-mode+.ed-body .gesture-tabs {margin:0 auto 6px;width:82%}
+.ps-panel[data-mode=orbit] .ed-back {margin-block:5px}
+@media(min-width:1061px) and (max-width:1190px){
+  .with-scene .ed-modes button:not([aria-pressed=true]) svg {display:none}
+}
+.orbit button[data-sector=agent] {font-size:clamp(10px,3.45cqw,14px)}
+.orbit button[data-sector=agent][aria-label=WorkBuddy] {font-size:clamp(9px,3.15cqw,13px)}
+.orbit button[data-sector=agent][aria-label="Claude Code"] svg {color:#d27543}
+.orbit button[data-sector=agent][aria-label=WorkBuddy] svg {color:#338bf1}
+@media(max-width:910px){
+  .with-scene .ps-panel[data-wheel=true] .gesture-tabs {margin:0 29px 4px auto;font-size:12px;width:58%}
+  .with-scene .ps-panel[data-wheel=true] .l-side-head h2 {font-size:14px}
+}
+@media(max-width:500px){
+  .ed-modes button:not([aria-pressed=true]) span {display:none!important}
+  .ed-modes button:not([aria-pressed=true]) svg {display:block}
+}
+.ps-panel[data-wheel=true] .ps-panel-actions {border:none;margin:0 auto;width:90%;padding-top:7px}
+.ps-panel[data-wheel=true] .ps-panel-actions button {min-height:34px}
+.ps-panel[data-wheel=true] .l-mode {margin-top:36px}
+.orbit {
+  --size:min(382px,calc(100cqh - 110px));
+  width:min(100%,var(--size));aspect-ratio:1;position:relative;margin:auto;
+  border-radius:50%;user-select:none;touch-action:none;container-type:inline-size;
+  --dial-wash:color-mix(in srgb,var(--blue) 12%,var(--panel));
+  animation:orbit-in .26s cubic-bezier(.2,.85,.25,1);
+}
+.l-mode+.ed-body .orbit {--size:min(355px,calc(100cqh - 150px))}
+@keyframes orbit-in {from{opacity:0;transform:scale(.94) rotate(-3deg)}}
+.orbit svg.orbit-face {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;
+  filter:drop-shadow(0 1px 1px #2528390c) drop-shadow(0 5px 10px #2528390a);
+}
+.orbit-sector {fill:var(--panel);stroke:none;transition:fill .12s}
+.orbit-sector[data-lit=true] {fill:var(--dial-wash)}
+.orbit button,.orbit-core {
+  position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;
+  flex-direction:column;font-size:clamp(11px,3.55cqw,14px);gap:1.2cqw;color:var(--text);
+}
+.orbit button {height:18%;width:21%;border-radius:12px;white-space:nowrap}
+.orbit .orbit-core svg[viewBox],.orbit button svg[viewBox] {width:6.2cqw;height:6.2cqw}
+.orbit button[data-lit=true] {color:var(--blue);font-weight:600}
+.orbit button[aria-pressed=true]::after {content:"";width:4px;height:4px;background:var(--blue);position:absolute;bottom:0;border-radius:50%}
+.orbit-core {
+  left:50%;top:50%;width:37%;height:37%;border-radius:50%;cursor:grab;
+  background:var(--panel);box-shadow:var(--elevation);
+}
+.orbit-core strong {font-size:clamp(13px,4.4cqw,18px);font-weight:550;max-width:92%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--text)}
+.orbit-core span {font-size:clamp(10px,3.2cqw,13px);color:var(--muted)}
+.orbit-core svg {color:var(--blue)}
+.orbit[data-held=true] .orbit-core {cursor:grabbing;box-shadow:inset 0 2px 8px #23264118;color:var(--blue)}
+@media(max-width:960px),(max-height:620px){
+  .ps-panel[data-wheel=true] .l-side-head small {display:none}
+  .ps-panel[data-wheel=true] .gesture-tabs {font-size:12px;width:60%;margin-bottom:5px}
+  .ps-panel[data-wheel=true] .ps-panel-actions {padding-top:4px}
+  .orbit {--size:min(326px,calc(100cqh - 96px))}
+}
+@media(max-width:760px){
+  .ps-panel[data-mode=orbit] {position:relative}
+  .orbit,.l-mode+.ed-body .orbit {--size:340px}
+}

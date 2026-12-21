@@ -109,7 +109,7 @@ export function Panel({
           <span>{volume.saved ? `${volume.value}%` : "—"}</span>
         </div>
         <div className="volume-tools">
-          <span className="small muted">{volume.available ? "拖动结束后自动试听；0% 为静音，保存后生效。" : "通过 USB 调节，蓝牙沿用已保存音量。"}</span>
+          <span className="small muted">{volume.available ? "拖动结束后自动试听；0% 为静音，保存后生效。" : "请连接键盘后调节。"}</span>
           <button className="btn" disabled={locked || !volume.saved?.previewSupported || !volume.available || !cues.sound}
             onClick={() => void volume.preview()}>试听</button>
           {volume.available && <button className="btn" disabled={locked} onClick={() => {setSaveError("");void volume.load();}}>{volume.saved ? "重新读取" : "重试"}</button>}

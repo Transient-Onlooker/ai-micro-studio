@@ -1,0 +1,355 @@
+/* 画布只展示键盘和层选择器。对设备的操作与尚未写入的编辑分开显示。 */
+.layers {
+  --surface: #f5f6f8;
+  --panel: #fff;
+  --bg: #f2f3f6;
+  --text: #202228;
+  --muted: #626772;
+  --line: #e1e3e8;
+  --button-border: #d8dbe2;
+  --blue: #5144ca;
+  --tint: #efedff;
+  --green: #15835d;
+  --danger: #b53535;
+  --elevation: 0 7px 18px #25283909, 0 2px 4px #25283905, 0 0 0 1px #1a20300c;
+  --space: clamp(18px, 2.8vw, 36px);
+  --ease: 180ms cubic-bezier(.2,.75,.3,1);
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 500px;
+  color: var(--text);
+  background: var(--surface);
+  font: 14px/1.5 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.dark .layers {
+  --surface: #191a1f;
+  --bg: #202127;
+  --panel: #2b2d34;
+  --text: #f5f5f8;
+  --muted: #b9bdc8;
+  --line: #444650;
+  --button-border: #525566;
+  --blue: #b5afff;
+  --tint: #403c5e;
+  --green: #5bd1aa;
+  --danger: #ff9b98;
+  --elevation: 0 6px 16px #0002, 0 0 0 1px #ffffff12;
+}
+.layers button { transition: background-color var(--ease), color var(--ease), box-shadow var(--ease); }
+.layers button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.layers .btn { font-size: 13px; min-height: 34px; padding: 6px 13px; white-space: nowrap; }
+.layers .btn.primary { color: var(--panel); background: var(--text); border-color: transparent; }
+.layers .btn.primary:hover:enabled { opacity: .86; }
+.layers .btn svg, .l-presets svg, .l-quiet svg { width: 16px; height: 16px; }
+.l-header, .l-tools, .l-line, .l-brand, .l-connection, .l-quiet, .l-connect, .l-side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.l-header { padding: 0 var(--space); min-height: 72px; justify-content: space-between; }
+.l-brand { white-space: nowrap; gap: 11px; }
+.l-mark { width: 29px; height: 29px; }
+.dark :is(.l-mark, .brand img) { border-radius: 26.56%; box-shadow: 0 0 0 1px #ffffff38; }
+.l-brand h1 { font: 650 19px/1 "Segoe UI Variable Display","Segoe UI",sans-serif; letter-spacing: -.65px; }
+.l-brand h1 span { font-weight: 400; }
+.l-status { min-width: 0; gap: 14px; }
+.l-connection { color: var(--muted); min-width: 0; font-size: 13px; }
+.l-connection span, .l-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.l-connection span { max-width: 23vw; }
+.l-connection b { color: var(--text); font-weight: 600; margin-left: 2px; }
+.l-live { display: inline-block; vertical-align: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 8px; }
+.l-connect { gap: 6px; min-height: 34px; padding: 5px 12px; border-radius: 9px; font-size: 13px; font-weight: 550; color: var(--text); background: var(--panel); box-shadow: 0 1px 2px #181d2610, 0 0 0 1px #73768625; white-space: nowrap; }
+.l-connect svg { width: 16px; height: 16px; }
+.l-quiet { padding: 6px; border-radius: 7px; color: var(--muted); gap: 6px; font-size: 13px; white-space: nowrap; }
+.l-danger { color: var(--danger); }
+.l-settings { position: relative; padding-left: 14px; gap: 3px; }
+.l-settings::before { content: ""; width: 1px; height: 18px; background: var(--button-border); position: absolute; left: 0; }
+.l-icon { width: 36px; height: 36px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--muted); }
+.l-icon svg { width: 19px; height: 19px; }
+.layers :is(.l-icon,.l-quiet,.l-connect):enabled:hover { background: color-mix(in srgb,var(--text) 7%,var(--surface)); color: var(--text); }
+.layers .l-danger:hover:enabled { color: var(--danger); }
+.l-draft { gap: 8px; }
+.l-unwritten { font-size: 12px; color: var(--blue); white-space: nowrap; }
+.l-message {
+  background: var(--panel); position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; padding: 4px 5px 4px 16px; border-radius: 12px; max-width: 70%;
+  top: 58px; z-index: 3; gap: 8px; box-shadow: var(--elevation); font-size: 13px;
+}
+.l-message span { max-height: 80px; overflow: auto; overflow-wrap: anywhere; }
+.l-error { color: var(--danger); }
+.l-message .l-icon { width: 28px; height: 28px; }
+.l-message .l-icon svg { width: 16px; height: 16px; }
+.l-workspace { min-width: 0; min-height: 0; margin: 0; padding: 0 var(--space) clamp(20px,4.7vh,50px); border: 0; flex: 1; display: grid; grid-template-rows: minmax(0,1fr) auto; gap: clamp(18px,3vh,32px); }
+.l-stage {
+  --inspector: clamp(270px,26vw,320px);
+  --gap: clamp(28px,5vw,76px);
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; container-type: size;
+}
+.l-board { width: min(91cqh, 480px, 92cqw); aspect-ratio: 1; transition: transform var(--ease); }
+.l-stage[data-editing=true] .l-board { width: min(91cqh, 480px, 100cqw - var(--inspector) - var(--gap)); transform: translateX(calc((var(--inspector) + var(--gap)) * -.5)); }
+.l-side {
+  position: absolute;
+  left: min(calc(100% - var(--inspector)), calc(50% + (min(91cqh,480px) - var(--inspector) + var(--gap)) / 2));
+  width: var(--inspector); max-height: calc(100% - 12px); overflow: auto; scrollbar-width: thin;
+  padding: 18px 20px 22px; border-radius: 18px; background: var(--panel); box-shadow: var(--elevation);
+  animation: show-editor var(--ease) both;
+}
+@keyframes show-editor { from { opacity: 0; transform: translateX(6px); } }
+.l-side-head { justify-content: space-between; margin: 0 0 18px; }
+.l-side-head h2 { font-size: 18px; letter-spacing: -.3px; font-weight: 650; }
+.l-side-head .l-icon { margin: -4px -8px -4px 0; }
+.l-line { justify-content: space-between; font-size: 13px; }
+.l-line strong { font-size: 14px; }
+.l-mode { margin-bottom: 16px; }
+.layers .l-toggle, .layers .gesture-tabs { display: flex; padding: 3px; background: var(--bg); border: 0; border-radius: 9px; gap: 2px; }
+.l-toggle button, .layers .gesture-tabs button { padding: 5px 9px; min-height: 30px; border-radius: 7px; color: var(--muted); font-size: 13px; border: 0; box-shadow: none; }
+.l-toggle button { min-width: 52px; }
+.layers .gesture-tabs button { padding: 4px; }
+.l-toggle button[aria-pressed=true], .layers .gesture-tabs button[aria-pressed=true] { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px #15213a18; }
+.l-keys .gesture-tabs { margin-bottom: 18px; }
+.l-keys .gesture-tabs button i { display: inline-block; width: 5px; height: 5px; margin: 0 0 2px 4px; background: var(--blue); border-radius: 50%; }
+.l-keys .field { margin-bottom: 0; }
+.l-keys .field select { height: 39px; }
+.layers .l-note, .layers .l-tiny, .l-hints p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.l-keys .l-note, .l-hints p, .l-keys > .btn { margin-top: 12px; }
+.l-keys .l-note + .btn, .l-hints .btn { margin-top: 14px; }
+.l-hints div { font-size: 13px; margin: 10px 0; }
+.l-hints div strong { display: inline-block; width: 96px; }
+.l-assignment { padding: 12px; background: var(--bg); border-radius: 9px; margin-top: 12px; }
+.l-assignment p { font-size: 13px; overflow-wrap: anywhere; margin-bottom: 9px; }
+.l-assignment .btn { min-height: 30px; padding: 5px 10px; font-size: 12px; }
+.l-list {
+  display: flex; justify-self: center; align-items: center; gap: 4px; padding: 6px;
+  max-width: 100%; min-width: 0; background: var(--panel); border-radius: 17px; box-shadow: var(--elevation);
+}
+.l-tab { display: flex; align-items: center; min-width: 0; border-radius: 12px; background: transparent; transition: background-color var(--ease); }
+.l-tab:hover { background: var(--bg); }
+.l-tab[data-selected=true] { color: var(--panel); background: var(--text); }
+.l-tab[data-selected=true] .l-icon { color: inherit; }
+.l-tab[data-selected=true] .l-more:hover { background: #80889742; color: inherit; }
+.l-layer { display: flex; align-items: center; min-width: 0; gap: 10px; border-radius: 10px; padding: 0 16px; height: 44px; font-size: 14px; font-weight: 550; }
+.l-name { max-width: 142px; }
+.l-tab[data-selected=true] .l-layer { padding-left: 12px; padding-right: 4px; }
+.l-number {
+  display: grid; place-items: center; width: 22px; height: 23px; flex: none; font: 600 12px/1 "Segoe UI",sans-serif;
+  color: #22252b; border: 1px solid #20242b21; box-shadow: 0 1px 1px #20242b17, inset 0 -2px #161d2b15;
+  background: color-mix(in srgb, var(--layer-color) 38%, #f6f6f8); border-radius: 6px;
+}
+.l-off { font-size: 11px; opacity: .8; white-space: nowrap; }
+.l-more { width: 32px; height: 32px; margin: 0 6px 0 0; }
+.l-more svg { width: 16px; }
+.l-empty { margin: 0 3px; }
+.l-empty svg { width: 18px; height: 18px; }
+.l-swatch, .l-chip i { display: inline-block; width: 12px; height: 12px; border: 1px solid #223b6836; border-radius: 50%; flex: none; }
+.l-dialog .l-layer-name { align-items: end; margin-bottom: 6px; }
+.l-dialog .l-layer-name .field { margin: 0; }
+.l-layer-name .field:first-child { flex: 1; }
+.l-layer-name input { height: 38px; }
+.l-layer-name input[type=color] { cursor:pointer; padding: 4px; width: 46px; border: 1px solid var(--button-border); border-radius: 9px; background: var(--panel); }
+.l-properties .l-note { margin: 8px 0 14px; }
+.l-properties .l-layer-actions { margin: 16px 0 0; }
+
+.l-dialog {
+  width: 470px;
+  padding: 24px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  text-align: left;
+}
+.l-dialog .dialog-heading { margin-bottom: 20px; }
+.l-dialog .l-line { margin: 0 0 12px; }
+.l-dialog .field { margin: 16px 0; }
+.l-dialog .l-tiny { margin: 12px 0 0; }
+.l-dialog .dialog-actions { align-items: center; }
+.l-dialog .dialog-actions .l-note { margin-right: auto; }
+.l-dialog textarea, .l-local-preview {
+  font: inherit;
+  width: 100%;
+  padding: 10px;
+  background: var(--bg);
+  color: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.l-presets { margin: 0 0 18px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden; }
+.l-presets button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 13px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.l-presets button:last-child { border-bottom: none; }
+.l-presets button:hover { background: var(--tint); }
+.l-presets small { margin-left: auto; font-weight: 400; color: var(--muted); }
+.l-review { width: 580px; }
+.l-compare { max-height: 52vh; overflow: auto; }
+.l-compare details { border-top: 1px solid var(--line); padding: 10px 0; }
+.l-compare summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.l-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; margin-left: 12px; color: var(--muted); }
+.l-compare-global { display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 0; font-size: 13px; }
+.l-key-details { max-height: 45vh; overflow-y: auto; }
+.l-key-details .l-tiny { margin: 4px 0; }
+.l-step-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.l-step-row span { color: var(--muted); }
+.l-dialog .l-warning { color: var(--text); padding: 9px; background: var(--tint); border-radius: 8px; }
+.l-sequence { width: 730px; }
+.l-seq-grid { display: grid; grid-template-columns: 190px minmax(0,1fr); gap: 24px; }
+.l-seq-grid section { min-width: 0; max-height: min(440px, calc(100vh - 200px)); overflow-y: auto; }
+.l-seq-grid .btn { font-size: 12px; padding: 4px 9px; min-height: 30px; }
+.l-seq-steps { max-height: 245px; overflow: auto; margin-bottom: 12px; }
+.l-seq-steps button { display: flex; width: 100%; padding: 10px 8px; margin-bottom: 3px; text-align: left; gap: 8px; border-radius: 6px; background: var(--bg); font-size: 12px; }
+.l-seq-steps button span { color: var(--muted); min-width: 16px; }
+.l-seq-steps button[aria-pressed=true] { background: var(--tint); color: var(--blue); }
+.l-seq-grid .shortcut-editor > .small.muted { display: none; }
+
+/* 按 V5 正视图的外壳、面板和键距等比缩放。键帽丝印独立于当前层的动作。 */
+.l-keyboard {
+  position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1;
+  border-radius: 11.5%;
+  background: linear-gradient(138deg, #e5e7ea, #f9fafb 46%, #e9ecf0);
+  box-shadow:
+    inset 0 0 0 1px #939ba64d, inset 0 2px 4px #696f7b33,
+    inset 0 -3px 5px #9aa3af66, inset 0 0 13px #a2a9b55c,
+    0 2px 2px #2d334224, 0 12px 25px -10px #272f4236;
+}
+.l-keyboard::before {
+  content: ""; position: absolute; inset: 7.7%; border-radius: 4.6%;
+  background: linear-gradient(135deg, #fafbfd, #e0e3e8 68%, #f5f6f7);
+  box-shadow: 0 0 0 1px #c8ced4, 0 0 1.9cqw #929aa765, inset 0 .3cqw 1cqw #fff;
+}
+/* 四颗固定螺钉仅留小圆点。 */
+.l-keyboard::after {
+  content: ""; position: absolute; pointer-events: none;
+  left: 10.9%; top: 10.9%; width: 3.2%; aspect-ratio: 1; border-radius: 50%;
+  background: #32353b; box-shadow: 75cqw 0 #32353b, 0 75cqw #32353b, 75cqw 75cqw #32353b;
+}
+.l-hitgrid {
+  position: absolute; inset: 14%; display: grid; gap: 1.2cqw;
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+}
+/* 暖白键帽，轮廓在选中或键盘聚焦时才强调。 */
+.layers .l-keyboard .key-hit {
+  position: relative; display: grid; grid-template: 100% / 100%; place-items: center; padding: 0; border: 0;
+  border-radius: 12%; outline: none; backdrop-filter: none;
+  background: radial-gradient(ellipse at 55% 63%, #fffefc, #f7f5ef 75%, #fffdf8);
+  box-shadow: inset 0 .5cqw .65cqw #fff, inset 0 -.45cqw .65cqw #93897933,
+    0 .23cqw .4cqw #3635344f, .4cqw 1.1cqw 1.9cqw #3339434d;
+}
+.l-keyboard .key-hit img {
+  /* 1U 生产稿为 10 mm 画板，对应 18 mm 键帽。保留稿内的独立缩放。 */
+  display: block; width: calc(100% * 10 / 18); height: auto; pointer-events: none; opacity: .9;
+}
+/* 上排磨砂键帽仅保留透过来的淡蓝色，不显示编号、角标或动作。 */
+.layers .l-keyboard .key-hit:empty[data-key^=K] {
+  background: radial-gradient(closest-side, #9fbdd284, #cadae660 42%, transparent 85%),
+    linear-gradient(140deg, #e1e6eb, #f1f4f7 80%);
+  box-shadow: inset 0 0 0 1px #bdc6d096, inset 0 .4cqw 1cqw #ffffffe0,
+    inset 0 -.65cqw 1cqw #98a4b262, 0 .28cqw .5cqw #35405038, .4cqw 1cqw 2cqw #33394338;
+}
+.l-keyboard .key-hit[data-key-mode=session]::before { content: none; }
+/* 白色旋钮为整块斜切面，摇杆是倒角方座上的黑色圆帽。 */
+.layers .l-keyboard .key-hit[data-key=ENC] {
+  border-radius: 50%; background: none; box-shadow: none;
+}
+.l-keyboard [data-key=ENC]::before {
+  content: ""; position: absolute; inset: 4%; border-radius: 50%;
+  background: linear-gradient(135deg, #fffefa 17%, #faf8f2 46%, #fffdf9 48%,
+    #b6b2ac 51%, #dedad2 60%, #f7f5ef 72%, #fbf9f3);
+  box-shadow: inset .3cqw .3cqw .6cqw #fff9, inset -.25cqw -.35cqw .6cqw #6d665f28,
+    0 .36cqw .45cqw #2824214a, .55cqw 1.3cqw 1.7cqw #28242150;
+}
+.layers .l-keyboard .key-hit[data-key=JOY] {
+  background: none; box-shadow: none; border-radius: 17%;
+  filter: drop-shadow(.25cqw .55cqw .6cqw #2929354d);
+}
+.l-keyboard [data-key=JOY]::before {
+  content: ""; position: absolute; inset: 1%;
+  clip-path: polygon(16% 0, 84% 0, 100% 16%, 100% 84%, 84% 100%, 16% 100%, 0 84%, 0 16%);
+  background: radial-gradient(closest-side at 50% 49%, #18191d 70%, #54565c 94%, transparent 100%),
+    linear-gradient(140deg, #73747a, #4b4d53);
+}
+.l-keyboard [data-key=JOY]::after {
+  content: ""; position: absolute; inset: 10%; border-radius: 50%;
+  background: radial-gradient(closest-side, #2e2e33 48%, #25252a 77%, #38393e 92%, #24252a);
+  box-shadow: inset .35cqw .35cqw .6cqw #ffffff20, inset -.5cqw -.5cqw 1cqw #0009,
+    .3cqw .8cqw 1cqw #0008;
+}
+.layers .l-keyboard .key-hit[data-key=TOUCH] {
+  border-radius: 50%; background: none; box-shadow: none;
+}
+.l-keyboard [data-key=TOUCH]::before {
+  content: ""; position: absolute; inset: 27%; border-radius: 50%; background: #232429;
+}
+.l-leds {
+  position: absolute; left: -10%; width: 12%; height: 7%; border-radius: .5cqw;
+  background: #deb753; box-shadow: 0 -3cqw #deb753, 0 3cqw #deb753;
+}
+.layers .l-keyboard .key-hit:hover { outline: 2px solid #8e87ce; outline-offset: 1px; }
+.layers .l-keyboard .key-hit:is(.selected,:focus-visible) { outline: 2px solid #6356da; outline-offset: 1px; }
+.layers .l-keyboard .key-hit[data-key=TOUCH]:is(:hover,.selected,:focus-visible) { outline-offset: -3.5cqw; }
+
+@media (max-width: 960px), (max-height: 610px) {
+  .l-header { min-height: 60px; }
+  .l-status { gap: 9px; }
+  .l-brand h1 { font-size: 17px; }
+  .l-layer { padding-inline: 11px; gap: 7px; font-size: 13px; }
+  .l-layer .l-name { max-width: 108px; }
+  .l-list { gap: 2px; }
+  .l-layer { height: 40px; }
+  .l-settings { padding-left: 8px; }
+  .l-side { padding: 15px 16px 18px; }
+}
+@media (max-width: 760px) {
+  .layers { height: auto; min-height: 100vh; }
+  .l-header { flex-wrap: wrap; padding-block: 12px; gap: 12px; }
+  .l-status { flex-wrap: wrap; }
+  .l-connection span { max-width: 45vw; }
+  .l-workspace { display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 12px; }
+  .l-stage { container-type: normal; flex-direction: column; gap: 24px; width: 100%; flex: 1; }
+  .l-stage .l-board, .l-stage[data-editing=true] .l-board { width: min(100%, 400px); transform: none; }
+  .l-side { width: min(100%,400px); position: static; max-height: none; }
+  .l-list { flex-wrap: wrap; justify-content: center; align-self: center; }
+  .l-layer { padding-inline: 7px; }
+  .l-seq-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layers *, .layers *::before, .layers *::after { transition: none !important; animation: none !important; }
+}
+
+.layers .l-message.l-input-help {
+  align-items: flex-start;
+  width: max-content;
+  max-width: min(590px, calc(100% - 32px));
+  max-height: calc(100% - 86px);
+  overflow: auto;
+  padding: 15px 10px 14px 18px;
+  gap: 12px;
+}
+.l-input-help strong { font-size: 15px; line-height: 22px; }
+.l-input-help p { margin: 4px 0 0; color: var(--muted); }
+.l-input-help summary { margin-top: 8px; width: fit-content; color: var(--blue); cursor: pointer; }
+.l-input-help ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.8; }
+.l-input-help .btn { margin-top: 4px; }
+.l-input-help .l-icon { margin: -6px 0 0 -5px; }

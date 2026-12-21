@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { previewBrightness } from "./bridge";
 import type { RuntimeStatus } from "./model";
 
-export function useBrightnessPreview(enabled: boolean, value: number, saved: number, revision: number, status: RuntimeStatus) {
+export function useBrightnessPreview(enabled: boolean, value: number, saved: number, revision: number, status: Pick<RuntimeStatus, "deviceConnected" | "deviceBrightness">) {
   const current = useRef({ value, saved, revision, status });
   current.current = { value, saved, revision, status };
   const [error, setError] = useState("");
@@ -40,7 +40,7 @@ export function useBrightnessPreview(enabled: boolean, value: number, saved: num
       document.removeEventListener("visibilitychange", visibility);
       void previewBrightness(owner, current.current.revision, null).catch(() => {});
     };
-  }, [enabled]);
+  }, [enabled, revision]);
   if (!status.deviceConnected) return "设备未连接，连接后可预览";
   if (status.deviceBrightness == null) return "设备亮度控制尚未就绪";
   return error;

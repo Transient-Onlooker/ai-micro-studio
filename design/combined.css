@@ -1,0 +1,93 @@
+/* 组合编辑沿用浅色指令盘。右栏切换内容时键盘与按法保持原位。 */
+.with-scene .l-stage[data-style=combo] {--inspector:clamp(340px,39vw,430px);--gap:clamp(28px,6vw,94px)}
+.with-scene .ps-panel[data-mode=combo][data-wheel=true] {
+  padding:0;box-shadow:none;overflow:visible;background:transparent;max-height:none;
+}
+.combo[data-page=system] .combo-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:2px 6px}
+.combo[data-page=system] .combo-row {padding:4px 9px;min-height:30px;gap:8px;font-size:13px}
+.combo[data-page=system] .combo-row small {display:none}
+.combo[data-page=system] .combo-row svg:last-child {margin-left:auto}
+.ps-panel[data-mode=combo] .l-side-head {margin:0}
+.ps-panel[data-mode=combo] .l-side-head small {font:12px Consolas,monospace}
+.ps-panel[data-mode=combo] .l-side-head h2 {font-size:16px}
+.combo {height:min(410px,calc(100cqh - 104px));min-width:0}
+.l-mode+.ed-body .combo {height:min(362px,calc(100cqh - 150px))}
+.combo-home,.combo-page {height:100%;display:flex;flex-direction:column;min-width:0}
+.combo-home {container-type:size}
+.combo-home .orbit,.l-mode+.ed-body .combo-home .orbit {--size:min(374px,calc(100cqh - 38px))}
+.combo-access,.combo-head,.combo-apply,.combo-head button,.combo-access button,.combo-row {
+  display:flex;align-items:center;gap:8px;
+}
+.combo-access {justify-content:space-between;width:90%;margin:auto auto 0;min-height:34px}
+.combo-access button,.combo-head button {font-size:13px;color:var(--muted);padding:6px 9px;border-radius:9px}
+.combo-access button {white-space:nowrap}
+@container (max-width:395px) {
+  .combo-access:has(button:nth-child(3)) kbd {display:none}
+  .combo-access:has(button:nth-child(3)) button {gap:4px;padding-inline:5px}
+}
+@container (max-width:290px) {
+  .combo-access:has(button:nth-child(3)) {width:100%;gap:2px}
+  .combo-access:has(button:nth-child(3)) button:not(:first-child) svg {display:none}
+}
+.combo-access button:first-child {margin-right:auto;background:var(--panel);box-shadow:var(--elevation);color:var(--text)}
+.combo-access button:hover,.combo-head button:hover {color:var(--blue);background:var(--tint)}
+.combo kbd {font:12px "Segoe UI",sans-serif;color:var(--muted);border-radius:4px;background:var(--bg);padding:1px 5px}
+.combo-page {padding:14px 16px 12px;background:var(--panel);box-shadow:var(--lift);border-radius:18px;animation:combo-detail .17s ease-out both}
+@keyframes combo-detail {from{opacity:0;transform:translateX(5px)}}
+.combo-head {margin-bottom:10px;gap:6px;min-height:31px}
+.combo-head strong {margin-right:auto;font-size:15px}
+.combo-head .combo-back {padding:6px}
+.combo-page .ps-search {padding:9px 11px;margin:2px 2px 9px;flex-shrink:0}
+.combo-page .ps-search input {font-size:14px}
+.combo-note,.combo-input p {color:var(--muted);font-size:12px;line-height:1.6;margin:3px 8px 6px}
+.combo-input p.l-error {color:var(--danger)}
+.combo-list,.combo-input,.combo-shortcut,.combo-sequence {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px;flex:1}
+.combo-row {width:100%;padding:10px 12px;gap:12px;border-radius:10px;font-size:14px;text-align:left;min-height:41px}
+.combo[data-page=apps] .combo-row {padding-block:6px;min-height:36px}
+.combo-row span {overflow-wrap:anywhere}
+.combo-row small {margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
+.combo-row svg {color:var(--muted)}
+.combo-row:is(:hover,:focus-visible,[data-focus=true],[aria-pressed=true]) {color:var(--blue);background:var(--tint);outline-offset:-2px}
+.combo-row:is(:hover,[aria-pressed=true]) svg {color:inherit}
+.combo-row .combo-app {display:grid;place-content:center;border-radius:7px;width:24px;height:24px;font:600 13px "Segoe UI",sans-serif;color:white}
+.combo .studio-sequence {--sq-accent:var(--blue)}
+.combo .combo-apply {justify-content:flex-end;margin:12px 0 2px;flex-wrap:wrap}
+.combo-input textarea {margin:4px 0 8px;height:8em}
+.combo .combo-apply .btn {min-height:32px}
+.combo .combo-sequence,.combo .combo-shortcut {display:flex;flex-direction:column;overflow:hidden}
+.combo .combo-sequence .sq-work,.combo .combo-shortcut .shortcut-editor {overflow:auto;min-height:0;scrollbar-width:thin;overscroll-behavior:contain;padding:2px}
+.combo .combo-sequence .sq-work {display:flex;flex-direction:column;gap:10px}
+.combo .combo-sequence .sq-work > section {flex-shrink:0}
+.combo .combo-apply {margin-top:auto;flex-shrink:0;padding-top:8px}
+.combo .combo-sequence .combo-apply {flex-wrap:nowrap}
+.combo .combo-sequence .combo-apply button {flex-shrink:0}
+.combo .combo-sequence .sq-track {padding:6px 8px}
+.combo .combo-sequence .sq-list {max-height:76px;margin:0 0 6px}
+.combo .combo-sequence .sq-list button {padding:6px 8px;min-height:32px}
+.combo .combo-sequence .sq-row {margin-bottom:4px;min-height:23px;font-size:13px}
+.combo .combo-sequence .shortcut-summary {margin-bottom:7px}
+.combo .combo-sequence .sq-status {display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
+.combo .shortcut-editor .native-advanced {font-size:12px}
+.combo .shortcut-editor .native-fields {min-width:0}
+.combo .shortcut-modifiers {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:5px}
+.combo .shortcut-summary strong {overflow-wrap:anywhere}
+.combo .field select {max-width:100%}
+.ps-panel[data-mode=combo]:has(.combo-input,.combo-shortcut,.combo-sequence) .ps-panel-actions {display:none}
+.ps-panel[data-mode=combo]:has(.combo-input,.combo-shortcut,.combo-sequence) .combo {height:min(458px,calc(100cqh - 60px))}
+.ps-panel[data-mode=combo]:has(.combo-input,.combo-shortcut,.combo-sequence) .l-mode+.ed-body .combo {height:min(409px,calc(100cqh - 106px))}
+@media(min-width:761px) and (max-width:910px){
+  .with-scene .l-header .ed-modes button {padding:0 5px}
+  .with-scene .l-header .ed-modes button[aria-pressed=true] svg {display:none}
+  .with-scene .ps-panel[data-mode=combo] .l-side-head h2 {font-size:14px}
+}
+@media(min-width:1061px) and (max-width:1320px){
+  .with-scene .ed-modes button {padding-inline:7px}
+  .with-scene .ed-modes button:not([aria-pressed=true]) svg {display:none}
+  .with-scene .l-header:has(.ps-draft .ps-save,.l-activate) .ed-modes button:not([aria-pressed=true]) svg {display:block}
+}
+@media(max-width:760px){
+  .ps-panel[data-mode=combo] {position:relative}
+  .ps-panel[data-mode=combo] .combo {height:370px!important}
+  .with-scene .ed-modes button:not([aria-pressed=true]) span {display:none!important}
+  .with-scene .ed-modes button:not([aria-pressed=true]) svg {display:block}
+}

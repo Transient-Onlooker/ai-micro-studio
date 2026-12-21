@@ -1,3 +1,4 @@
+import {webInfo} from "./webLayers";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { defaultConfig, type Config, type RuntimeStatus, type WorkBuddyIntegration } from "./model";
 export const desktop = isTauri();
@@ -17,14 +18,17 @@ export async function saveConfig(config: Config): Promise<Config> {
   return structuredClone(preview);
 }
 export async function runtimeStatus(): Promise<RuntimeStatus> {
+  const info=webInfo();
   return desktop
     ? invoke("runtime_status")
     : {
         platform: "browser",
-        deviceConnected: false,
-        battery: null,
+        deviceConnected: !!info,
+        firmware: info?.firmwareVersion,
+        transport: info?"USB":undefined,
+        battery: info?.batteryValid?info.batteryPercent:null,
         controlReady: false,
-        reason: "浏览器预览，不连接设备或 Agent",
+        reason: "网页支持 USB 布局配置，Agent 联动需 Studio",
       };
 }
 
@@ -82,6 +86,7 @@ export const claudeStatus = (): Promise<ClaudeSnapshot> => invoke("claude_status
 export const selectClaudeRequest = (request:string): Promise<void> => invoke("select_claude_request",{request});
 export interface ClaudeSlotSession { id:string; title:string; project:string; state:string; code:number; updated:number; focusedAt:number; archived:boolean; mapped:boolean }
 export interface ClaudeSlots {
+  stableSlots?: boolean;
   enabled:boolean; revision:number; source:string|null; sourceManual:boolean; sources:{id:string;label:string}[];
   slots:{index:number;id:string|null;pinned:boolean;session:ClaudeSlotSession|null}[];
   sessions:ClaudeSlotSession[]; waiting:number; selected:string|null; opening:string|null; notice:string|null; error:string|null; running:boolean;

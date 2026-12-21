@@ -1,0 +1,58 @@
+/* E 组合列表。行间预留命中区域，插入和排序都不挤动列表。 */
+.ml-root[data-variant=E] .ml-track {
+  --flow-gap:17px;
+  --flow-accent:color-mix(in srgb,var(--blue) 7%,var(--panel));
+  padding:4px 3px;
+}
+.ml-root[data-variant=E] .ml-step {
+  position:relative;gap:2px;padding:0 7px 0 5px;min-height:45px;
+  background:var(--panel);border:1px solid var(--ml-line);border-radius:11px;
+}
+.ml-root[data-variant=E] .ml-track:not([data-dragging=true],[data-playing=true]) .ml-step:is(:hover,:focus-within) {
+  border-color:color-mix(in srgb,var(--blue) 33%,var(--panel));background:var(--flow-accent)
+}
+.ml-root[data-variant=E] .ml-grip {order:-1;flex:none;color:var(--muted);opacity:.55;cursor:grab}
+.ml-root[data-variant=E] .ml-value {gap:8px;padding:6px 3px;cursor:pointer}
+.ml-root[data-variant=E] .ml-value small {width:15px;text-align:center;flex:none;font-variant-numeric:tabular-nums}
+.with-scene .ml-root[data-variant=E] .ml-value svg {width:26px;height:26px;padding:4px;border-radius:8px}
+.ml-verb {font-size:12px;color:var(--muted);flex:none}
+.ml-root[data-variant=E] .ml-tools {display:none;padding-right:0}
+.ml-root[data-variant=E] .ml-track:not([data-dragging=true],[data-playing=true]) .ml-step:is(:hover,:focus-within) .ml-tools {display:flex}
+.ml-root[data-variant=E] .ml-tools button:hover:enabled {background:var(--panel)}
+.ml-root[data-variant=E] .ml-track[data-playing=true] [data-current=true] {background:var(--soft)}
+.ml-root[data-variant=E] .ml-palette button[draggable=true] {cursor:grab}
+.ml-root[data-variant=E] .ml-palette button[draggable=true]:active {cursor:grabbing}
+.ml-gap {height:var(--flow-gap);position:relative;display:grid;place-items:center}
+.ml-gap::before {content:"";position:absolute;top:0;bottom:0;left:34px;border-left:1px solid var(--ml-line)}
+.ml-gap>button {position:absolute;inset:0;width:100%;display:grid;place-items:center;opacity:0;color:white;z-index:1}
+.ml-gap>button::before,.ml-step[data-edge]::before {
+  content:"";position:absolute;left:4px;right:4px;height:1px;top:50%;
+  background:color-mix(in srgb,var(--blue) 45%,var(--panel));border-radius:3px;pointer-events:none;
+}
+.with-scene .ml-gap>button svg {
+  position:absolute;z-index:1;width:21px;height:21px;background:var(--blue);border-radius:50%;padding:3px;
+  box-shadow:0 0 0 3px var(--panel);
+}
+.ml-track:not([data-dragging=true]) .ml-gap>button:is(:hover,:focus-visible) {opacity:1}
+.ml-track[data-dragging=true] .ml-gap>button {pointer-events:none}
+.ml-step[data-edge]::before {background:var(--blue);height:2px;top:calc(-.5 * var(--flow-gap) - 2px)}
+.ml-step:first-child[data-edge=before]::before {top:-4px}
+.ml-step[data-edge=after]::before {top:auto;bottom:-4px}
+.ml-root .ml-insert {
+  position:absolute;z-index:3;left:3px;right:3px;top:50%;transform:translateY(-50%);padding:5px;
+  border:1px solid var(--ml-line);border-radius:13px;background:var(--panel);box-shadow:var(--lift);
+}
+.ml-root .ml-insert button {background:transparent}
+.ml-root .ml-insert button:focus-visible {outline-offset:-2px}
+@container ml-panel (max-height:320px){
+  .ml-root[data-variant=E] .ml-track {--flow-gap:13px}
+  .ml-root[data-variant=E] .ml-step {min-height:31px;padding-right:3px}
+  .ml-root[data-variant=E] .ml-value {padding:3px 1px;gap:6px}
+  .with-scene .ml-root[data-variant=E] .ml-value svg {width:22px;height:22px;padding:3px}
+  .ml-root[data-variant=E] .ml-tools button {width:24px;height:24px}
+  .ml-gap::before {left:30px}
+}
+@container ml-panel (max-width:345px){
+  .ml-root .sc-picker span {display:none}
+  .ml-root[data-variant=E] .ml-step:is(:hover,:focus-within) .ml-verb {display:none}
+}

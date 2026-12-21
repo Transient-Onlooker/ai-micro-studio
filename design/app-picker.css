@@ -1,0 +1,101 @@
+/* 选择器占用原动作盘区域，键盘与按法保持原位。 */
+.ps-panel[data-mode=combo]:has(.combo[data-page=apps]) .ps-panel-actions {display:none}
+.combo[data-page=apps] .combo-page {container:ap-panel / size;padding:11px 14px 8px;--ap-line:color-mix(in srgb,var(--muted) 16%,transparent)}
+.combo[data-page=apps] .combo-head {margin-bottom:5px;flex:none}
+.combo[data-page=apps] .ps-search {padding:8px 11px;margin:2px 2px 6px}
+.combo[data-page=apps] .ps-search input {min-width:0}
+.ap-switch,.ap-filters,.ap-windows-head,.ap-footer,.ap-footer button,.ap-item>span {display:flex;align-items:center}
+.ap-switch {background:var(--bg);padding:3px;border-radius:10px;gap:1px}
+.ap-switch span,.ap-windows-head {color:var(--muted);font-size:12px}
+.ap-switch span {margin-inline:7px}
+.combo-head .ap-switch button {font-size:12px;font-weight:600;width:29px;height:24px;justify-content:center;padding:0;border-radius:7px}
+.ap-switch button[aria-pressed=true] {background:var(--panel);box-shadow:var(--elevation);color:var(--blue)}
+.ap-scroll {overflow:auto;min-height:0;flex:1;scrollbar-width:thin;overscroll-behavior:contain;scrollbar-color:var(--ap-line) transparent;padding:1px 2px}
+.ap-entry {min-width:0}
+.ap-entry h4 {margin:5px 9px;font-size:12px;font-weight:500;color:var(--muted)}
+.ap-entry:not(:first-child) h4 {margin-top:10px}
+.ap-item {position:relative;display:block;width:100%;border-radius:10px;padding:6px 9px;text-align:left;font-size:14px}
+.ap-item>span {gap:11px;min-width:0}
+.ap-item>span>span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ap-item:is(:hover,:focus-visible,[data-cursor=true],[aria-pressed=true]) {background:var(--tint);color:var(--blue);outline-offset:-2px}
+.ap-item>svg {position:absolute;right:10px;top:calc(50% - 8px);color:var(--blue)}
+.ap-icon {flex:none;width:26px;aspect-ratio:1;border-radius:25%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #17255b0e,0 1px 2px #27316214;color:white;position:relative;overflow:hidden}
+.with-scene .combo .ap-icon svg {width:78%;height:78%}
+.ap-chrome {width:90%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from -30deg,#ea493d 0 33%,#f8c140 33% 66%,#2bb369 66%);display:grid;place-items:center}
+.ap-chrome::after {content:"";width:43%;aspect-ratio:1;border-radius:50%;background:#2476e9;box-shadow:0 0 0 1.5px white}
+.ap-filters,.ap-windows-head {flex:none;justify-content:space-between;margin:2px 3px 5px;gap:3px}
+.ap-filters button,.ap-windows-head button {font-size:12px;border-radius:8px;color:var(--muted);padding:4px 8px}
+.ap-filters button {flex:1}
+.ap-filters button:hover,.ap-windows-head button:hover {background:var(--bg)}
+.ap-filters button[aria-pressed=true] {color:var(--blue);background:var(--tint);font-weight:600}
+.ap-windows-head {padding-left:6px}
+.ap-windows-head button {color:var(--blue)}
+.ap-scroll:is([data-layout=grid],[data-layout=windows]) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:3px}
+.ap-scroll[data-layout=grid] .ap-item {padding:4px 1px;font-size:12px}
+.ap-scroll[data-layout=grid] .ap-item>span {flex-direction:column;gap:5px}
+.ap-scroll[data-layout=grid] .ap-item>span>span {max-width:100%}
+.ap-scroll[data-layout=grid] .ap-icon {width:clamp(28px,calc(33.33cqh - 90px),36px)}
+.ap-scroll:not([data-layout=list]) .ap-item>svg {top:4px;right:4px;width:17px;height:17px;background:var(--blue);color:#fff;padding:2px;border-radius:50%}
+.ap-scroll[data-layout=windows] {container-type:size;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.ap-scroll[data-layout=windows] .ap-item {padding:5px;font-size:12px}
+.ap-scroll[data-layout=windows] .ap-item>span {justify-content:center;gap:6px;margin-top:6px}
+.ap-scroll[data-layout=windows] .ap-icon {width:18px}
+.ap-window {border-radius:7px;overflow:hidden;height:clamp(38px,calc(50cqh - 38px),94px);background:#f3f5fa;border:1px solid #7f8fa32a;box-shadow:0 2px 4px #34435a0f;transition:transform .16s}
+.ap-item:hover .ap-window {transform:translateY(-2px)}
+.ap-titlebar {height:14%;display:flex;align-items:center;gap:3px;background:#e1e5ed;padding-left:6px}
+.ap-titlebar i {width:4px;height:4px;border-radius:50%;background:#a4adbd}
+.ap-canvas {position:relative;display:flex;flex-direction:column;height:86%;justify-content:space-evenly;padding-left:40%;background:linear-gradient(90deg,#414557 8%,#e7ebf2 8% 34%,#fafafa 34%)}
+.ap-canvas i {display:block;width:44%;height:12%;border-radius:3px;background:#dce2eb}
+.ap-canvas i:nth-child(even) {align-self:flex-end;margin-right:9%;width:60%;background:#94df8c}
+[data-kind=code] .ap-canvas {background:linear-gradient(90deg,#202333 24%,#303446 24%);padding-left:30%}
+[data-kind=code] .ap-canvas i {height:4%;background:#7ad1d5;width:55%;align-self:start}
+[data-kind=code] .ap-canvas i:nth-child(even) {background:#ffcd81;width:67%;margin-left:10%}
+[data-kind=code] .ap-canvas i:nth-child(3) {background:#c9afff;width:32%}
+[data-kind=web] .ap-canvas {padding:0;align-items:center;justify-content:center;background:linear-gradient(125deg,#d1e8ff,#eeeaff 60%,#f9e6f3)}
+[data-kind=web] .ap-canvas i {display:none}
+[data-kind=web] .ap-canvas::before {content:"";width:11%;aspect-ratio:1;border-radius:50%;background:conic-gradient(#7654ff,#4aaaea,#7654ff)}
+[data-kind=web] .ap-canvas::after {content:"";width:57%;height:16%;border-radius:30px;background:white;margin-top:5%;box-shadow:0 1px 4px #5e478f18}
+[data-kind=calc] .ap-canvas {display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:#e7ecf1;padding:4% 14% 2%}
+[data-kind=calc] .ap-canvas i {background:white;width:100%;height:100%;border-radius:2px}
+[data-kind=calc] .ap-canvas i:nth-child(4n) {background:#95abc9}
+[data-kind=calc] .ap-canvas i:last-child {background:#437acb}
+.ap-scroll[data-combined=true] {gap:2px 4px}
+.ap-scroll[data-combined=true] h4 {grid-column:1/-1;font-size:12px;line-height:18px;margin:1px 4px;color:var(--muted);font-weight:500}
+.ap-recent {grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 7px;padding:0 2px 3px}
+.ap-recent button {display:flex;align-items:center;gap:7px;background:var(--bg);border-radius:9px;padding:6px 9px;font-size:13px;min-width:0}
+.ap-recent button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-recent button:is(:hover,:focus-visible,[aria-pressed=true]) {background:var(--tint);color:var(--blue)}
+.ap-scroll[data-combined=true] .ap-recent .ap-icon {width:20px}
+.ap-recent button {padding-block:5px}
+.ap-scroll[data-combined=true] .ap-item {padding-block:2px}
+.ap-scroll[data-combined=true] .ap-item>span {gap:3px;line-height:16px}
+.ap-scroll[data-combined=true] .ap-item .ap-icon {width:clamp(26px,calc(33.33cqh - 95px),34px)}
+.ap-error {color:var(--danger);font-size:12px;margin:2px 6px}
+@container ap-panel (max-width:340px){
+  .ap-switch span {display:none}
+  .ap-recent {gap:3px 4px}
+  .ap-recent button {padding:5px;gap:4px;font-size:12px}
+  .ap-scroll[data-combined=true] .ap-recent .ap-icon {width:18px}
+  .ap-scroll[data-combined=true] h4 {margin-block:0;line-height:16px}
+  .ap-scroll[data-combined=true] .ap-item .ap-icon {width:23px}
+  .ap-scroll[data-combined=true] .ap-item>span {gap:2px}
+  .ap-scroll[data-combined=true] .ap-item {padding-block:2px}
+  .ap-scroll[data-combined=true] {row-gap:1px}
+  .ap-recent {padding-bottom:0}
+}
+.ap-empty {grid-column:1/-1;text-align:center;font-size:13px;color:var(--muted);padding:20px 4px}
+.ap-footer {justify-content:space-between;flex:none;margin-top:5px;padding-top:5px;border-top:1px solid var(--ap-line)}
+.combo[data-page=apps] .ap-footer button {color:var(--muted);padding:5px 7px;border-radius:8px;font-size:12px;width:auto;min-height:28px;gap:6px}
+.combo[data-page=apps] .ap-footer button:hover {color:var(--blue);background:var(--tint)}
+@container ap-panel (max-height:310px){
+  .combo[data-page=apps] .combo-head {margin-bottom:1px}
+  .combo[data-page=apps] .ps-search {padding-block:5px;margin-bottom:3px}
+  .ap-filters,.ap-windows-head {margin-block:0 2px}
+  .ap-item {padding-block:4px}
+  .ap-scroll[data-layout=grid] .ap-item {padding-block:4px}
+  .ap-footer {margin-top:2px;padding-top:2px}
+  .ap-scroll[data-layout=windows] .ap-item {padding:2px 4px}
+  .ap-scroll[data-layout=windows] .ap-item>span {margin-top:3px}
+  .ap-window {height:clamp(34px,calc(50cqh - 29px),68px)}
+}
+@media(prefers-reduced-motion:reduce){.ap-window{transition:none}}

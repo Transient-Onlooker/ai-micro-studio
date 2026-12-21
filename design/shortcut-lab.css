@@ -1,0 +1,105 @@
+/* 组合编辑 · 快捷键录入 */
+.combo[data-page=shortcut] .combo-page {container-type:size}
+.combo[data-page=shortcut] .combo-head {flex:none;gap:5px}
+.sc-picker,.sc-caps,.sc-footer,.sc-footer .sc-secondary,.sc-direct,.sc-record,.sc-mods,.sc-mods div,.sc-filters {display:flex;align-items:center}
+.sc-picker {gap:1px;background:var(--bg);border-radius:10px;padding:2px}
+.sc-picker span {font-size:12px;color:var(--muted);margin-inline:7px}
+.combo-head .sc-picker button {display:grid;place-items:center;padding:0;width:28px;height:26px;font:550 12px "Segoe UI",sans-serif;border-radius:8px}
+.combo-head .sc-picker button[aria-pressed=true] {background:var(--panel);color:var(--blue);box-shadow:var(--elevation);font-weight:700}
+.sc-lab {font-size:13px;color:var(--text);--sc-soft:color-mix(in srgb,var(--blue) 9%,var(--panel))}
+.sc-body {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px;display:flex;flex-direction:column;gap:13px}
+.sc-body>* {flex-shrink:0}
+.sc-caps {flex-wrap:wrap;gap:10px;justify-content:center;min-height:62px;background:var(--bg);border-radius:13px;padding:8px 9px 11px}
+.sc-caps>span {font-size:13px;color:var(--muted);padding-top:3px}
+.sc-caps button {
+  position:relative;min-width:40px;min-height:36px;padding:5px 12px;color:var(--text);
+  font:600 15px "Segoe UI",sans-serif;white-space:nowrap;letter-spacing:.01em;
+  background:linear-gradient(160deg,var(--panel),color-mix(in srgb,var(--panel) 72%,var(--bg)));
+  border:1px solid color-mix(in srgb,var(--text) 11%,transparent);border-radius:9px;
+  box-shadow:0 3px 0 #84879759,0 5px 6px #2226431c;transition:transform .09s,box-shadow .09s;
+}
+.sc-caps button:disabled {opacity:1;cursor:default}
+.sc-caps button svg {width:14px;height:14px;padding:2px;border-radius:50%;background:var(--blue);color:var(--panel);opacity:0;position:absolute;right:-4px;top:-4px}
+.sc-caps button:enabled:is(:hover,:focus-visible) svg {opacity:1}
+.sc-caps button:enabled:hover {color:var(--blue)}
+.sc-caps button[data-down=true],.sc-caps button:active {
+  transform:translateY(3px);box-shadow:inset 0 1px 4px #21108218;color:var(--blue);border-color:var(--blue);background:var(--sc-soft)
+}
+.sc-caps[data-count=many] {gap:7px}
+.sc-caps[data-count=many] button {font-size:12px;min-width:28px;padding:3px 6px;min-height:27px}
+.sc-footer {gap:6px;flex:none;padding-top:10px}
+.sc-footer button.btn {min-height:34px;padding:5px 15px;font-size:13px;border-radius:10px;margin-left:auto}
+.sc-footer .sc-secondary {gap:4px;color:var(--muted);padding:7px 8px;font-size:13px;white-space:nowrap;border-radius:8px}
+.sc-footer .sc-secondary svg {height:15px;width:15px}
+.sc-footer .sc-secondary:enabled:hover {background:var(--bg);color:var(--blue)}
+.sc-tip {font-size:12px;color:var(--muted);text-align:center;line-height:1.6}
+.sc-tip[data-error=true] {color:var(--danger)}
+/* A */
+.sc-direct {flex-direction:column;justify-content:center;gap:16px;flex:1 0 auto;padding:14px 6px;background:var(--bg);border-radius:15px}
+.sc-direct[data-recording=true] {background:var(--sc-soft);box-shadow:inset 0 0 0 1px #7463fb4d}
+.sc-direct .sc-caps {background:none;min-height:58px;width:100%}
+.sc-direct .sc-caps button:only-child,.sc-direct .sc-caps[data-count=few] button {min-height:45px;min-width:46px;font-size:17px}
+.sc-record {gap:7px;border-radius:10px;padding:7px 12px;color:var(--blue);background:var(--panel);box-shadow:var(--elevation);font-size:13px;font-weight:600}
+.sc-record svg {width:17px;height:17px}
+.sc-direct[data-recording=true] .sc-record {background:none;box-shadow:none;cursor:default;outline:none}
+.sc-direct[data-recording=true] .sc-caps>span {font-size:20px;font-weight:600;color:var(--text)}
+/* B */
+.sc-mods,.sc-filters,.sc-grid {gap:5px}
+.sc-mods div {border-radius:9px;padding:2px;background:var(--bg)}
+.sc-mods button,.sc-grid button,.sc-filters button,.sc-presets button {border-radius:8px;color:var(--text);background:var(--bg);min-height:33px;font-size:13px}
+.sc-mods>button {flex:1}
+.sc-mods div button {min-width:27px;min-height:28px;font-size:12px}
+.sc-mods div button[aria-pressed=true] {color:var(--blue);background:var(--panel);box-shadow:var(--elevation)}
+.sc-filters {justify-content:space-between;margin:8px 0}
+.sc-filters button {font-size:12px;color:var(--muted);padding:0 6px;min-height:26px;white-space:nowrap;background:none}
+.sc-filters button[aria-pressed=true] {background:var(--sc-soft);color:var(--blue);font-weight:600}
+.sc-grid {display:grid}
+.sc-grid button {padding:0 1px;min-width:0}
+.sc-grid button:enabled:hover,.sc-mods button:hover,.sc-presets button:hover,.sc-filters button:hover {background:var(--sc-soft);color:var(--blue)}
+.sc-mods>button[aria-pressed=true],.sc-grid button[aria-pressed=true] {background:var(--brand);color:white}
+.sc-grid button:disabled {opacity:.45}
+.sc-grid[data-letters=true] button {grid-column:span 2}
+.sc-grid[data-letters=true] button:nth-child(11) {grid-column:2 / span 2}
+.sc-grid[data-letters=true] button:nth-child(20) {grid-column:4 / span 2}
+/* C */
+.sc-presets {display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;align-content:center}
+.sc-presets button {display:flex;align-items:center;justify-content:space-between;padding:6px 10px;min-height:39px;gap:4px}
+.sc-presets small {font:500 12px "Segoe UI",sans-serif;color:var(--muted)}
+.sc-presets button[aria-pressed=true] {background:var(--sc-soft);color:var(--blue);box-shadow:inset 0 0 0 1px #7866ff70}
+.sc-presets button[aria-pressed=true] small {color:inherit}
+/* D */
+.sc-text {display:grid;gap:9px;margin:auto 0}
+.sc-text label {font-size:13px;font-weight:600}
+.sc-text input {height:43px;width:100%;min-width:0;font-size:15px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.sc-text input:focus {outline:2px solid var(--blue);outline-offset:-1px}
+.sc-text .sc-tip {text-align:left}
+@container (max-height:320px){
+  .combo[data-page=shortcut] .combo-head {margin-bottom:5px}
+  .sc-body {gap:6px}
+  .sc-caps {min-height:44px;padding:5px 6px 8px;gap:7px}
+  .sc-caps button {min-height:28px;min-width:30px;font-size:13px;padding:4px 8px}
+  .sc-direct {gap:7px;padding-block:9px}
+  .sc-footer {padding-top:6px}
+  .sc-mods button,.sc-grid button {min-height:26px;font-size:12px}
+  .sc-mods div button {min-height:23px}
+  .sc-filters {margin:3px 0;gap:1px}
+  .sc-filters button {padding-inline:4px;min-height:23px}
+  .sc-grid {gap:3px}
+  .sc-lab[data-method=B] .sc-body {gap:4px}
+  .sc-lab[data-method=B] .sc-caps {min-height:38px;padding-block:3px 6px}
+  .sc-grid button {min-height:24px}
+  .sc-filters {margin-block:2px}
+  .sc-filters button {min-height:21px}
+  .sc-presets {gap:4px}
+  .sc-presets button {min-height:26px;font-size:12px;padding:5px 7px}
+  .sc-text {gap:6px}
+  .sc-text input {height:36px}
+}
+@container (max-width:335px){
+  .combo-head .sc-picker button {width:25px}
+  .sc-picker span {margin-inline:4px}
+}
+@container (max-width:290px){
+  .sc-picker span {display:none}
+}
+@media(prefers-reduced-motion:reduce){.sc-caps button {transition:none}}

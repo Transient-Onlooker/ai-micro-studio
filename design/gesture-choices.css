@@ -1,0 +1,112 @@
+/* 功能键按法对比。布局变化只影响编辑区。 */
+.with-scene .ps-panel[data-gesture] {
+  display:flex;flex-direction:column;height:min(514px,calc(100cqh - 6px));gap:0;
+  --gs-accent:color-mix(in srgb,var(--blue) 12%,var(--panel));
+}
+.with-scene .ps-panel[data-gesture] .l-side-head {
+  position:static;pointer-events:auto;min-height:32px;gap:8px;margin:0 0 7px;flex:none;
+}
+.ps-panel[data-gesture] .l-side-head h2 {margin-right:auto}
+.with-scene .ps-panel[data-gesture] .l-mode {position:static;flex:none;margin:0 auto 0 0;gap:8px;min-height:31px;font-size:13px}
+.with-scene .ps-panel[data-gesture] .l-mode .l-toggle {padding:2px}
+.with-scene .ps-panel[data-gesture] .l-mode button {min-width:40px;width:auto;height:26px;min-height:26px;font-size:12px;padding:2px 7px}
+@media(max-width:1000px) {
+  .l-mode+.gs-picker span {display:none}
+}
+.with-scene .ps-panel[data-gesture] .ed-body {flex:1;padding:0;min-height:0}
+.ps-panel[data-gesture] .ed-bind {
+  display:grid;height:100%;grid-template-rows:auto minmax(0,1fr);position:relative;gap:8px;
+}
+.with-scene .ps-panel[data-gesture] .combo {height:100%!important;min-height:0}
+.ps-panel[data-gesture] .ps-panel-actions {flex:none}
+.ps-panel[data-gesture] .combo-home .orbit {animation:none}
+.with-scene .ps-panel .l-side-head .gs-picker {
+  display:flex;align-items:center;gap:1px;border-radius:9px;padding:2px;background:var(--bg);
+}
+.gs-picker span {font-size:12px;color:var(--muted);margin:0 7px 0 5px}
+.with-scene .ps-panel .l-side-head .gs-picker button {
+  border-radius:7px;width:28px;height:26px;font:550 12px "Segoe UI",sans-serif;color:var(--muted);
+}
+.with-scene .ps-panel .l-side-head .gs-picker button:hover {color:var(--blue);background:var(--gs-accent)}
+.with-scene .ps-panel .l-side-head .gs-picker button[aria-pressed=true] {
+  color:var(--blue);background:var(--panel);box-shadow:var(--elevation);font-weight:700;
+}
+.gs-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;background:var(--bg);border-radius:13px}
+.gs-tabs button {
+  min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  gap:2px;min-height:46px;padding:4px 6px;border-radius:10px;color:var(--text);line-height:1.4;
+  transition:background-color .13s,box-shadow .13s,color .13s,transform .1s;
+}
+.gs-tabs .gs-label {font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px}
+.gs-tabs .gs-value {font-size:12px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.gs-tabs button[data-empty=true] .gs-value {color:var(--muted)}
+.gs-tabs button svg,.gs-label i {display:none}
+.gs-tabs button:hover {color:var(--blue);background:var(--gs-accent)}
+.gs-tabs button[aria-pressed=true] {color:var(--blue);background:var(--panel);box-shadow:inset 0 0 0 1px #7866ff70,0 2px 5px #23223e12}
+.gs-tabs button:active {transform:scale(.98)}
+/* B · 拟物小键帽。圆点、双点和短线与三种按法对应。 */
+[data-gesture=B] .gs-tabs {gap:10px;background:none;padding:2px 3px 6px}
+[data-gesture=B] .gs-tabs button {
+  min-height:52px;border:1px solid #a09f9938;background:linear-gradient(155deg,#fffefb,#f3f2ed);
+  box-shadow:inset 0 1px 2px #fff,0 3px 0 #c3c3c4,0 5px 7px #1a1e2f29;color:#262733;
+}
+[data-gesture=B] .gs-label i {display:block;width:5px;height:5px;border-radius:5px;background:currentColor;opacity:.65}
+[data-gesture=B] button:nth-child(2) i {margin-right:7px;box-shadow:7px 0 currentColor}
+[data-gesture=B] button:nth-child(3) i {width:12px;height:4px}
+[data-gesture=B] .gs-tabs button[data-empty=true] .gs-value {color:#676a79}
+[data-gesture=B] .gs-tabs button:hover {transform:translateY(-1px);color:#4c3add}
+[data-gesture=B] .gs-tabs button[aria-pressed=true] {
+  color:#4530dc;background:linear-gradient(150deg,#fafaff,#edeaff);border-color:#826eff;
+  box-shadow:0 1px 0 #907cff,0 2px 5px #5740fd21,inset 0 2px 4px #4736ee0c;transform:translateY(2px)
+}
+[data-gesture=B] .gs-tabs button:active {transform:translateY(3px);box-shadow:0 1px 0 #b1afc1}
+/* C · 常用按法竖排在靠近键盘的一侧。详细输入时回到上方，给参数留足宽度。 */
+[data-gesture=C] .ed-bind:has(.combo-home) {grid-template-columns:29% minmax(0,1fr);grid-template-rows:100%;gap:5px}
+[data-gesture=C] .ed-bind:has(.combo-home) .gs-tabs {
+  grid-template-columns:1fr;align-self:center;padding:4px;background:var(--panel);box-shadow:var(--elevation);
+  transform:translateY(-17px);gap:2px;
+}
+[data-gesture=C] .ed-bind:has(.combo-home) .gs-tabs button {
+  position:relative;align-items:flex-start;padding:8px 18px 8px 12px;min-height:60px;text-align:left;
+}
+[data-gesture=C] .ed-bind:has(.combo-home) .gs-tabs button[aria-pressed=true] {background:var(--gs-accent);box-shadow:none}
+[data-gesture=C] .ed-bind:has(.combo-home) .gs-tabs button svg {display:block;position:absolute;right:5px;width:13px;height:13px;color:var(--muted)}
+[data-gesture=C] .ed-bind:has(.combo-home) .gs-tabs button[aria-pressed=true] svg {color:var(--blue)}
+[data-gesture=C] .combo-access {width:100%;gap:2px;margin-top:0}
+[data-gesture=C] .combo-access button {padding-inline:7px}
+/* D · 内圈直接点按法，外圈直接点分类。独立命中区避免点击按法时误触外圈。 */
+[data-gesture=D] .ed-bind:has(.combo-home) {
+  container-type:size;grid-template-rows:100%;gap:0;--gs-disc:min(100cqw,100cqh - 36px,398px);
+}
+[data-gesture=D] .ed-bind:has(.combo-home) .gs-tabs {
+  position:absolute;left:50%;top:calc(50% - 18px);transform:translate(-50%,-50%);z-index:1;
+  width:calc(var(--gs-disc) * .427);aspect-ratio:1;border-radius:50%;background:var(--panel);box-shadow:var(--elevation);
+  grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,1fr);gap:1px;
+  padding:calc(var(--gs-disc) * .062) calc(var(--gs-disc) * .041);
+}
+[data-gesture=D] .ed-bind:has(.combo-home) .gs-tabs button {
+  min-height:0;flex-direction:row;gap:6px;justify-content:center;padding:0 3px;border-radius:20px;
+}
+[data-gesture=D] .ed-bind:has(.combo-home) .gs-label {flex:none}
+[data-gesture=D] .ed-bind:has(.combo-home) .gs-tabs button[aria-pressed=true] {background:var(--gs-accent);box-shadow:none}
+[data-gesture=D] .ed-bind:has(.combo-home) .gs-tabs button[aria-pressed=true] .gs-value {color:inherit}
+.with-scene [data-gesture=D] .combo-home .orbit {--size:var(--gs-disc);flex:none}
+[data-gesture=D] .combo-access {height:36px;flex:none;margin-block:0}
+[data-gesture=D] .orbit-core {display:none}
+@media(max-width:920px),(max-height:620px) {
+  .with-scene .ps-panel[data-gesture] .l-side-head {margin-bottom:4px;gap:4px}
+  .with-scene .ps-panel[data-gesture] .ed-bind {row-gap:4px}
+  .gs-tabs button {min-height:41px;gap:0}
+  [data-gesture=B] .gs-tabs button {min-height:44px}
+  [data-gesture=C] .ed-bind:has(.combo-home) .gs-tabs button {min-height:52px;padding-left:7px}
+  [data-gesture=C] .combo-access kbd {display:none}
+  .with-scene [data-gesture=D] .ed-bind:has(.combo-home) .gs-tabs button {gap:4px}
+  [data-gesture=D] .ed-bind:has(.combo-home) .gs-tabs span {font-size:11px}
+}
+@media(max-width:760px){
+  .with-scene .ps-panel[data-gesture] {height:460px;position:relative;left:auto}
+}
+@media(max-width:420px){
+  .gs-picker span {display:none}
+}
+@media(prefers-reduced-motion:reduce) {.gs-tabs button {transition:none}}

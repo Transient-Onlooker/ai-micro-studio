@@ -1,0 +1,77 @@
+/* 速查不占用布局空间。悬停后仍可直接单击键帽进入编辑。 */
+.peek-options [role=group] span {width:18px;text-align:center;font:600 12px "Segoe UI",sans-serif}
+.peek-notice {
+  position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:8;
+  background:var(--panel);padding:8px 15px;color:var(--blue);font-size:13px;font-weight:600;
+  border-radius:12px;box-shadow:var(--elevation);pointer-events:none;
+}
+.key-peek {
+  position:absolute;z-index:4;pointer-events:none;user-select:none;
+  color:var(--text);background:var(--panel);box-shadow:0 0 0 1px #6b70851c,0 3px 6px #22264108,0 9px 26px -7px #22264126;
+  padding:13px 16px;border-radius:15px;max-width:calc(100vw - 16px);
+  font-size:14px;line-height:1.45;animation:peek-in .13s ease-out both;
+}
+@keyframes peek-in {from{opacity:0;transform:translateY(3px)}}
+.peek-id,.peek-rows>div,.peek-glyph {display:flex;align-items:center}
+.peek-id {gap:7px}
+.peek-id strong {font-size:14px;font-weight:620}
+.peek-id small {margin-left:auto;color:var(--muted);font:12px Consolas,monospace}
+.peek-glyph {width:20px;height:20px;justify-content:center;color:var(--blue)}
+.peek-glyph img {width:31px;max-width:none}
+.dark .peek-glyph img {filter:invert(1)}
+.peek-rows {display:grid;gap:8px;margin-top:11px}
+.peek-rows>div {justify-content:space-between;gap:15px;min-width:0}
+.peek-rows span {color:var(--muted);font-size:12px;white-space:nowrap}
+.peek-rows b {font-weight:550;overflow-wrap:anywhere;text-align:right}
+[data-peek=near] {min-width:174px;width:max-content;max-width:min(244px,calc(100vw - 16px))}
+[data-peek=near]::before {
+  content:"";position:absolute;top:calc(50% - 5px);width:10px;height:10px;transform:rotate(45deg);
+  background:var(--panel);box-shadow:1px -1px #6b70851a;
+}
+[data-peek=near][data-edge=left]::before {right:-5px}
+[data-peek=near][data-edge=right]::before {left:-5px;transform:rotate(225deg)}
+[data-peek=near] .peek-rows b {color:var(--blue);font-size:13px}
+
+[data-peek=strip] {
+  display:flex;align-items:center;gap:14px;padding:6px 15px;width:max-content;
+  border-radius:20px;box-shadow:0 0 0 1px #6b708516,0 3px 10px #22264109;
+}
+[data-peek=strip] .peek-rows {display:flex;gap:14px;margin:0;min-width:0}
+[data-peek=strip] .peek-rows>div {gap:7px;padding-left:14px;border-left:1px solid var(--line)}
+[data-peek=strip] .peek-rows b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-peek=strip] :is(.peek-rows b,.peek-id strong) {font-size:13px}
+[data-peek=strip] .peek-id {flex:none;gap:4px}
+[data-peek=strip] .peek-id strong {color:var(--blue)}
+[data-peek=strip] .peek-glyph img {width:27px}
+
+[data-peek=side] {width:clamp(184px,calc(50vw - 252px),238px);padding:19px;border-radius:19px}
+[data-peek=side] .peek-id {display:grid;grid-template-columns:auto 1fr auto;gap:1px 9px}
+[data-peek=side] .peek-glyph {grid-row:span 2;width:40px;height:40px;border-radius:12px;background:var(--bg)}
+[data-peek=side] .peek-glyph img {width:40px}
+[data-peek=side] .peek-glyph svg {width:22px;height:22px}
+[data-peek=side] .peek-id strong {font-size:16px}
+[data-peek=side] .peek-layer {font-size:12px;grid-column:2/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+[data-peek=side] .peek-rows {margin-top:16px;padding-top:14px;border-top:1px solid var(--line);gap:12px}
+[data-peek=side] .peek-rows span {color:var(--blue);background:var(--tint);border-radius:7px;min-width:38px;text-align:center;padding:4px 7px}
+@media(max-width:930px){
+  [data-peek=side] {padding:14px}
+  [data-peek=side] .peek-id strong {font-size:14px}
+  [data-peek=side] .peek-rows>div {gap:6px;font-size:13px}
+  [data-peek=strip] {padding:5px 12px}
+}
+@media(max-width:850px) and (min-height:630px) {
+  [data-peek=side] {padding:12px}
+  [data-peek=side] .peek-id {gap:2px 6px}
+  [data-peek=side] .peek-id small {display:none}
+  [data-peek=side] .peek-rows span {min-width:25px;padding:3px 5px}
+  [data-peek=side] .peek-rows b {font-size:12px}
+}
+@media(max-width:600px){
+  [data-peek=strip] .peek-id {display:none}
+  [data-peek=strip] .peek-rows {gap:6px}
+  [data-peek=strip] .peek-rows>div {padding-left:5px;gap:4px}
+  [data-peek=strip] .peek-rows>div:first-child {padding-left:0;border:0}
+}
+.key-peek .peek-rows [data-muted=true] b {font-weight:400;color:var(--muted)}
+[data-peek=side] .peek-rows [data-muted=true] span {background:var(--bg);color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.key-peek {animation:none}}

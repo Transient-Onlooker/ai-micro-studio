@@ -1,0 +1,11 @@
+.layers .cue-level {padding:10px 0;border-block:1px solid var(--line);font-size:13px}
+.cue-level>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cue-level>div+div {margin-top:6px;color:var(--muted)}
+.cue-level output {font-variant-numeric:tabular-nums;color:var(--blue);font-weight:600}
+.layers .cue-level input[type=range] {flex:1;min-width:0;width:auto;appearance:none;height:6px;min-height:0;border:0;border-radius:8px;cursor:pointer;padding:0;margin:0}
+.layers .cue-level input::-webkit-slider-thumb {appearance:none;background:white;border:1px solid #7778a433;box-shadow:0 1px 5px #171d4452;border-radius:50%;width:18px;height:18px}
+.layers .cue-level input:disabled {cursor:default;opacity:.55}
+.layers .cue-level svg {flex:none;width:17px;height:17px}
+.layers .cue-level button {padding:4px 8px;border-radius:8px;font-size:12px;white-space:nowrap;background:var(--bg);color:var(--blue)}
+.layers .cue-level button:disabled {color:var(--muted);opacity:.6}
+.layers .cue-level small {display:block;margin-top:3px;color:var(--muted);font-size:12px}

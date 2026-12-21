@@ -7,8 +7,8 @@ const FRESH_MS:u64=15_000;
 pub struct Evidence {pub id:Option<String>,pub observed_at:u64}
 struct Cursor {offset:u64,created:Option<SystemTime>,partial:Vec<u8>,discard:bool}
 #[derive(Default)]
-pub struct FocusTail {path:Option<PathBuf>,cursor:Option<Cursor>,current:Option<Evidence>,sequence:u64}
-enum View { Selected(Option<String>), Unmounted(String) }
+pub struct FocusTail {path:Option<PathBuf>,cursor:Option<Cursor>,current:Option<Evidence>,sequence:u64,mounted:Option<Evidence>}
+enum View { Selected(Option<String>), Mounted(String), Unmounted(String) }
 fn parse(line:&[u8])->Option<View> {
     let value:serde_json::Value=serde_json::from_slice(line).ok()?;
     if value["scope"]!="renderer" || value["level"]!="info" {return None;}
@@ -31,13 +31,22 @@ fn parse(line:&[u8])->Option<View> {
     }
     let id=id?;
     if state["conversationId"].as_str()!=Some(&id) {return None;}
-    Some(if kind==2 {View::Unmounted(id)} else {View::Selected(Some(id))})
+    Some(if kind==2 {View::Unmounted(id)} else {View::Mounted(id)})
 }
 impl FocusTail {
     pub fn set_path(&mut self,path:Option<PathBuf>) {
         if self.path!=path {self.path=path;self.reset();}
     }
-    pub fn reset(&mut self) {self.cursor=None;self.current=None;}
+    pub fn reset(&mut self) {self.cursor=None;self.current=None;self.mounted=None;}
+    /// 心跳只能点亮已选灯，不能用于替换第七个会话。允许目录短暂晚于视图事件。
+    pub fn take_opened(&mut self,foreground:bool,selected:Option<&str>,now:u64)->Option<String> {
+        if !foreground || self.mounted.as_ref().is_some_and(|ev|now.saturating_sub(ev.observed_at)>2500) {
+            self.mounted=None;
+        }
+        let id=selected?;
+        if self.mounted.as_ref()?.id.as_deref()!=Some(id) {return None;}
+        self.mounted.take()?.id
+    }
     pub fn current(&self,now:u64)->Option<&Evidence> {self.current.as_ref().filter(|e|now>=e.observed_at && now-e.observed_at<=FRESH_MS)}
     pub fn poll(&mut self,now:u64) {
         if self.read_append(now).is_err() {self.reset();}
@@ -51,7 +60,7 @@ impl FocusTail {
         let reset=self.cursor.as_ref().is_none_or(|c|c.created!=created || size<c.offset || size-c.offset>MAX_APPEND);
         if reset {
             // 首次接入、轮转、截断或大量积压均从末尾订阅，不重放历史焦点。
-            self.current=None;self.cursor=Some(Cursor {offset:size,created,partial:vec![],discard:false});return Ok(());
+            self.current=None;self.mounted=None;self.cursor=Some(Cursor {offset:size,created,partial:vec![],discard:false});return Ok(());
         }
         let cursor=self.cursor.as_mut().unwrap();
         file.seek(SeekFrom::Start(cursor.offset)).map_err(|_|())?;
@@ -61,10 +70,13 @@ impl FocusTail {
             if byte==b'\n' {
                 if !cursor.discard {
                     if let Some(event)=parse(&cursor.partial) {
-                        let id=match event {View::Selected(id)=>id,View::Unmounted(id)=>{
+                        let id=match event {View::Mounted(id)=>{
+                            self.mounted=Some(Evidence{id:Some(id.clone()),observed_at:now});Some(id)
+                        },View::Selected(id)=>id,View::Unmounted(id)=>{
                             if self.current.as_ref().and_then(|e|e.id.as_ref())!=Some(&id) {cursor.partial.clear();cursor.discard=false;continue;}
                             None
                         }};
+                        if self.mounted.as_ref().is_some_and(|ev|ev.id!=id) {self.mounted=None;}
                         self.sequence=self.sequence.saturating_add(1);
                         self.current=Some(Evidence {id,observed_at:now});
                     }
@@ -103,6 +115,19 @@ mod tests {
         fs::write(&p,line("mounted",Some("stale"))).unwrap();tail.poll(800);assert!(tail.current(800).is_none());
         append(&p,&line("mounted",Some("after")));tail.poll(900);assert_eq!(tail.current(900).unwrap().id.as_deref(),Some("after"));
         fs::remove_file(p).unwrap();tail.poll(1000);assert!(tail.current(1000).is_none());
+    }
+    #[test] fn only_fresh_foreground_mount_is_consumed_once_even_when_heartbeat_follows() {
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("renderer.log");fs::write(&p,"").unwrap();
+        let mut tail=FocusTail::default();tail.set_path(Some(p.clone()));tail.poll(1);
+        append(&p,&line("heartbeat",Some("a")));tail.poll(2);
+        assert!(tail.take_opened(true,Some("a"),2).is_none());
+        append(&p,&line("mounted",Some("a")));append(&p,&line("heartbeat",Some("a")));tail.poll(3);
+        assert!(tail.take_opened(true,None,3).is_none());
+        assert_eq!(tail.take_opened(true,Some("a"),803).as_deref(),Some("a"));
+        assert!(tail.take_opened(true,Some("a"),804).is_none());
+        append(&p,&line("mounted",Some("b")));tail.poll(805);
+        assert!(tail.take_opened(false,None,805).is_none());
+        assert!(tail.take_opened(true,Some("b"),806).is_none());
     }
     #[test] fn rejects_unrelated_or_invalid_lines_and_bounds_backlog() {
         assert!(parse(line("skip mount",Some("one")).as_bytes()).is_none());

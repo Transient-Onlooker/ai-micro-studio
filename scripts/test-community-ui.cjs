@@ -75,7 +75,7 @@ async function run(browser, files, desktop) {
     const name = new URL(route.request().url()).pathname;
     if (name === '/') return route.fulfill({contentType:'text/html; charset=utf-8', body:
       '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><link rel="stylesheet" href="/main.css"></head><body><div id="root"></div><script src="/main.js"></script></body></html>'});
-    if (name === '/assets/ai-micro.png') return route.fulfill({path:resolve(__dirname, '../public/assets/ai-micro.png')});
+    if (name === '/assets/ai-micro.svg') return route.fulfill({path:resolve(__dirname, '../public/assets/ai-micro.svg')});
     if (files[name]) return route.fulfill({body:files[name], contentType:name.endsWith('.css')?'text/css':'text/javascript; charset=utf-8'});
     return route.abort();
   });

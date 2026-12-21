@@ -1,0 +1,6 @@
+{
+  "identifier":"hud",
+  "description":"键位速查窗口可拖动和隐藏",
+  "windows":["hud"],
+  "permissions":["core:default","core:window:allow-hide","core:window:allow-start-dragging"]
+}

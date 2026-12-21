@@ -22,6 +22,13 @@ pub struct Integration {
     pub status: IntegrationStatus,
 }
 impl Integration {
+    // 离线启动检查不注册应用回调，也不修改外部配置。
+    pub fn offline_check(home: PathBuf, config_dir: PathBuf) -> Self {
+        let directory = home.join(".workbuddy").to_string_lossy().into_owned();
+        Self { home, config_dir, server: None, status: IntegrationStatus {
+            directory, custom_path: false, configured: false, error: None, notice: None,
+        }}
+    }
     pub fn open(home: PathBuf, config_dir: PathBuf) -> Self {
         let prefs = match fs::read(config_dir.join("workbuddy-integration.json")) {
             Ok(bytes) => serde_json::from_slice::<Preferences>(&bytes).map_err(|_| "接入路径记录无法解析，请重新选择目录".to_string()),

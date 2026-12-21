@@ -1,4 +1,5 @@
 //! Claude Desktop 六会话槽位。只读桌面会话元数据，不读对话正文、不修改 Claude 文件。
+use crate::layer_awareness::{Candidate, StableSlots, slot_file};
 use serde::{Deserialize, Serialize};
 use std::{collections::{BTreeMap, BTreeSet}, fs, io::{BufReader, Read}, path::{Path, PathBuf}, time::Duration};
 use tauri::Manager;
@@ -82,6 +83,7 @@ pub struct Slot { pub index: usize, pub id: Option<String>, pub pinned: bool, pu
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    pub stable_slots:bool,
     pub enabled: bool, pub revision: u64, pub source: Option<String>, pub source_manual:bool, pub sources: Vec<Source>,
     pub slots: Vec<Slot>, pub sessions: Vec<Session>, pub waiting: usize,
     pub selected: Option<String>, pub opening: Option<String>, pub notice: Option<String>, pub error: Option<String>,
@@ -127,6 +129,9 @@ impl TurnObservation {
     }
 }
 pub struct Service {
+    stable:Option<StableSlots>,
+    completed_at:u64,
+    consumed_view:u64,
     pub prefs: Preferences,
     sessions: BTreeMap<String, Session>,
     sources: Vec<Source>,
@@ -150,8 +155,10 @@ fn hook_code(state: &str) -> u8 {
     match state { "正在处理" => 2, "等待批准" | "等待输入" => 3, "发生错误" => 5, "本轮已完成" | "本轮已结束" => 6, "已连接" | "已停止" | "已请求取消" => 1, _ => 0 }
 }
 impl Service {
-    pub fn open(directory: &Path) -> Self {
-        let path = directory.join("claude-session-slots.json");
+    pub fn open(directory:&Path)->Self {Self::load(directory,false)}
+    pub fn open_layered(directory:&Path)->Self {Self::load(directory,true)}
+    fn load(directory: &Path,layered:bool) -> Self {
+        let (path,stable)=slot_file(directory,"claude-session",layered);
         let loaded = match fs::read(&path) {
             Ok(b) if b.len() <= 1024 * 1024 => serde_json::from_slice::<Preferences>(&b).map_err(|_| "会话绑定记录无法解析，原文件已保留"),
             Ok(_) => Err("会话绑定记录过大，原文件已保留"),
@@ -179,9 +186,10 @@ impl Service {
         }
         let migrate_activity=saved_activity.is_none() && prefs.slots.iter().any(|b|b.id.is_some());
         let source_activity_at=activity.activity.values().copied().max().unwrap_or(0);
-        Self { prefs, sessions: BTreeMap::new(), sources: vec![], revision: 0,
+        Self { stable:stable.then(StableSlots::default),completed_at:0,consumed_view:0,prefs, sessions: BTreeMap::new(), sources: vec![], revision: 0,
             selected: None, opening: None, load_error: error.is_some(), error, notice: None, running: false, path, turns:BTreeMap::new(),catalog_cache:BTreeMap::new(),catalog_notice:None,catalog_unavailable:BTreeSet::new(),source_activity_at,wakeup:None,open_confirmed_after_ms:None,focus:Default::default(),activity,saved_activity,migrate_activity }
     }
+    pub(crate) fn completed_at(&self)->u64 {if self.running && self.error.is_none() {self.completed_at} else {0}}
     fn persist_activity(&mut self) {
         self.activity.source=self.prefs.source.clone();self.activity.slots=self.prefs.slots.clone();
         if self.saved_activity.as_ref()==Some(&self.activity) {return;}
@@ -201,7 +209,7 @@ impl Service {
     pub fn snapshot(&self) -> Snapshot {
         let mut sessions: Vec<_> = self.sessions.values().cloned().collect();
         sessions.sort_by(|a,b| b.updated.cmp(&a.updated).then(a.id.cmp(&b.id)));
-        Snapshot { enabled: self.prefs.enabled, revision: self.revision, source: self.prefs.source.clone(), source_manual:self.prefs.source_manual,sources: self.sources.clone(),
+        Snapshot { stable_slots:self.stable.is_some(),enabled: self.prefs.enabled, revision: self.revision, source: self.prefs.source.clone(), source_manual:self.prefs.source_manual,sources: self.sources.clone(),
             slots: self.prefs.slots.iter().enumerate().map(|(index,b)| Slot { index, id: b.id.clone(), pinned: b.pinned, session: b.id.as_ref().and_then(|id| self.sessions.get(id)).cloned() }).collect(),
             sessions, waiting: self.prefs.pending.len(), selected: self.selected.clone(), opening: self.opening.as_ref().map(|o| o.id.clone()),
             notice: self.notice.clone().or_else(||self.catalog_notice.clone()), error: self.error.clone(), running: self.running }
@@ -263,6 +271,7 @@ impl Service {
         if self.prefs.source.as_ref()==Some(&source) {return;}
         self.prefs.source=Some(source);self.source_activity_at=0;self.prefs.source_verified=false;self.prefs.slots=Default::default();self.prefs.seen.clear();self.prefs.pending.clear();
         self.activity=Default::default();self.saved_activity=None;self.migrate_activity=false;
+        self.stable=self.stable.as_ref().map(|_|StableSlots::default());
         self.sessions.clear();self.turns.clear();self.focus.set_path(None);self.selected=None;self.opening=None;self.notice=None;
     }
     pub fn begin_open(&mut self, index: usize, expected_id: &str, now: u64) -> Result<String, String> {
@@ -283,6 +292,7 @@ impl Service {
     }
     pub fn reconcile(&mut self, metadata: Vec<Metadata>, hooks: &[crate::claude::Session], running: bool, foreground: bool, now: u64) {
         if self.load_error { return; }
+        let continuous=self.running && running && self.error.is_none();
         self.running = running; self.error = None;
         let old = self.prefs.clone();
         let mut counts = BTreeMap::new();
@@ -294,6 +304,18 @@ impl Service {
                 None=>latest.map(|m|m.session_id.clone()),
             }
         } else {None};
+        if let Some(stable)=&mut self.stable {
+            // 只消费前台新增的焦点回执。回到窗口、重连和后台任务更新不等于打开新会话。
+            if let Some(id)=selected.as_deref().filter(|_|self.prefs.enabled && continuous) {
+                let opened=self.focus.current().is_some_and(|e|e.sequence>self.consumed_view &&
+                    e.id.as_deref()==Some(id) && now.saturating_sub(e.observed_at)<=2500);
+                let newly_focused=latest.is_some_and(|m|m.session_id==id && m.last_focused_at<=now
+                    && now-m.last_focused_at<=2500
+                    && self.sessions.get(id).is_none_or(|s|s.focused_at<m.last_focused_at));
+                if opened || newly_focused {stable.visit(id,now);}
+            }
+            self.consumed_view=self.focus.sequence();
+        }
         if !running {self.turns.clear();}
         self.sessions = metadata.iter().map(|m| {
             let hook = m.cli_session_id.as_ref().filter(|id| counts.get(*id) == Some(&1)).and_then(|id| hooks.iter().find(|h| &h.id == id));
@@ -302,7 +324,13 @@ impl Service {
             observation.observe(m,now);
             let (state,code) = if m.is_archived {("已归档".into(),0)} else if !running {("Claude 未运行".into(),0)} else if let Some(h) = hook {
                 match hook_code(&h.state) {
-                    6=>observation.ended(m,h,selected.as_ref()==Some(&m.session_id),now),
+                    6=>{
+                        // 仅接受桌面 Code 唯一映射的真实 UserPromptSubmit → Stop 回执。
+                        if let Some(turn)=h.completed_turn.as_ref().filter(|t|m.latest_user_frame_at<=t.stopped_at && t.stopped_at<=now) {
+                            self.completed_at=self.completed_at.max(turn.stopped_at);
+                        }
+                        observation.ended(m,h,selected.as_ref()==Some(&m.session_id),now)
+                    },
                     0=>("会话可打开 · 状态待同步".into(),6),
                     code=>(h.state.clone(),code),
                 }
@@ -326,6 +354,21 @@ impl Service {
             } else if now >= open.deadline {
                 self.notice = Some("已请求打开，但未确认 Claude 切到该会话；请检查 Claude 窗口。".into()); self.opening = None;
             }
+        }
+        if let Some(stable)=&mut self.stable {
+            if self.prefs.enabled {
+                let rows=self.sessions.values().filter(|s|!s.archived).map(|s|Candidate {
+                    id:&s.id,updated:s.updated,protected:s.protected(),
+                });
+                stable.assign(&mut self.prefs.slots,rows,|id|self.catalog_unavailable.contains(id),self.opening.as_ref().map(|o|o.id.as_str()));
+                self.prefs.pending=self.sessions.values()
+                    .filter(|s|!s.archived && !self.prefs.slots.iter().any(|b|b.id.as_ref()==Some(&s.id)))
+                    .take(1000).map(|s|s.id.clone()).collect();
+            }
+            self.migrate_activity=false;
+            self.activity.activity.retain(|id,_|self.sessions.contains_key(id)||self.catalog_unavailable.contains(id));
+            if self.persist(old).is_ok() {self.persist_activity();}
+            return;
         }
         for slot in &mut self.prefs.slots {
             if slot.id.as_ref().is_some_and(|id| !self.catalog_unavailable.contains(id) && !self.sessions.get(id).is_some_and(|s| !s.archived)) && !slot.pinned { *slot = Binding::default(); }
@@ -582,11 +625,18 @@ pub fn start(app: tauri::AppHandle) {
     });
 }
 pub fn open(app: &tauri::AppHandle, index: usize, id: &str) -> Result<(), String> {
+    open_guarded(app,index,id,None)
+}
+pub(crate) fn open_guarded(app:&tauri::AppHandle,index:usize,id:&str,route:Option<(u32,u64)>)->Result<(),String> {
     let state=app.state::<crate::State>();
     let url=state.claude_sessions.lock().map_err(|_|"会话服务不可用")?.begin_open(index,id,crate::workbuddy::now_ms())?;
     // 系统唤起可能等待应用启动，不能阻塞 HID 心跳、松键和电量轮询。
     let app=app.clone();let id=id.to_owned();
     tauri::async_runtime::spawn_blocking(move|| {
+        if route.is_some_and(|(epoch,generation)| !crate::platform::claude_running() || !app.state::<crate::layers::Service>().live(epoch,generation)) {
+            if let Ok(mut service)=app.state::<crate::State>().claude_sessions.lock(){service.open_failed(&id,"应用未运行或已切换到其他层".into());}
+            return;
+        }
         if let Err(e)=crate::platform::open_claude_session(&url) {
             if let Ok(mut service)=app.state::<crate::State>().claude_sessions.lock() {service.open_failed(&id,e);}
         }
@@ -602,6 +652,40 @@ mod tests {
     fn hook(i:u64,state:&str)->crate::claude::Session {crate::claude::Session{id:format!("engine-{i}"),label:"同一项目".into(),state:state.into(),running:state=="正在处理",updated:i,active_turn:None,completed_turn:None}}
     fn ids(s:&Service)->Vec<Option<String>> {s.prefs.slots.iter().map(|s|s.id.clone()).collect()}
     fn service()->(tempfile::TempDir,Service) {let dir=tempfile::tempdir().unwrap();let s=Service::open(dir.path());(dir,s)}
+    #[test]
+    fn layered_focus_replaces_only_an_idle_slot_and_background_activity_does_not_move_keys() {
+        let dir=tempfile::tempdir().unwrap();let mut service=Service::open_layered(dir.path());
+        let mut records=(1..=7).map(meta).collect::<Vec<_>>();
+        service.reconcile(records.clone(),&[],true,true,100);
+        assert!(service.snapshot().stable_slots);
+        assert_eq!(ids(&service)[0].as_deref(),Some("local_7"));
+        let before=ids(&service);
+        records[0].last_activity_at=101;
+        let hooks=[hook(2,"正在处理"),hook(3,"等待批准")];
+        service.reconcile(records.clone(),&hooks,true,false,102);
+        assert_eq!(ids(&service),before);
+        records[0].last_focused_at=103;
+        service.reconcile(records.clone(),&hooks,true,true,104);
+        let mut expected=before;expected[3]=Some("local_1".into());
+        assert_eq!(ids(&service),expected);
+        records[3].last_activity_at=105;
+        service.reconcile(records.clone(),&[],true,false,106);
+        service.reconcile(records,&[],true,true,107);
+        assert_eq!(ids(&service),expected);
+    }
+    #[test]
+    fn layered_completion_requires_paired_hook_and_unambiguous_desktop_session() {
+        let dir=tempfile::tempdir().unwrap();let mut service=Service::open_layered(dir.path());
+        let mut h=hook(1,"本轮已结束");
+        service.reconcile(vec![meta(1)],&[h.clone()],true,false,100);
+        assert_eq!(service.completed_at(),0);
+        h.completed_turn=Some(crate::claude::CompletedTurn{id:"turn".into(),stopped_at:103});
+        let mut duplicate=meta(2);duplicate.cli_session_id=Some("engine-1".into());
+        service.reconcile(vec![meta(1),duplicate],&[h.clone()],true,false,105);
+        assert_eq!(service.completed_at(),0);
+        service.reconcile(vec![meta(1)],&[h],true,false,110);
+        assert_eq!(service.completed_at(),103);
+    }
     #[test] fn hook_activity_survives_restart_without_restoring_stale_lights() {
         let (dir,mut s)=service();let records:Vec<_>=(1..=7).map(meta).collect();
         // Mac 现场：绑定会话 metadata 较旧，但 SessionEnd Hook 比候补更新。

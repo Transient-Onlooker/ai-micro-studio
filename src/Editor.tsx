@@ -24,6 +24,9 @@ export function Editor({
   platform,
   busy,
   ready,
+  layeredSessions,
+  recentSessionsOnly,
+  keyboard: Board = Keyboard,
 }: {
   config: Config;
   agent: AgentId;
@@ -33,6 +36,9 @@ export function Editor({
   platform: string;
   busy: boolean;
   ready: boolean;
+  layeredSessions?: boolean;
+  recentSessionsOnly?: boolean;
+  keyboard?: typeof Keyboard;
 }) {
   const [selected, setSelected] = useState("ENC"),
     [gesture, setGesture] = useState("cw");
@@ -49,7 +55,7 @@ export function Editor({
   const [sessionDirty,setSessionDirty]=useState(false);
   const [sessionSettingsFor,setSessionSettingsFor]=useState<string|null>(null);
   const sessionSave=useRef<()=>Promise<boolean>>(async()=>false);
-  const sessionIndex=sessionAgent && claude.snapshot?.enabled && /^K0[1-6]$/.test(selected)?Number(selected.slice(1))-1:-1;
+  const sessionIndex=sessionAgent && layeredSessions !== false && claude.snapshot?.enabled && /^K0[1-6]$/.test(selected)?Number(selected.slice(1))-1:-1;
   const valid = draft.action !== "shortcut" || draft.modifiers.length > 0 || Boolean(draft.key);
   const dirty = sessionDirty || (sessionIndex<0 && JSON.stringify(saved) !== JSON.stringify(draft));
   useEffect(() => {
@@ -96,7 +102,7 @@ export function Editor({
               ? ready
                 ? "已启用"
                 : "已启用 · 等待连接"
-              : "未启用"}
+              : layeredSessions === undefined ? "未启用" : "本机设置 · 当前未控制此应用"}
           </p>
         </div>
         <span className="spacer" />
@@ -106,11 +112,11 @@ export function Editor({
         </button>
       </div>
       <div className="config-workspace">
-        <Keyboard
+        <Board
           config={config}
           agent={agent}
           selected={selected}
-          sessions={sessionAgent?claude.snapshot:null}
+          sessions={sessionAgent && layeredSessions !== false?claude.snapshot:null}
           onSelect={(id) =>
             guard(() => {
               setSessionSettingsFor(null);
@@ -122,13 +128,16 @@ export function Editor({
         <div className="editor">
           <div className={sessionAgent?"key-editor-heading":undefined}>
             <h2>{controlNames[selected] ?? selected}</h2>
-            {sessionAgent && /^K0[1-6]$/.test(selected) && <select aria-label="六个 Agent 键模式" title="K01–K06 统一切换模式" value={claude.snapshot?.enabled!==false?"sessions":"shortcuts"} disabled={!claude.snapshot || claude.busy}
+            {sessionAgent && layeredSessions === undefined && /^K0[1-6]$/.test(selected) && <select aria-label="六个 Agent 键模式" title="K01–K06 统一切换模式" value={claude.snapshot?.enabled!==false?"sessions":"shortcuts"} disabled={!claude.snapshot || claude.busy}
               onChange={e=>{const enabled=e.target.value==="sessions";guard(()=>{void claude.changeSettings({enabled});});}}>
               <option value="sessions">会话模式</option><option value="shortcuts">功能模式</option>
             </select>}
           </div>
           {sessionAgent && (claude.error || claude.snapshot?.error) && <p className="integration-error" role="alert">{claude.error || claude.snapshot?.error}</p>}
-          {sessionIndex>=0 && claude.snapshot ? sessionSettingsFor===selected ? <>
+          {sessionIndex>=0 && claude.snapshot ? recentSessionsOnly ? <>
+            <div className="shortcut-box"><strong>{claude.snapshot.slots[sessionIndex]?.session?.title ?? "暂无对话"}</strong></div>
+            <p className="panel-note">按最近更新自动排列，K01 对应最新对话。仅查看不会改变顺序。</p>
+          </> : sessionSettingsFor===selected ? <>
             <button className="btn subtle" disabled={claude.busy} onClick={()=>guard(()=>setSessionSettingsFor(null))}><Icon name="back"/>返回会话</button>
             <ClaudeSlotEditor key={selected} agent={agent} state={claude.snapshot} index={sessionIndex} busy={claude.busy} onChange={claude.change} onDraft={(dirty,save)=>{setSessionDirty(dirty);sessionSave.current=save;}}/>
           </> : <>

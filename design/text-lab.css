@@ -1,0 +1,30 @@
+.ps-panel[data-mode=combo]:has(.tx-root) .ps-panel-actions {display:none}
+.combo-page:has(.tx-root) {container:tx-panel / size;padding:11px 14px}
+.tx-root {display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;gap:10px}
+.tx-root .combo-head {margin:0;flex:none}
+.tx-root .combo-back:focus-visible {outline-offset:-2px}
+.tx-root .combo-head small,.tx-footer span,.tx-error {color:var(--muted);font-size:12px}
+.tx-root .combo-head small {font-variant-numeric:tabular-nums;padding-right:4px}
+.with-scene .tx-root textarea,.tx-root output {
+  flex:1;width:100%;height:auto;min-height:0;resize:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  background:var(--panel);border:1px solid color-mix(in srgb,var(--muted) 23%,transparent);border-radius:13px;
+  padding:12px 14px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;outline:0;box-shadow:none;
+  font:400 14px/1.72 "Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:.01em;color:var(--text);
+}
+.with-scene .tx-root textarea[hidden] {display:none}
+.with-scene .tx-root textarea:focus {border-color:color-mix(in srgb,var(--blue) 65%,var(--panel));box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 8%,var(--panel))}
+.tx-root output {background:var(--bg);border-color:transparent}
+.tx-footer,.tx-footer .tx-view {display:flex;align-items:center;gap:6px}
+.tx-footer {flex:none;gap:10px;min-width:0}
+.tx-footer span {margin-right:auto}
+.tx-footer .tx-view {font-size:12px;color:var(--muted);border-radius:7px;padding:4px 7px;white-space:nowrap}
+.tx-footer .tx-view:enabled:hover {background:var(--tint);color:var(--blue)}
+.tx-footer .btn {font-size:13px;min-height:33px;flex:none}
+.tx-error {color:var(--danger)}
+@container tx-panel (max-height:320px) or (max-width:345px){
+  .tx-root {gap:6px}
+  .tx-footer {gap:4px}
+  .tx-footer .tx-view {padding:4px;gap:3px}
+  .tx-footer .btn {min-height:30px;font-size:12px;padding:4px 8px}
+  .with-scene .tx-root textarea,.tx-root output {font-size:13px;line-height:1.5;padding:8px 10px}
+}
