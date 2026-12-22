@@ -20,7 +20,7 @@ aimicro save | discard | undo
 All draft writes require --revision EDIT. Actions include Ctrl+S, mute, app:NAME, url:URL, text:TEXT, command:COMMAND, default, off.
 aimicro disconnect --revision REV [--dry-run]
 aimicro volume preview 0..100 --revision REV [--dry-run]
-aimicro layer add codex|workbuddy|claude|office --revision REV [--dry-run]
+aimicro layer add codex|workbuddy|claude|office|deepseek|openclaw|community-ID --revision REV [--dry-run]
 aimicro layer delete N --revision REV (--dry-run | --confirm-device DEVICE)
 aimicro layer switch|default|reset|enable|disable N --revision REV [--dry-run]
 aimicro layer move FROM TO --revision REV [--dry-run]

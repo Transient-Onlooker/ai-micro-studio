@@ -3,13 +3,13 @@ import {invoke} from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { Icon, Modal } from "./components";
 import { LayerSymbol, StudioMark } from "./LayerSymbols";
-import { controlNames, defaultConfig, type AgentId, type Config, type RuntimeStatus } from "./model";
+import { controlNames, defaultConfig, type AgentId, type CommunityId, type Config, type RuntimeStatus } from "./model";
 import { desktop } from "./bridge";
 import {
   activateLayer, connectLayers, disconnectLayers, getLayers, listHostActions, saveLayers, saveLayersFile, type LayerSnapshot,
 } from "./layerBridge";
 import {
-  agentNames, bytes, changeAvailability, checkedDraft, checkedLayout, exportFile, importFile, initialLayout, layerPresets,
+  agentLabel, bytes, changeAvailability, checkedDraft, checkedLayout, exportFile, importFile, initialLayout, layerPresets,
   placeLayer, removeLayer, reorder, sameLayout, targetFor, type FileKind, type Layer, type Layout,
 } from "./layers";
 import { KeyDetails, LayerKeyboard, LayerKeys, type HostAction } from "./LayersKeys";
@@ -43,7 +43,7 @@ export type SceneProps = {
   volume: VolumeEdit|null;
   changePreferences: (next: Pick<Layout,"brightness"|"follow"|"remind">,volume?:VolumeEdit|null) => void;
   importLayout: (kind:FileKind) => void; exportLayout: (kind:FileKind) => void;
-  configureAgent: (agent:"workbuddy"|"claude-desktop") => void;
+  configureAgent: (agent:"workbuddy"|"claude-desktop"|"deepseek") => void;
   onFactoryReset: () => void; canUndo: boolean; undo: () => void;
   needsReview: boolean;
 };
@@ -67,7 +67,7 @@ export type Presentation = {
     before: Layout; after: Layout; base: Layout | null; hosts: HostAction[]; platform: string; source: Review["kind"];
   }>;
 };
-type Props = { agentSettingsOpen?:boolean; presentation?: Presentation; status: RuntimeStatus; onBack: () => void; onAgent: (id: AgentId) => void; config?:Config; tools?: LayerTools };
+type Props = { agentSettingsOpen?:boolean; presentation?: Presentation; status: RuntimeStatus; onBack: () => void; onAgent: (id: AgentId | CommunityId) => void; config?:Config; tools?: LayerTools };
 const fallbackConfig = defaultConfig();
 const draftStorage = "ai-micro.unified.v1.draft";
 const system = (platform: string) => platform === "macos" ? "macOS" : platform === "browser" ? "网页" : "Windows";
@@ -106,7 +106,7 @@ function Compare({ before, after, platform, hosts }: {
       if (old && next && sameLayout({ ...before, layers:[old] }, { ...before, layers:[next] })) return null;
       return <details key={i} open>
         <summary>第 {i + 1} 层 · {old?.name || "空位"} → {next?.name || "移除"}
-          {next && <span className="l-chip"><i style={{ background:next.color }}/>{next.enabled ? agentNames[next.agent] : "已停用"}</span>}
+          {next && <span className="l-chip"><i style={{ background:next.color }}/>{next.enabled ? agentLabel(next.agent) : "已停用"}</span>}
         </summary>
         {next && <KeyDetails layer={next} platform={platform} hosts={hosts}/>}
       </details>;
@@ -388,7 +388,7 @@ export function Layers({ agentSettingsOpen=false, status, onAgent, onBack, confi
     catch (e) { fail(errorText(e)); }
   }
   const duplicate = candidate?.layer.agent ? layout.layers.findIndex(l => l.agent === candidate.layer.agent) : -1;
-  const appLink = layer.agent && layer.agent !== "codex-desktop" ? () => onAgent(layer.agent as AgentId) : undefined;
+  const appLink = layer.agent && layer.agent !== "codex-desktop" ? () => onAgent(layer.agent as AgentId | CommunityId) : undefined;
   const old = candidate && layout.layers[candidate.target];
   useEffect(() => {
     if (connected) {
@@ -566,7 +566,7 @@ export function Layers({ agentSettingsOpen=false, status, onAgent, onBack, confi
         </label>
       </div>
       {nameInvalid && <p className="l-error" role="alert">层名称不能为空，最多 48 字节（约 16 个汉字）。</p>}
-      <p className="l-note">{agentNames[layer.agent]}{pos === 0 && " · 开机默认层"}
+      <p className="l-note">{agentLabel(layer.agent)}{pos === 0 && " · 开机默认层"}
         {layer.agent === "codex-desktop" && " · 底圈灯光随任务状态变化"}</p>
       <div className="dialog-row"><span>启用此层</span>
         <button className="switch" role="switch" aria-label="启用此层" aria-checked={layer.enabled}
@@ -642,7 +642,7 @@ export function Layers({ agentSettingsOpen=false, status, onAgent, onBack, confi
         <button className="btn primary" disabled={candidate.target < 0} onClick={() => confirmPlace(candidate)}>
           {old ? "替换草稿中的这一层" : "添加到草稿"}</button>
       </>}>
-      <p>{system(candidate.platform)} · {agentNames[candidate.layer.agent]}{candidate.platform !== platform && " · 请核对系统快捷键"}</p>
+      <p>{system(candidate.platform)} · {agentLabel(candidate.layer.agent)}{candidate.platform !== platform && " · 请核对系统快捷键"}</p>
       <label className="field"><span>目标位置</span>
         <select value={candidate.target} disabled={duplicate !== -1}
           onChange={e => offer({ ...candidate,target:Number(e.target.value) })}>

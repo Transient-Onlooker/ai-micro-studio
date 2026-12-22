@@ -3,7 +3,9 @@ mod mac_media;
 #[cfg(target_os="macos")]
 mod mac_workbuddy;
 mod accessibility;
+mod agent_ids;
 pub mod config;
+pub use community::sdk as plugin_sdk;
 pub mod device;
 pub mod platform;
 pub mod protocol;
@@ -80,7 +82,9 @@ fn community_list(state: tauri::State<State>) -> Result<Vec<community::Entry>, S
 }
 #[tauri::command]
 fn community_register(manifest: community::Manifest, state: tauri::State<State>) -> Result<community::Entry, String> {
-    state.community()?.register(manifest)
+    let entry=state.community()?.register(manifest)?;
+    state.integration_revision.fetch_add(1,Ordering::Relaxed);
+    Ok(entry)
 }
 #[tauri::command]
 fn community_pair(id: String, state: tauri::State<State>) -> Result<community::Pairing, String> {
@@ -88,8 +92,8 @@ fn community_pair(id: String, state: tauri::State<State>) -> Result<community::P
 }
 #[tauri::command]
 fn community_configure(id: String, expected_revision: u64, bindings: std::collections::BTreeMap<String,String>,
-    grants: std::collections::BTreeSet<String>, state: tauri::State<State>) -> Result<community::Entry, String> {
-    let updated = state.community()?.configure(&id, expected_revision, bindings, grants)?;
+    grants: std::collections::BTreeSet<String>, options: Option<std::collections::BTreeMap<String,String>>, state: tauri::State<State>) -> Result<community::Entry, String> {
+    let updated = state.community()?.configure_with_options(&id, expected_revision, bindings, grants, options)?;
     state.integration_revision.fetch_add(1,Ordering::Relaxed);
     Ok(updated)
 }
@@ -168,10 +172,8 @@ fn save_config(
 ) -> Result<Config, String> {
     if updates::is_busy() { return Err("正在检查或安装更新，请稍后保存配置".into()); }
     let mut store = state.store.lock().map_err(|_| "配置服务不可用")?;
-    let target=config.active_agent_id.clone();
-    let saved=state.community()?.switch(target.as_deref(), || store.save(config, expected_revision))?;
-    for agent in ["deepseek","cursor"] {if let Ok(mut h)=state.bridge(agent)?.hub.lock(){h.set_active(saved.active_agent_id.as_deref()==Some(agent));}}
-    Ok(saved)
+    // 分层版只有设备确认的当前层能切换插件。保存本机按键不应断开当前插件。
+    store.save(config, expected_revision)
 }
 #[tauri::command]
 fn deepseek_session_slots(state:tauri::State<State>)->Result<claude_sessions::Snapshot,String> {
@@ -407,12 +409,9 @@ pub fn run() {
                 window_layout::fit_work_area(&window)?;
             }
             let path = app.path().app_config_dir()?.join("settings.json");
-            let mut store = ConfigStore::open(path).map_err(std::io::Error::other)?;
-            let mut community = community::Registry::open(&app.path().app_config_dir()?);
-            // 插件被删除或端口冲突时不要影响内置 Agent 和已有键位，保留磁盘配置。
-            if community.switch(store.config.active_agent_id.as_deref(), || Ok(())).is_err() {
-                store.config.active_agent_id = None;
-            }
+            let store = ConfigStore::open(path).map_err(std::io::Error::other)?;
+            // 等待设备完成 AMSYNC，旧版配置中的全局选项不再启动插件。
+            let community = community::Registry::open(&app.path().app_config_dir()?).with_plugins();
             let offline_check = std::env::args().any(|arg| arg == "--layers-offline-check");
             let home = app.path().home_dir()?;
             let dir = app.path().app_config_dir()?;
@@ -427,9 +426,8 @@ pub fn run() {
                 claude_integration::Integration::open(home, dir)
             };
             let cursor=deepseek::Service::offline_preview(&app.path().app_config_dir()?,"cursor");
-            if let Ok(mut h)=cursor.hub.lock(){h.set_active(store.config.active_agent_id.as_deref()==Some("cursor"));}
-            let deepseek=deepseek::Service::offline_preview(&app.path().app_config_dir()?,"deepseek");
-            if let Ok(mut hub)=deepseek.hub.lock(){hub.set_active(store.config.active_agent_id.as_deref()==Some("deepseek"));}
+            let deepseek=if offline_check {deepseek::Service::offline_preview(&app.path().app_config_dir()?,"deepseek")}
+                else {deepseek::Service::layered(&app.path().app_config_dir()?,"deepseek")};
             app.manage(State {
                 store: Mutex::new(store),
                 status: Mutex::new(device::Status::default()),

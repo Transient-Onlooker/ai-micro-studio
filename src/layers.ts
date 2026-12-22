@@ -1,15 +1,20 @@
-import { encodeCompact } from "./compactLayout";
+import { encodeCompact, extensionAgent } from "./compactLayout";
 import { keyOptions, shortcutLabel, type Shortcut } from "./shortcuts";
 
 export const agentNames = {
   "codex-desktop": "Codex",
   workbuddy: "WorkBuddy",
   "claude-desktop": "Claude Code",
+  deepseek: "DeepSeek Harness",
   "": "通用快捷键",
 };
-export type LayerAgent = keyof typeof agentNames;
+export type LayerAgent = keyof typeof agentNames | import("./model").CommunityId;
+export function agentLabel(id:LayerAgent) {
+  if(id==="community-openclaw")return "OpenClaw";
+  return id.startsWith("community-")?id.slice(10):agentNames[id as keyof typeof agentNames];
+}
 // 这里只描述 Agent 联动的运行条件，不限制键盘本地执行的快捷键。
-export const needsStudioForAgent = (agent: LayerAgent) => agent === "workbuddy" || agent === "claude-desktop";
+export const needsStudioForAgent = (agent: LayerAgent) => !!agent && agent !== "codex-desktop";
 export type Steps = (number | string)[];
 export interface Layer {
   name: string;
@@ -90,6 +95,7 @@ export function layerPresets(platform: string): Layer[] {
       JOY_UP: press(82), JOY_DOWN: press(81), JOY_LEFT: press(80), JOY_RIGHT: press(79),
     }),
     profile("", "自定义快捷键", "#A88DF7"),
+    profile("deepseek", "DeepSeek Harness", "#4D6BFE"),
   ];
 }
 export const initialLayout = (): Layout => ({
@@ -134,9 +140,8 @@ function parseLayer(value: unknown, editing: boolean): Layer {
   check(typeof name === "string" && name.length <= 48 && !/[\u0000-\u001f\u007f-\u009f]/.test(name) &&
     (editing || (name.trim() && bytes(name) <= 48)),
     "层名称不能为空，最多 48 字节（约 16 个汉字）。");
-  check(typeof agent === "string" && Object.hasOwn(agentNames, agent), "当前版本不支持该 Agent。");
-  check(typeof enabled === "boolean" && typeof sessions === "boolean" && (!sessions || agent),
-    "通用快捷键层只能使用功能模式。");
+  check(typeof agent === "string" && (Object.hasOwn(agentNames, agent) || extensionAgent(agent)), "当前版本不支持该 Agent。");
+  check(typeof enabled === "boolean" && typeof sessions === "boolean", "层模式无效。");
   check(typeof color === "string" && /^#[a-f0-9]{6}$/i.test(color), "请设置有效的层识别色。");
   record(raw);
   const keys: Layer["keys"] = {};
@@ -144,7 +149,7 @@ function parseLayer(value: unknown, editing: boolean): Layer {
     check(/^K(0[1-9]|1[0-3])(?::double|:hold)?$/.test(id) || Object.hasOwn(inputNames, id), "文件包含不支持的键位。");
     keys[id] = verifySteps(raw[id], id);
   }
-  check(editing || agent || !enabled || Object.values(keys).some(v => v[0] !== "off"), "请为「" + name + "」分配至少一个快捷键或动作。");
+  check(editing || agent || sessions || !enabled || Object.values(keys).some(v => v[0] !== "off"), "请为「" + name + "」分配至少一个快捷键或动作。");
   return { name, agent: agent as LayerAgent, enabled, sessions, color: color.toUpperCase(), keys };
 }
 export function checkedLayer(value: unknown): Layer { return parseLayer(value, false); }

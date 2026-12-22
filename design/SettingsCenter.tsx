@@ -227,12 +227,13 @@ export function SettingsCenter({s,preview}:Props){
     <Row label="跟随前台应用切层"><Toggle name="跟随前台应用" value={prefs.follow} change={follow=>edit({...prefs,follow})}/></Row>
     <Row label="跨层任务完成提醒"><Toggle name="跨层提醒" value={prefs.remind} change={remind=>edit({...prefs,remind})}/></Row>
     <LinkRow name="接入与诊断" icon={<Pulse/>} detail="检查会话与权限" onClick={()=>leave(()=>diagnose(true))}/>
-    {Array.from(["claude-desktop","workbuddy"] as const).sort((a,b)=>agentOrder(a)-agentOrder(b)).map(agent=>{
+    {Array.from(["claude-desktop","workbuddy","deepseek"] as const).sort((a,b)=>agentOrder(a)-agentOrder(b)).map(agent=>{
       const index=layout.layers.findIndex(l=>l.agent===agent);
       return <LinkRow key={agent} name={agentNames[agent]} detail={index<0?"未绑定":"第 "+(index+1)+" 层"}
         icon={<i className="st-dot" style={{background:layout.layers[index]?.color??"var(--line)"}}/>}
         onClick={()=>leave(scene=>scene.configureAgent(agent))}/>;
     })}
+    <LinkRow name="社区 Agent" icon={<Stack/>} detail="添加、配对与权限" onClick={()=>leave(scene=>scene.onBack())}/>
     <p>Codex 原生动作在 ChatGPT 的 Codex Micro 插件中设置。</p>
   </>:section==="config"?<>
     <h4>当前层 · {layer.name}</h4>

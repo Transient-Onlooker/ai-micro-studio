@@ -19,13 +19,13 @@ fn identifier(id: &str) -> bool {
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Row {
-    id: String,
-    title: String,
-    project: String,
-    updated: u64,
-    code: u8,
-    request: Option<String>,
+pub struct Row {
+    pub id: String,
+    pub title: String,
+    pub project: String,
+    pub updated: u64,
+    pub code: u8,
+    pub request: Option<String>,
 }
 #[derive(Serialize)]
 pub(super) struct Summary {
@@ -36,41 +36,41 @@ pub(super) struct Summary {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Ack {
-    id: String,
-    ok: bool,
+pub struct Ack {
+    pub id: String,
+    pub ok: bool,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Notification {
-    id: String,
-    kind: String,
+pub struct Notification {
+    pub id: String,
+    pub kind: String,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Update {
-    instance: String,
-    sequence: u64,
-    selected: Option<String>,
-    focused: bool,
-    sessions: Vec<Row>,
-    ack: Option<Ack>,
-    notify: Option<Notification>,
+    pub(super) instance: String,
+    pub(super) sequence: u64,
+    pub(super) selected: Option<String>,
+    pub(super) focused: bool,
+    pub(super) sessions: Vec<Row>,
+    pub(super) ack: Option<Ack>,
+    pub(super) notify: Option<Notification>,
 }
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Command {
-    id: String,
-    instance: String,
-    action: String,
-    session: Option<String>,
-    expires_at: u64,
-    request: Option<String>,
-    control: Option<String>,
-    gesture: Option<String>,
+pub struct Command {
+    pub id: String,
+    pub instance: String,
+    pub action: String,
+    pub session: Option<String>,
+    pub expires_at: u64,
+    pub request: Option<String>,
+    pub control: Option<String>,
+    pub gesture: Option<String>,
 }
 impl Command {
-    fn applicable(&self, h: &Hub) -> bool {
+    pub(super) fn applicable(&self, h: &Hub) -> bool {
         if self.instance != h.instance || self.expires_at <= now_ms() || !h.live() {
             return false;
         }
@@ -94,7 +94,7 @@ impl Command {
     }
 }
 pub(super) struct Hub {
-    profile: Profile,
+    pub(super) profile: Profile,
     last: Option<Instant>,
     instance: String,
     sequence: u64,
@@ -102,7 +102,7 @@ pub(super) struct Hub {
     pub(super) selected: Option<String>,
     focused: bool,
     pub(super) notice: Option<String>,
-    pending: VecDeque<Command>,
+    pub(super) pending: VecDeque<Command>,
     cues: BTreeSet<u8>,
     previous_notifications: VecDeque<String>,
     decided: BTreeSet<(String, String)>,

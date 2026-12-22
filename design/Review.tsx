@@ -1,5 +1,5 @@
 import { actionLabel } from "../src/layerLabels";
-import { agentNames, controlLabel, stepLabel, type Layer, type Layout, type Steps } from "../src/layers";
+import { agentLabel, controlLabel, stepLabel, type Layer, type Layout, type Steps } from "../src/layers";
 import type { HostAction } from "../src/LayersKeys";
 import { getState } from "./simulator";
 import "./review.css";
@@ -63,7 +63,7 @@ function compare({ before, after, base, hosts, platform, source }: ReviewProps) 
     const a = before.layers[i], b = after.layers[i], prev = base?.layers[i];
     add("层名称", a?.name, b?.name, prev?.name);
     add("关联应用", a?.agent, b?.agent, prev?.agent,
-      a ? agentNames[a.agent] : "—", b ? agentNames[b.agent] : "—");
+      a ? agentLabel(a.agent) : "—", b ? agentLabel(b.agent) : "—");
     add("启用此层", a?.enabled, b?.enabled, prev?.enabled, toggle(a?.enabled), toggle(b?.enabled));
     add("上排六键", a?.sessions, b?.sessions, prev?.sessions,
       !a ? "—" : a.sessions ? "会话" : "功能", !b ? "—" : b.sessions ? "会话" : "功能");

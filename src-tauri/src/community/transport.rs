@@ -20,9 +20,49 @@ pub(super) struct Runtime {
     active: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
+    native: bool,
 }
 impl Runtime {
+    pub(super) fn native(p: Profile, run: super::sdk::Run) -> Result<Self> {
+        let id = p.manifest.id.clone();
+        let hub = Arc::new(Mutex::new(Hub::new(p)));
+        let active = Arc::new(AtomicBool::new(false));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (state, enabled, exit) = (hub.clone(), active.clone(), stop.clone());
+        let worker = thread::Builder::new()
+            .name(format!("agent-{id}"))
+            .spawn(move || {
+                // switch 提交前不执行任何插件代码。读写第三方应用时不持有设备锁。
+                while !enabled.load(Ordering::Acquire) {
+                    if exit.load(Ordering::Acquire) {
+                        return;
+                    }
+                    thread::park();
+                }
+                let mut ctx = super::sdk::Context::new(state.clone(), enabled.clone());
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut ctx)));
+                if let Ok(mut h) = state.lock() {
+                    h.disconnect();
+                    if enabled.load(Ordering::Acquire) {
+                        h.notice = Some("适配器已停止，请检查接入说明后重新切换到本层".into());
+                    }
+                }
+            })
+            .map_err(|_| "无法启动本机适配器")?;
+        Ok(Self {
+            id,
+            hub,
+            active,
+            stop,
+            worker: Some(worker),
+            native: true,
+        })
+    }
     pub fn start(p: Profile) -> Result<Self> {
+        if p.source == Some(super::Kind::Native) {
+            let run = super::bundled::adapter(&p.manifest.id).ok_or("当前版本没有该本机适配器")?;
+            return Self::native(p, run);
+        }
         let listener = TcpListener::bind(("127.0.0.1", p.port))
             .map_err(|_| "配对端口已占用，请关闭占用程序后重试，或移除后重新添加")?;
         listener
@@ -56,10 +96,14 @@ impl Runtime {
             active,
             stop,
             worker: Some(worker),
+            native: false,
         })
     }
     pub fn activate(&self) {
         self.active.store(true, Ordering::Release);
+        if let Some(worker) = &self.worker {
+            worker.thread().unpark();
+        }
     }
 }
 impl Drop for Runtime {
@@ -68,7 +112,10 @@ impl Drop for Runtime {
         self.stop.store(true, Ordering::Release);
         if let Some(worker) = self.worker.take() {
             worker.thread().unpark();
-            let _ = worker.join();
+            // 外部监听需释放端口。原生适配器可能在等第三方 I/O，失效后不阻塞设备线程。
+            if !self.native {
+                let _ = worker.join();
+            }
         }
         if let Ok(mut h) = self.hub.lock() {
             h.disconnect();

@@ -173,6 +173,9 @@ impl Link {
     }
 }
 impl Port for Link {
+    fn layer_epoch(&mut self) -> Result<u32,String> {
+        layers::parse_layer_epoch(&self.request("AMCHK", None)?)
+    }
     fn ble_status(&mut self)->Result<String,String>{
         if !self.bluetooth { return Err("连接方式已变化，请重新读取设置".into()); }
         self.request("AMSTATUS", None)
@@ -307,6 +310,8 @@ fn device_open_error(raw: &str, os: &str, bluetooth: bool) -> String {
 enum SessionMode { Idle, Generic, AgentSessions, Codex }
 #[derive(Default)]
 struct SessionLighting { frame: Option<String>, selected: Option<usize> }
+// 与插件本地心跳分开；预留两秒给蓝牙传输和调度抖动。
+const DEVICE_REFRESH: Duration = Duration::from_secs(1);
 impl SessionLighting {
     // 仅在已协商的会话模式下调用。状态回读只纠正幂等的灯帧，不重放输入或提示音。
     fn reconcile(&mut self, status: &Value) -> Result<(), String> {
@@ -327,15 +332,25 @@ impl SessionLighting {
         Ok(())
     }
 
-    fn sync(&mut self, frame: &str, selected: usize, heartbeat: bool, selected_supported: bool,
-        mut send: impl FnMut(&str,&str)->Result<(),String>) -> Result<(),String> {
-        if self.frame.as_deref()!=Some(frame) || heartbeat {
-            send("AMFRAME",frame)?;self.frame=Some(frame.into());
+    fn sync(&mut self, frame: &str, selected: usize, due: bool, selected_supported: bool,
+            mut send: impl FnMut(&str, &str) -> Result<(), String>) -> Result<bool, String> {
+        let mut sent = false;
+        if self.frame.as_deref() != Some(frame) {
+            send("AMFRAME", frame)?;
+            self.frame = Some(frame.into());
+            sent = true;
         }
-        if selected_supported && self.selected!=Some(selected) {
-            send("AMSELECT",&selected.to_string())?;self.selected=Some(selected);
+        if selected_supported && self.selected != Some(selected) {
+            send("AMSELECT", &selected.to_string())?;
+            self.selected = Some(selected);
+            sent = true;
         }
-        Ok(())
+        // 成功的状态或选中命令已经续租，避免同一轮再发心跳。
+        if due && !sent {
+            send("AMHEARTBEAT", "")?;
+            sent = true;
+        }
+        Ok(sent)
     }
 }
 impl SessionMode {
@@ -346,7 +361,8 @@ impl SessionMode {
             Some(_) => Self::Generic,
         }
     }
-    fn keepalive(self, mode_switch: bool) -> (&'static str, &'static str) {
+    #[cfg(test)]
+    fn initial_command(self, mode_switch: bool) -> (&'static str, &'static str) {
         match self {
             Self::Codex => ("AMHEARTBEAT", ""),
             Self::Idle if mode_switch => ("AMHEARTBEAT", ""),
@@ -366,7 +382,7 @@ impl SessionMode {
         }
         // 无 Agent 时仍保持设备会话；融合固件暂停输入，旧固件使用全离线灯帧。
         if matches!(self, Self::Generic | Self::AgentSessions) || (self == Self::Idle && !mode_switch) {
-            let (verb, payload) = self.keepalive(mode_switch);
+            let (verb, payload) = self.initial_command(mode_switch);
             send(verb, payload)?;
             if instant_lights { send("AMKEYMODE", if self == Self::Generic { "shortcuts" } else { "sessions" })?; }
         }
@@ -506,6 +522,12 @@ fn session(app: &tauri::AppHandle, stop: &AtomicBool) -> Result<(), String> {
         Ok(())
     })();
     let _ = link.request("AMBYE", Some(""));
+    // 断开设备时撤销当前层的插件控制权。
+    let state=app.state::<State>();
+    state.community()?.switch(None, || Ok(()))?;
+    for id in ["deepseek","cursor"] {
+        state.bridge(id)?.hub.lock().map_err(|_|"Agent 接入不可用")?.set_active(false);
+    }
     // 完成设备清理后再撤销连接状态。
     publish(app, Status { reason: "设备连接已结束".into(), ..Status::default() });
     result
@@ -519,30 +541,41 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
     let use_sessions=layers.active().sessions;
     let route_epoch=layers.device.epoch;
     let route_generation=layers.generation;
-    let mut community = if let Some(id)=crate::community::external(initial.active_agent_id.as_deref()) {
-        let state=app.state::<State>();
-        let controller=state.community()?.controller(id);
-        // 配置读取与设备初始化之间可能已经切换，不要回落到内置快捷键。
-        if controller.is_none() { return Ok(()); }
-        controller
-    } else { None };
+    // 层只保存插件 ID。仅启用本机已经注册的插件，配对信息和授权从不随布局导入。
+    let state=app.state::<State>();
+    let active=initial.active_agent_id.as_deref();
+    let external=crate::community::external(active);
+    let (mut community, plugin_error) = {
+        let mut registry=state.community()?;
+        match registry.switch(active, || Ok(())) {
+            Ok(()) => (external.and_then(|id| registry.controller(id)), None),
+            Err(reason) => {
+                registry.switch(None, || Ok(()))?;
+                (None, Some(reason))
+            }
+        }
+    };
+    for id in ["deepseek","cursor"] {
+        state.bridge(id)?.hub.lock().map_err(|_|"Agent 接入不可用")?.set_active(active==Some(id));
+    }
     let claude_slots = use_sessions && initial.active_agent_id.as_deref()==Some("claude-desktop") && app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.enabled;
     let workbuddy_slots = use_sessions && initial.active_agent_id.as_deref()==Some("workbuddy") && app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.enabled();
     let bridge_agent=initial.active_agent_id.as_deref().filter(|a|crate::deepseek::supported(a));
     let bridge_hub=app.state::<State>().bridge(bridge_agent.unwrap_or("deepseek"))?.hub.clone();
     // 建立设备会话时清除离线期间积压提示。
     bridge_hub.lock().map_err(|_|"Agent 接入不可用")?.drain();
-    let bridge_slots=bridge_agent.is_some() && bridge_hub.lock().map_err(|_|"Agent 接入不可用")?.enabled();
-    let session_slots = claude_slots || workbuddy_slots || bridge_slots || community.is_some();
-    let session_mode = if session_slots {SessionMode::AgentSessions} else {SessionMode::for_agent(initial.active_agent_id.as_deref())};
+    let bridge_slots=use_sessions && bridge_agent.is_some() && bridge_hub.lock().map_err(|_|"Agent 接入不可用")?.enabled();
+    let session_slots = claude_slots || workbuddy_slots || bridge_slots || (use_sessions && community.is_some());
+    let session_mode = if plugin_error.is_some() {SessionMode::Idle} else if session_slots {SessionMode::AgentSessions} else {SessionMode::for_agent(initial.active_agent_id.as_deref())};
     let agent = initial.active_agent_id.clone().unwrap_or_default();
     let codex_native = session_mode == SessionMode::Codex;
-    let mode_switch = caps.iter().any(|v| v == "codex-native-mode");
+    let retained = caps.iter().any(|v| v == "session-lights-v1");
     let instant_lights = caps.iter().any(|v| v == "function-key-lights");
     // AMSYNC 后设备已按持久布局进入原生或通用控制。
-    if matches!(session_mode, SessionMode::AgentSessions | SessionMode::Generic) {
-        let (verb, payload)=session_mode.keepalive(mode_switch);
-        link.send(verb, payload)?;
+    // 会话模式首次同步直接发送实际六槽状态，避免先发一帧全灭。
+    if session_mode == SessionMode::Generic || plugin_error.is_some() {
+        link.send("AMFRAME", if use_sessions { "000000" } else { "111111" })?;
+        if use_sessions { link.send("AMSELECT", "0")?; }
     }
     let brightness_supported = caps.iter().any(|v| v == "global-brightness");
     if brightness_supported {
@@ -565,7 +598,11 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
         control_ready: community.is_none() && matches!(session_mode, SessionMode::Generic | SessionMode::AgentSessions),
         notification_ready: notifications.is_some() || claude_hub.is_some() || (crate::deepseek::supported(&agent) && bridge_hub.lock().is_ok_and(|h|h.live())),
         extended_cues: extended_cues && (claude_hub.is_some() || crate::deepseek::supported(&agent) || community.is_some()),
-        reason: if session_mode == SessionMode::Idle {
+        reason: if let Some(error)=plugin_error {
+            format!("社区 Agent 未启用，请在本机检查插件配置。{error}")
+        } else if session_slots && !retained {
+            "请升级键盘固件，当前固件无法持续显示会话灯".into()
+        } else if session_mode == SessionMode::Idle {
             "设备已连接，未启用 Agent".into()
         } else if codex_native {
             "Codex 原生模式已启用，等待桌面应用同步".into()
@@ -599,14 +636,16 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
     let mut voice = VoiceHold::default();
     let mut keyboard = KeyboardHold::default();
     router.switch(initial.active_agent_id.clone());
-    let mut frame = Instant::now();
+    let probe = layers::LayerProbe::negotiate(link.bluetooth, caps);
+    let mut device_refresh = Instant::now();
+    let mut plugin_heartbeat = Instant::now();
     let mut health = Instant::now() - Duration::from_secs(10);
     let mut cue_poll = Instant::now() - Duration::from_secs(1);
     let mut applied_brightness = initial.cues.brightness;
     let mut session_keys = [false; 6];
     let mut session_lighting = SessionLighting::default();
     let selected_supported = caps.iter().any(|v|v=="selected-slot");
-    let readback = session_slots && instant_lights && caps.iter().any(|v| v == "agent-state-readback");
+    let readback = retained && session_slots && instant_lights && caps.iter().any(|v| v == "agent-state-readback");
     let mut brightness_poll = Instant::now();
     #[cfg(any(target_os="windows",target_os="macos"))]
     let mut workbuddy_ui = (agent == "workbuddy").then(crate::workbuddy_ui::Service::new);
@@ -626,7 +665,7 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
             if config(app)?.revision != initial.revision || app.state::<State>().integration_revision.load(Ordering::Relaxed) != integration_revision {
                 break;
             }
-            if layers.poll(link,app,voice.is_active() || keyboard.is_active())? {
+            if layers.poll(link,app,voice.is_active() || keyboard.is_active(),probe)? {
                 // 保存或切层期间到达的让出请求不得跨到下一轮路由。
                 link.web_requested = None;
                 break;
@@ -695,22 +734,25 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                     link.request("AMREPORT", Some(&report))?;
                 }
             }
-            // 状态/选中变化立即下发，500ms 只负责未变化时的保活，不再延迟呼吸切换。
+            // 变化立即下发。保活计时以发送前为准，避免把蓝牙应答等待叠加到周期中。
+            let now = Instant::now();
+            let due = now.duration_since(device_refresh) >= DEVICE_REFRESH;
             if session_slots {
                 let (payload, selected)=if let Some(c)=community.as_mut() {c.frame()?} else if bridge_slots {bridge_hub.lock().map_err(|_|"Agent 接入不可用")?.frame()} else if workbuddy_slots {
                     app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.frame()
                 } else {app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.frame()};
-                session_lighting.sync(&payload,selected,frame.elapsed()>=Duration::from_millis(500),selected_supported,
-                    |verb,payload|link.request(verb,Some(payload)).map(|_|()))?;
-            }
-            if frame.elapsed() >= Duration::from_millis(500) {
-                if !session_slots {
-                    let (verb, payload) = session_mode.keepalive(mode_switch);
-                    link.request(verb, Some(payload))?;
+                if session_lighting.sync(&payload, selected, due, selected_supported,
+                    |verb, payload| link.send(verb, payload))? {
+                    device_refresh = now;
                 }
+            } else if due {
+                link.send("AMHEARTBEAT", "")?;
+                device_refresh = now;
+            }
+            if plugin_heartbeat.elapsed() >= Duration::from_millis(500) {
                 if let Some(n) = &notifications { n.heartbeat()?; }
                 if let Some(h)=&claude_hub {h.lock().map_err(|_|"Claude 接入服务不可用")?.heartbeat();}
-                frame = Instant::now();
+                plugin_heartbeat = Instant::now();
             }
             if cue_poll.elapsed() >= Duration::from_millis(100) {
                 if let Some(n) = &mut notifications {
@@ -758,7 +800,7 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                 }
                 cue_poll = Instant::now();
             }
-            if health.elapsed() >= Duration::from_secs(if codex_native { 2 } else { 10 }) {
+            if link.events.is_empty() && health.elapsed() >= Duration::from_secs(if codex_native { 2 } else { 10 }) {
                 let data = link.request("AMSTATUS",None)?;
                 if layers::Device::parse(&data)?!=layers.device {return Err(protocol::LAYER_CHANGED.into());}
                 let v: Value = serde_json::from_str(data.split_once('\t').ok_or("状态无效")?.1)
@@ -792,8 +834,11 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                 publish(app, status.clone());
                 health = Instant::now();
             }
-            if let Some(line) = link.read()? {
-                link.receive_event(&line)?;
+            // 等待命令应答时已入队的按键直接分发，避免额外等一次 HID 读取超时。
+            if link.events.is_empty() {
+                if let Some(line) = link.read()? {
+                    link.receive_event(&line)?;
+                }
             }
             // Explicit local simulator input joins BEFORE mapping, latch and foreground checks.
             // Its separate protocol session never changes the physical device sequence.
@@ -823,6 +868,7 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                     continue;
                 };
                 if let Some(c)=community.as_mut() {
+                    if !use_sessions && crate::claude_sessions::key_index(id).is_some() {continue;}
                     // 社区通道仅发已声明、已授权的语义动作，绝不回落到全局快捷键。
                     let result=c.input(id,down,event.received.elapsed());
                     if let Err(reason)=result {
@@ -856,7 +902,7 @@ fn agent_session(app: &tauri::AppHandle, stop: &AtomicBool, link: &mut Link,
                                 publish(app,status.clone());
                                 continue;
                             }
-                            if link.status()?!=layers.device {return Err(protocol::LAYER_CHANGED.into())}
+                            if !probe.matches(link, &layers.device)? {return Err(protocol::LAYER_CHANGED.into())}
                             if event.received.elapsed()>=Duration::from_millis(300) {continue;}
                             // 六槽键全局定向打开，绝不透传其他快捷键。
                             let bound=if bridge_slots {bridge_hub.lock().map_err(|_|"Agent 接入不可用")?.bound_existing(index)} else if workbuddy_slots {app.state::<State>().workbuddy_sessions.lock().map_err(|_|"会话服务不可用")?.bound(index)} else {app.state::<State>().claude_sessions.lock().map_err(|_|"会话服务不可用")?.prefs.slots[index].id.clone()};
@@ -1128,6 +1174,23 @@ mod connection_tests {
         assert!(lights.reconcile(&serde_json::json!({"batteryValid":false})).is_err());
     }
     #[test]
+    fn stable_lights_send_only_heartbeats_and_changes_renew_the_session() {
+        let mut lights = SessionLighting::default();
+        let mut sent = Vec::new();
+        let mut send = |v: &str, p: &str| { sent.push(format!("{v} {p}")); Ok(()) };
+        assert!(lights.sync("240000", 2, false, true, &mut send).unwrap());
+        for _ in 0..10 {
+            assert!(!lights.sync("240000", 2, false, true, &mut send).unwrap());
+            assert!(lights.sync("240000", 2, true, true, &mut send).unwrap());
+        }
+        assert!(lights.sync("210000", 2, true, true, &mut send).unwrap());
+        assert!(lights.sync("210000", 1, true, true, &mut send).unwrap());
+        assert_eq!(&sent[..2], ["AMFRAME 240000", "AMSELECT 2"]);
+        assert_eq!(&sent[2..12], ["AMHEARTBEAT "; 10]);
+        assert_eq!(&sent[12..], ["AMFRAME 210000", "AMSELECT 1"]);
+        assert!(lights.sync("210000", 1, true, true, |_, _| Err("timeout".into())).is_err());
+    }
+    #[test]
     fn claude_lights_send_changes_before_heartbeat_and_retry_unacknowledged_selection() {
         let mut lights=super::SessionLighting::default();let mut sent=Vec::new();
         lights.sync("666666",1,false,true,|v,p|{sent.push((v.to_owned(),p.to_owned()));Ok(())}).unwrap();
@@ -1142,7 +1205,7 @@ mod connection_tests {
         assert!(lights.sync("266666",3,false,true,|_,_|Err("timeout".into())).is_err());
         sent.clear();
         lights.sync("266666",3,true,true,|v,p|{sent.push((v.to_owned(),p.to_owned()));Ok(())}).unwrap();
-        assert_eq!(sent,vec![("AMFRAME".into(),"266666".into()),("AMSELECT".into(),"3".into())]);
+        assert_eq!(sent,vec![("AMSELECT".into(),"3".into())]);
         let mut legacy=super::SessionLighting::default();
         legacy.sync("666666",1,false,false,|v,_|{assert_eq!(v,"AMFRAME");Ok(())}).unwrap();
     }
@@ -1212,7 +1275,7 @@ mod connection_tests {
                 vec![("AMFRAME", "000000"), ("AMKEYMODE", "sessions")]
             };
             assert_eq!(sent, expected.iter().map(|(a,b)| (a.to_string(),b.to_string())).collect::<Vec<_>>());
-            assert_eq!(mode.keepalive(mode_switch), if mode_switch { ("AMHEARTBEAT", "") } else { ("AMFRAME", "000000") });
+            assert_eq!(mode.initial_command(mode_switch), if mode_switch { ("AMHEARTBEAT", "") } else { ("AMFRAME", "000000") });
             // 即使旧固件继续上报全局旋钮事件，关闭 Agent 后路由也不能输出。
             let binding = &crate::config::default_bindings("windows")["workbuddy:ENC:press"];
             let mut router = Router::default();
@@ -1351,6 +1414,118 @@ mod connection_tests {
 mod hardware_tests {
     use super::*;
 
+    fn hello(link: &mut Link) -> Result<Value, String> {
+        link.write(&format!("AMHELLO\t{}", link.token))?;
+        let until = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < until {
+            if let Some(line) = link.read()? {
+                if let Some(json) = line.strip_prefix("AMHELLO\t") {
+                    let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+                    assert_eq!(v["session"], link.token);
+                    assert_eq!(v["protocol"], "ai-micro-agent-v1");
+                    return Ok(v);
+                }
+            }
+        }
+        Err("握手超时".into())
+    }
+
+    // 实机回归要求预先准备第一层 Codex、第二层通用会话。只切层、读回和显示测试灯。
+    #[test]
+    #[ignore = "需指定目标通道、序列号或蓝牙设备的测试布局 CRC，并断开日常 Studio"]
+    fn unified_lights_hardware() -> Result<(), String> {
+        let bluetooth = match std::env::var("AI_MICRO_TEST_TRANSPORT").as_deref() {
+            Ok("bluetooth") => true,
+            Ok("usb") => false,
+            _ => return Err("必须选择测试通道".into()),
+        };
+        let crc = std::env::var("AI_MICRO_TEST_CRC").map_err(|_| "缺少测试布局 CRC")?
+            .parse::<u32>().map_err(|_| "测试布局 CRC 无效")?;
+        let serial = std::env::var("AI_MICRO_TEST_SERIAL").ok();
+        let api = HidApi::new().map_err(|e| e.to_string())?;
+        let matches: Vec<_> = api.device_list().filter(|d| {
+            d.vendor_id() == 0x303a && d.product_id() == 0x8360 && d.usage_page() == 0xff31 && d.usage() == 1
+                && if bluetooth { matches!(d.bus_type(), BusType::Bluetooth) }
+                   else { matches!(d.bus_type(), BusType::Usb) && serial.is_some() && d.serial_number() == serial.as_deref() }
+        }).collect();
+        if matches.len() != 1 { return Err("没有唯一的目标设备".into()); }
+        let mut link = Link {
+            device: matches[0].open_device(&api).map_err(|e| e.to_string())?,
+            #[cfg(target_os = "windows")]
+            writer: crate::windows_hid::Writer::open(matches[0].path(), bluetooth)?,
+            bluetooth,
+            token: uuid::Uuid::new_v4().simple().to_string(),
+            sequence: 0,
+            input_sequence: 0, web_requested: None,
+            decoder: Decoder::default(),
+            events: VecDeque::new(),
+        };
+        fn state(link: &mut Link) -> Result<Value, String> {
+            let line = link.request("AMSTATUS", None)?;
+            serde_json::from_str(line.split_once('\t').ok_or("状态格式无效")?.1).map_err(|e| e.to_string())
+        }
+        let first = state(&mut link)?;
+        assert_eq!(first["configCrc"], crc);
+        assert_eq!(first["online"], false);
+        assert_eq!(first["layer"], 1);
+        let h = hello(&mut link)?;
+        let caps = h["capabilities"].as_array().unwrap();
+        assert!(caps.iter().any(|v| v == "session-lights-v1"));
+        assert!(caps.iter().any(|v| v == "layer-check-v1"));
+        let service = layers::Service::default();
+        let mut layers = layers::Connection::open(&mut link, &service)?;
+        assert_eq!(layers.layout.layers.len(), 2);
+        assert!(layers.layout.layers[1].sessions);
+        link.send("AMLAYER", &format!("2:{}", layers.device.epoch))?;
+        assert_eq!(link.layer_epoch()?, 0);
+        layers.resync(&mut link, &service)?;
+        assert_eq!(layers.device.layer, 2);
+        let probe = layers::LayerProbe::negotiate(bluetooth, caps);
+        let mut lights = SessionLighting::default();
+        let start = Instant::now();
+        lights.sync("240000", 2, false, true, |v,p| link.send(v,p))?;
+        let mut last = start;
+        let mut beats = 0;
+        let mut full = vec![];
+        let mut short = vec![];
+        for n in 0..30 {
+            let tick = Instant::now();
+            if tick.duration_since(last) >= DEVICE_REFRESH {
+                lights.sync("240000", 2, true, true, |v,p| {
+                    assert_eq!(v, "AMHEARTBEAT");
+                    beats += 1;
+                    link.send(v,p)
+                })?;
+                last = tick;
+            }
+            let t = Instant::now();
+            assert_eq!(link.layer_epoch()?, layers.device.epoch);
+            short.push(t.elapsed().as_micros());
+            if n % 2 == 0 {
+                let t = Instant::now();
+                let v = state(&mut link)?;
+                full.push(t.elapsed().as_micros());
+                assert_eq!(v["states"], "240000");
+                assert_eq!(v["selectedSlot"], 2);
+            }
+            std::thread::sleep(Duration::from_millis(200).saturating_sub(tick.elapsed()));
+        }
+        println!("full_us={full:?} short_us={short:?} heartbeats={beats} duration_ms={}",start.elapsed().as_millis());
+        assert!(beats >= 4);
+        assert!(probe.matches(&mut link, &layers.device)?);
+        lights.sync("210000", 1, false, true, |v,p| link.send(v,p))?;
+        let v = state(&mut link)?;
+        assert_eq!(v["states"], "210000");
+        assert_eq!(v["selectedSlot"], 1);
+        println!("change={}/{} input_events={}",v["states"],v["selectedSlot"],link.events.len());
+        link.send("AMLAYER", &format!("1:{}", layers.device.epoch))?;
+        assert!(!probe.matches(&mut link, &layers.device)?);
+        layers.resync(&mut link, &service)?;
+        assert_eq!(layers.device.layer, 1);
+        assert_eq!(state(&mut link)?["selectedSlot"], 0);
+        link.send("AMBYE", "")
+    }
+
     // 默认跳过。必须明确给出设备序列号并退出上位机后单独运行；不发送字符或组合键。
     #[test]
     #[ignore = "仅适用支持 AMTEST 的旧诊断固件，通用 0.2.18 不提供此命令"]
@@ -1388,21 +1563,6 @@ mod hardware_tests {
             decoder: Decoder::default(),
             events: VecDeque::new(),
         };
-        fn hello(link: &mut Link) -> Result<Value, String> {
-            link.write(&format!("AMHELLO\t{}", link.token))?;
-            let until = Instant::now() + Duration::from_secs(3);
-            while Instant::now() < until {
-                if let Some(line) = link.read()? {
-                    if let Some(json) = line.strip_prefix("AMHELLO\t") {
-                        let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-                        assert_eq!(v["session"], link.token);
-                        assert_eq!(v["protocol"], "ai-micro-agent-v1");
-                        return Ok(v);
-                    }
-                }
-            }
-            Err("握手超时".into())
-        }
         fn status(link: &mut Link) -> Result<Value, String> {
             let line = link.request("MKSTATUS", None)?;
             serde_json::from_str(line.split_once('\t').ok_or("状态格式无效")?.1)

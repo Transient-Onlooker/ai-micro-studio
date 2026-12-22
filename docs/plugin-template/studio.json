@@ -1,0 +1,10 @@
+{
+  "runtime": "native",
+  "platforms": ["windows", "macos", "linux"],
+  "color": "#4680E8",
+  "symbol": "AI",
+  "setup": "开发示例，仅演示两个模拟会话和 K01、K02 切换。",
+  "options": {
+    "display": { "label": "示例状态", "values": ["空闲", "运行中"] }
+  }
+}

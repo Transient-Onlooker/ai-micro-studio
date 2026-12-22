@@ -23,6 +23,20 @@ mod tests {
     }
 
     #[test]
+    fn six_independent_agents() {
+        let mut layout = three();
+        for preset in ["openclaw", "deepseek", "community-agent-2"] {
+            layout = edit(&layout, &json!({"op":"add","preset":preset})).unwrap();
+        }
+        assert_eq!(layout.layers[3].agent, "community-openclaw");
+        assert_eq!(layout.layers[5].agent, "community-agent-2");
+        assert!(layout.layers.iter().all(|layer| layer.sessions));
+        assert!(edit(&layout, &json!({"op":"add","preset":"community-x"})).is_err());
+        layout.layers.pop();
+        assert!(edit(&layout, &json!({"op":"add","preset":"community-openclaw"})).is_err());
+    }
+
+    #[test]
     fn delete_each_position_reports_only_removed_layer() {
         let a = three();
         for n in 1..=3 {
@@ -83,7 +97,9 @@ mod tests {
         let mut req = json!({"file":{"device":"AI Micro","kind":"backup","version":1,"platform":"windows","content":a}});
         let restored = import(&b, &req).unwrap();
         assert_eq!(restored, a);
-        assert!(edits(&b, &restored).iter().any(|e| e["field"] == "brightness"));
+        assert!(edits(&b, &restored)
+            .iter()
+            .any(|e| e["field"] == "brightness"));
         req["file"]["kind"] = json!("layer");
         req["file"]["content"] = json!(a.layers[1]);
         assert_eq!(import(&b, &req).unwrap().layers[1], a.layers[1]);
@@ -149,7 +165,29 @@ fn preset(id: &str) -> Result<Layer> {
         "workbuddy" => ("WorkBuddy", "workbuddy", "#4294FF"),
         "claude" | "claude-desktop" => ("Claude Code", "claude-desktop", "#EF8854"),
         "office" => ("办公快捷键", "", "#22BF95"),
-        _ => return Err("请选择 codex、workbuddy、claude 或 office".into()),
+        "deepseek" => ("DeepSeek Harness", "deepseek", "#397AFF"),
+        other => {
+            let full = if other == "openclaw" {
+                "community-openclaw"
+            } else {
+                other
+            };
+            let id = crate::community::external(Some(full))
+                .ok_or("请选择内置预设或 community-插件ID")?;
+            if let Some(plugin) = crate::community::catalog()
+                .iter()
+                .find(|p| p.manifest.id == id)
+            {
+                let name = &plugin.manifest.name;
+                (
+                    if name.len() <= 48 { name.as_str() } else { id },
+                    full,
+                    plugin.studio.color.as_deref().unwrap_or("#22BF95"),
+                )
+            } else {
+                (id, full, "#A88DF7")
+            }
+        }
     };
     layer.name = name.into();
     layer.agent = agent.into();

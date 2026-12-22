@@ -1,4 +1,4 @@
-import {decodeDevice,encodeDevice,hostLabels,extendedActions} from "./compactLayout";
+import {decodeDevice,encodeDevice,hostLabels,extendedActions,extensionAgent} from "./compactLayout";
 import {checkedLayout,initialLayout,maxLayoutBytes,type Layout} from "./layers";
 import type {LayerSnapshot} from "./layerBridge";
 
@@ -34,7 +34,7 @@ interface Status {
   channel?:number;savedBrightness?:number;
   transport?:"usb"|"ble";blePrefs?:[number,number,number];buzzerEnabled?:boolean;
   firmwareVersion:string; online:boolean; webHandoff?:boolean; layer:number;epoch:number;generation:number;
-  brightness?:number;layoutCodec?:number;systemActions?:number;configSize:number;configCrc:number;batteryValid:boolean;batteryPercent:number;
+  brightness?:number;layoutCodec?:number;systemActions?:number;agentLayers?:number;configSize:number;configCrc:number;batteryValid:boolean;batteryPercent:number;
 }
 let selected:Device|undefined, running=false, last=0, info:Status|undefined;
 let snapshot:LayerSnapshot={connected:false,layout:initialLayout(),layer:1,generation:0,epoch:0,message:"离线编辑"};
@@ -181,6 +181,8 @@ export function checkWebBindings(before:Layout,next:Layout,edits?:LayerEdits,rep
   }
 }
 function checkSystemSupport(status:Status,layout:Layout){
+  check(status.agentLayers===1||!layout.layers.some(l=>extensionAgent(l.agent)||(!l.agent&&l.sessions)),
+    "请先更新键盘固件，当前版本不支持扩展 Agent 会话层。");
   check(status.systemActions===1||!layout.layers.some(l=>Object.values(l.keys).some(a=>extendedActions.includes(String(a[0])))),
     "新系统动作需要新版固件，请先更新键盘固件。");
 }

@@ -2,12 +2,13 @@ import {useEditorPart} from "../src/editorParts";
 import {previewMode} from "./simulator";
 import {desktop} from "../src/bridge";
 import {saveHostAction,type HostAction as NativeAction} from "../src/layerBridge";
+import {hasAgentPicker} from "./agent-actions";
 import {functionPresets} from "../src/presets";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Modal } from "../src/components";
 import { keyPrints, type HostAction } from "../src/LayersKeys";
 import type { SceneProps } from "../src/LayersPage";
-import { agentNames, stepLabel, type Steps } from "../src/layers";
+import { agentLabel, stepLabel, type Steps } from "../src/layers";
 import { ArrowUUpLeft, CaretDown, Check, Keyboard, Lightning, LinkSimple, MagnifyingGlass,
   Prohibit, SpeakerHigh, Stack, TerminalWindow, TextT, X, Desktop, ChatCircleDots } from "./icons";
 import { binding, catalog, fields, gestures, isField, labels, validation, type Entry, type Field } from "./actions";
@@ -221,7 +222,7 @@ export function Inspector({s,mode="side",gesturesUI,directions,apps,macros,start
     }
     else if(!previewMode&&k.startsWith("example:")){
       const code="code" in item?item.code:"";
-      const preset=layer.agent&&functionPresets(layer.agent,platform,/^K\d\d$/.test(id)||id==="ENC_PRESS"?"press":"other").find(p=>p.id===code);
+      const preset=hasAgentPicker(layer.agent)&&functionPresets(layer.agent,platform,/^K\d\d$/.test(id)||id==="ENC_PRESS"?"press":"other").find(p=>p.id===code);
       if(!preset){fail("当前应用不支持该动作");return;}
       void assign({id:"",kind:"agent",value:JSON.stringify({agent:layer.agent,binding:preset.binding})});
     }
@@ -274,8 +275,8 @@ export function Inspector({s,mode="side",gesturesUI,directions,apps,macros,start
       <p>长按约 3 秒<span>蓝牙通道设置</span></p>
       <small>单击无操作。深睡时轻触仅唤醒。</small>
     </div> : session ? <div className="ps-summary">
-      <p>{agentNames[layer.agent]}<b>第 {Number(control.slice(1))} 个会话</b></p>
-      {s.onAgent ? <button className="btn" onClick={s.onAgent}>应用设置</button>:<small>会话由 Codex 管理。切到「功能」可自定义上排六键。</small>}
+      <p>{layer.agent ? agentLabel(layer.agent) : "外部会话"}<b>第 {Number(control.slice(1))} 个会话</b></p>
+      {s.onAgent ? <button className="btn" onClick={s.onAgent}>应用设置</button>:<small>{layer.agent ? "会话由 Codex 管理。切到「功能」可自定义上排六键。" : "会话由外部客户端同步。"}</small>}
     </div> : <>
       <div className="ed-bind">
       {directional ? <DirectionChoices variant={directions.variant} selected={tab} detail={nested} back={()=>drill(null)}
@@ -319,7 +320,7 @@ export function Inspector({s,mode="side",gesturesUI,directions,apps,macros,start
       </div> : <p className="ps-caption">
         {kind==="macro-preview"?"包含电脑端步骤，需 Studio。":kind==="missing"?"本机动作尚未绑定，请重新选择。":kind==="preview"?"模拟动作，仅在本次预览中可用。":
         control.startsWith("K") && tab!==0?"单击保留「"+single.name+"」":kind==="default" && name!=="未分配" ?
-        a.tooltip??"沿用 "+agentNames[layer.agent]+" 默认操作":name==="未分配"?"选择一个动作来设置这次按法。":kind==="off"?"此按法不会触发操作。":"跟随键盘使用，无需 Studio 常驻。"}
+        a.tooltip??"沿用 "+agentLabel(layer.agent)+" 默认操作":name==="未分配"?"选择一个动作来设置这次按法。":kind==="off"?"此按法不会触发操作。":"跟随键盘使用，无需 Studio 常驻。"}
       </p>}
       </>}
       </>}

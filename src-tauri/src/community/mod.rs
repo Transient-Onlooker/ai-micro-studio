@@ -1,4 +1,10 @@
-//! 社区 Agent 的登记、逐项授权和本机配对。只读取描述信息，不加载或执行插件代码。
+//! 合并随 Studio 编译的插件与手动配对的社区 Agent。描述文件本身没有执行权限。
+mod bundled;
+mod manifest;
+pub mod sdk;
+pub(crate) use bundled::catalog;
+use manifest::*;
+pub(crate) use manifest::{valid_id, Manifest};
 mod hub;
 #[cfg(test)]
 mod tests;
@@ -21,91 +27,19 @@ type Result<T> = std::result::Result<T, String>;
 type Bindings = BTreeMap<String, String>;
 type Grants = BTreeSet<String>;
 
-const SENSITIVE: &[&str] = &[
-    "approve",
-    "deny",
-    "cancel",
-    "send",
-    "keyEvents",
-    "encoder",
-    "joystick",
-    "notify",
-];
-const CAPABILITIES: &[&str] = &[
-    "sessions",
-    "sessionStatus",
-    "openSession",
-    "newSession",
-    "activate",
-];
-const BUTTONS: &[&str] = &["K07", "K08", "K09", "K10", "K11", "K12", "K13"];
-const ENCODER: &[&str] = &["ENC_CW", "ENC_CCW", "ENC_PRESS"];
-const JOYSTICK: &[&str] = &["JOY_UP", "JOY_DOWN", "JOY_LEFT", "JOY_RIGHT"];
-
-pub(crate) fn valid_id(id: &str) -> bool {
-    id.len() <= 48
-        && id.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
-        && id
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && !id.starts_with("community-")
-        && !crate::config::AGENTS.contains(&id)
-        && !["codex", "claude", "community"].contains(&id)
-}
 pub(crate) fn external(active: Option<&str>) -> Option<&str> {
     active?.strip_prefix("community-").filter(|id| valid_id(id))
 }
 
 #[derive(Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Manifest {
-    id: String,
-    name: String,
-    version: String,
-    author: String,
-    sdk_version: String,
-    capabilities: BTreeMap<String, bool>,
-}
-impl Manifest {
-    fn has(&self, key: &str) -> bool {
-        self.capabilities.get(key) == Some(&true)
-    }
-    fn validate(&self) -> Result<()> {
-        if !valid_id(&self.id) {
-            return Err("Agent ID 无效或与内置名称冲突".into());
-        }
-        for value in [&self.name, &self.author] {
-            if value.is_empty()
-                || value.trim() != value
-                || value.chars().count() > 64
-                || value.chars().any(|c| {
-                    c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')
-                })
-            {
-                return Err("名称和作者需为 1 到 64 个字符，不能含控制字符或首尾空格".into());
-            }
-        }
-        if self.sdk_version != "0.2"
-            || self.version.len() > 64
-            || semver::Version::parse(&self.version).is_err()
-        {
-            return Err("请使用 SDK 0.2 描述文件和有效版本号".into());
-        }
-        if !self.has("sessions")
-            || self
-                .capabilities
-                .keys()
-                .any(|k| !SENSITIVE.contains(&k.as_str()) && !CAPABILITIES.contains(&k.as_str()))
-        {
-            return Err("缺少会话能力或声明了未知能力".into());
-        }
-        Ok(())
-    }
-}
-#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Profile {
     manifest: Manifest,
+    // 缺省值是用户手工登记的外部插件，绝不能因同 ID 的 PR 而切换到本机代码。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source: Option<Kind>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    options: Bindings,
     port: u16,
     token: String,
     bindings: Bindings,
@@ -113,12 +47,67 @@ struct Profile {
     revision: u64,
 }
 impl Profile {
+    fn preset(plugin: &Plugin) -> Self {
+        Self {
+            manifest: plugin.manifest.clone(),
+            source: Some(plugin.studio.runtime),
+            revision: 0,
+            port: 0,
+            token: String::new(),
+            grants: Grants::new(),
+            bindings: plugin.studio.bindings.clone(),
+            options: plugin
+                .studio
+                .options
+                .iter()
+                .map(|(k, c)| (k.clone(), c.values[0].clone()))
+                .collect(),
+        }
+    }
+    fn initialize(&mut self) -> Result<()> {
+        if self.source != Some(Kind::Native) {
+            self.port = TcpListener::bind(("127.0.0.1", 0))
+                .and_then(|s| s.local_addr())
+                .map_err(|_| "无法分配本机端口")?
+                .port();
+            self.token = uuid::Uuid::new_v4().to_string();
+        }
+        self.revision = 1;
+        self.validate()
+    }
+    fn plugin(&self) -> Option<&'static Plugin> {
+        let kind = self.source?;
+        bundled::find(&self.manifest.id).filter(|p| p.studio.runtime == kind)
+    }
+    fn reconcile(&mut self, plugin: &Plugin) {
+        self.manifest = plugin.manifest.clone();
+        self.grants.retain(|key| self.manifest.has(key));
+        self.bindings.retain(|_, a| self.manifest.has(a));
+        self.options = plugin
+            .studio
+            .options
+            .iter()
+            .map(|(k, c)| {
+                let value = self
+                    .options
+                    .get(k)
+                    .filter(|v| c.values.contains(v))
+                    .unwrap_or(&c.values[0]);
+                (k.clone(), value.clone())
+            })
+            .collect();
+    }
     fn allows(&self, action: &str) -> bool {
         self.manifest.has(action) && (!SENSITIVE.contains(&action) || self.grants.contains(action))
     }
     fn validate(&self) -> Result<()> {
         self.manifest.validate()?;
-        if self.port < 1024 || uuid::Uuid::parse_str(&self.token).is_err() || self.revision == 0 {
+        let pairing_ok = if self.source == Some(Kind::Native) {
+            self.port == 0 && self.token.is_empty()
+        } else {
+            self.port >= 1024 && uuid::Uuid::parse_str(&self.token).is_ok()
+        };
+        if !pairing_ok || self.revision == 0 {
             return Err("配对资料损坏，未覆盖原文件".into());
         }
         if self
@@ -169,6 +158,9 @@ pub(crate) struct Pairing {
 #[derive(Serialize)]
 pub(crate) struct Entry {
     manifest: Manifest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    studio: Option<&'static Studio>,
+    options: Bindings,
     revision: u64,
     bindings: Bindings,
     grants: Grants,
@@ -182,13 +174,17 @@ impl Entry {
         let online = hub.filter(|h| h.live());
         Self {
             manifest: p.manifest.clone(),
+            studio: p.plugin().map(|plugin| &plugin.studio),
+            options: p.options.clone(),
             revision: p.revision,
             bindings: p.bindings.clone(),
             grants: p.grants.clone(),
             live: online.is_some(),
             selected: online.and_then(|h| h.selected.clone()),
             slots: std::array::from_fn(|i| online.and_then(|h| h.summary(i))),
-            notice: online.and_then(|h| h.notice.clone()),
+            notice: hub
+                .filter(|h| p.source == Some(Kind::Native) || h.live())
+                .and_then(|h| h.notice.clone()),
         }
     }
 }
@@ -198,6 +194,7 @@ pub(crate) struct Registry {
     profiles: Vec<Profile>,
     runtime: Option<Runtime>,
     broken: bool,
+    bundled: bool,
 }
 impl Registry {
     pub(crate) fn open(dir: &Path) -> Self {
@@ -221,10 +218,29 @@ impl Registry {
         let loaded = load();
         Self {
             broken: loaded.is_err(),
+            bundled: false,
             path,
             profiles: loaded.unwrap_or_default(),
             runtime: None,
         }
+    }
+    pub(crate) fn with_plugins(mut self) -> Self {
+        self.bundled = true;
+        // 目录预设使用修订号 0。浏览、添加草稿不创建端口、配对凭据或配置文件。
+        for plugin in catalog() {
+            if let Some(p) = self
+                .profiles
+                .iter_mut()
+                .find(|p| p.manifest.id == plugin.manifest.id)
+            {
+                if p.source == Some(plugin.studio.runtime) {
+                    p.reconcile(plugin);
+                }
+            } else {
+                self.profiles.push(Profile::preset(plugin));
+            }
+        }
+        self
     }
     fn writable(&self) -> Result<()> {
         if self.broken {
@@ -251,7 +267,8 @@ impl Registry {
                 file.as_file()
                     .set_permissions(fs::Permissions::from_mode(0o600))?;
             }
-            file.write_all(&serde_json::to_vec_pretty(&next)?)?;
+            let saved: Vec<_> = next.iter().filter(|p| p.revision != 0).collect();
+            file.write_all(&serde_json::to_vec_pretty(&saved)?)?;
             file.as_file().sync_all()?;
             file.persist(&self.path).map_err(|e| e.error)?;
             Ok(())
@@ -269,29 +286,32 @@ impl Registry {
     }
     pub(crate) fn list(&self) -> Result<Vec<Entry>> {
         self.writable()?;
-        Ok(self.profiles.iter().map(|p| self.entry(p)).collect())
+        Ok(self
+            .profiles
+            .iter()
+            .filter(|p| p.source.is_none() || p.plugin().is_some())
+            .map(|p| self.entry(p))
+            .collect())
     }
     pub(crate) fn register(&mut self, manifest: Manifest) -> Result<Entry> {
         manifest.validate()?;
-        if self.profiles.len() >= 64 {
-            return Err("社区 Agent 已达 64 个，请移除不用的项目".into());
+        if self.profiles.iter().filter(|p| p.source.is_none()).count() >= 64 {
+            return Err("手动导入的社区 Agent 已达 64 个，请移除不用的项目".into());
         }
         if self.profiles.iter().any(|p| p.manifest.id == manifest.id) {
             return Err("该 Agent 已添加。如需更换，请先停用并移除原项".into());
         }
-        let port = TcpListener::bind(("127.0.0.1", 0))
-            .and_then(|s| s.local_addr())
-            .map_err(|_| "无法分配本机端口")?
-            .port();
-        let p = Profile {
+        let mut p = Profile {
             manifest,
-            port,
-            token: uuid::Uuid::new_v4().to_string(),
+            source: None,
+            options: Bindings::new(),
+            port: 0,
+            token: String::new(),
             bindings: Bindings::new(),
             grants: Grants::new(),
-            revision: 1,
+            revision: 0,
         };
-        p.validate()?;
+        p.initialize()?;
         let entry = Entry::from(&p, None);
         let mut next = self.profiles.clone();
         next.push(p);
@@ -305,25 +325,42 @@ impl Registry {
         }
         let mut next = self.profiles.clone();
         next.retain(|p| p.manifest.id != id);
+        if let Some(plugin) = bundled::find(id).filter(|_| self.bundled) {
+            next.push(Profile::preset(plugin));
+        }
         self.save(next)
     }
     pub(crate) fn pair(&self, id: &str) -> Result<Pairing> {
         if self.active(id).is_none() {
-            return Err("请先在首页启用这个 Agent".into());
+            return Err("请先切换到这个 Agent 所在层".into());
         }
         let p = self.profile(id)?;
+        if p.source == Some(Kind::Native) {
+            return Err("随附适配器无需外部配对".into());
+        }
         Ok(Pairing {
             agent_id: id.into(),
             port: p.port,
             token: p.token.clone(),
         })
     }
-    pub(crate) fn configure(
+    #[cfg(test)]
+    fn configure(
         &mut self,
         id: &str,
         revision: u64,
         bindings: Bindings,
         grants: Grants,
+    ) -> Result<Entry> {
+        self.configure_with_options(id, revision, bindings, grants, None)
+    }
+    pub(crate) fn configure_with_options(
+        &mut self,
+        id: &str,
+        revision: u64,
+        bindings: Bindings,
+        grants: Grants,
+        options: Option<Bindings>,
     ) -> Result<Entry> {
         let p = self.profile(id)?;
         if p.revision != revision {
@@ -334,7 +371,23 @@ impl Registry {
             .iter_mut()
             .find(|p| p.manifest.id == id)
             .ok_or("该 Agent 已移除")?;
-        p.revision = revision.checked_add(1).ok_or("修订号溢出")?;
+        if let Some(values) = options {
+            if values.len() != p.options.len()
+                || values.iter().any(|(key, v)| {
+                    !p.plugin()
+                        .and_then(|plugin| plugin.studio.options.get(key))
+                        .is_some_and(|c| c.values.contains(v))
+                })
+            {
+                return Err("插件设置选项无效".into());
+            }
+            p.options = values;
+        }
+        if revision == 0 {
+            p.initialize()?;
+        } else {
+            p.revision = revision.checked_add(1).ok_or("修订号溢出")?;
+        }
         p.bindings = bindings;
         p.grants = grants;
         p.validate()?;
@@ -363,10 +416,29 @@ impl Registry {
         if id == self.runtime.as_ref().map(|r| r.id.as_str()) {
             return commit();
         }
-        let next = id
-            .map(|id| Runtime::start(self.profile(id)?.clone()))
-            .transpose()?;
+        let mut initialized = None;
+        let next = if let Some(id) = id {
+            let mut p = self.profile(id)?.clone();
+            if p.source.is_some() && p.plugin().is_none() {
+                return Err("插件已移除或不支持当前平台".into());
+            }
+            if p.revision == 0 {
+                p.initialize()?;
+                let mut profiles = self.profiles.clone();
+                *profiles
+                    .iter_mut()
+                    .find(|item| item.manifest.id == id)
+                    .ok_or("未找到插件")? = p.clone();
+                initialized = Some(profiles);
+            }
+            Some(Runtime::start(p)?)
+        } else {
+            None
+        };
         let saved = commit()?;
+        if let Some(profiles) = initialized {
+            self.save(profiles)?;
+        }
         self.runtime = next;
         if let Some(r) = &self.runtime {
             r.activate();

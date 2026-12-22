@@ -2,6 +2,9 @@
 use super::{BTreeMap, Layer, Layout, Result, Value, LIMIT};
 
 pub(super) type Hints = BTreeMap<String, u8>;
+pub(super) fn extension(id: &str) -> bool {
+    id == "deepseek" || crate::community::external(Some(id)).is_some()
+}
 const TARGETS: [&str; 4] = ["", "codex-desktop", "workbuddy", "claude-desktop"];
 pub(super) const SYSTEM: [&str; 14] = ["play-pause", "previous", "next", "bright+", "bright-", "wheel-up", "wheel-down", "wheel-left", "wheel-right", "lock-win", "shot-win", "lock-mac", "shot-mac", "sleep"];
 const MEDIA: [&str; 4] = ["off", "vol+", "vol-", "mute"];
@@ -38,13 +41,20 @@ pub(super) fn pack(layout: &Layout, hints: &Hints) -> Result<Vec<u8>> {
         layout.layers.len() as u8,
     ]);
     for l in &layout.layers {
+        let target = if extension(&l.agent) { 4 } else {
+            TARGETS.iter().position(|&s| s == l.agent).ok_or(INVALID)? as u8
+        };
         out.extend([
-            TARGETS.iter().position(|&s| s == l.agent).ok_or(INVALID)? as u8,
+            target,
             l.enabled as u8 + 2 * l.sessions as u8,
         ]);
         out.extend(unhex(&l.color[1..])?);
         out.push(l.name.len() as u8);
         out.extend(l.name.as_bytes());
+        if target == 4 {
+            out.push(l.agent.len() as u8);
+            out.extend(l.agent.as_bytes());
+        }
         out.push(l.keys.len() as u8);
         for idx in 0..46 {
             let Some(steps) = l.keys.get(&slot(idx)) else {
@@ -109,7 +119,7 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<(Layout, Hints)> {
     let mut hints = Hints::new();
     let mut layers = Vec::new();
     for _ in 0..count {
-        let agent = TARGETS.get(r.byte()? as usize).ok_or(INVALID)?.to_string();
+        let target = r.byte()?;
         let mask = r.byte()?;
         let color = format!("#{:02X}{:02X}{:02X}", r.byte()?, r.byte()?, r.byte()?);
         let n = r.byte()?;
@@ -119,6 +129,14 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<(Layout, Hints)> {
         let name = std::str::from_utf8(r.take(n as usize)?)
             .map_err(|_| INVALID)?
             .to_owned();
+        let agent = if target == 4 {
+            let n = r.byte()? as usize;
+            let id = std::str::from_utf8(r.take(n)?).map_err(|_| INVALID)?;
+            if !extension(id) { return Err(INVALID.into()); }
+            id.to_string()
+        } else {
+            TARGETS.get(target as usize).ok_or(INVALID)?.to_string()
+        };
         let mut keys = BTreeMap::new();
         let entries = r.byte()?;
         if entries > 46 {

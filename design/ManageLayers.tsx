@@ -11,7 +11,7 @@ import { ArrowUUpLeft } from "./icons";
 import { Modal } from "../src/Modal";
 import type { ManageLayersProps } from "../src/LayersPage";
 import { ArrowCounterClockwiseIcon as Restore } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
-import { agentNames, bytes, changeAvailability, exportFile, layerPresets, reorder, type Layer } from "../src/layers";
+import { agentLabel, bytes, changeAvailability, exportFile, layerPresets, reorder, type Layer } from "../src/layers";
 import { KeyMap } from "./AddLayer";
 import "./manage-layers.css";
 
@@ -31,8 +31,8 @@ function copyName(layers:Layer[],name:string) {
 }
 const valid=(name:string)=>name.trim() && bytes(name.trim())<=48 && !/[\u0000-\u001f\u007f-\u009f]/.test(name);
 const tint=(l:Layer)=>({"--lm-accent":l.color==="#FFFFFF"?"#c0c8d6":l.color} as CSSProperties);
-const summary=(layer:Layer)=>layer.agent?agentNames[layer.agent]+(layer.sessions?" · 六个会话键":" · 功能键"):
-  Object.keys(layer.keys).length?"通用快捷键":"尚未分配动作";
+const summary=(layer:Layer)=>layer.agent?agentLabel(layer.agent)+(layer.sessions?" · 六个会话键":" · 功能键"):
+  layer.sessions?"外部会话 · 六个会话键":Object.keys(layer.keys).length?"通用快捷键":"尚未分配动作";
 
 export function ManageLayers(props:ManageLayersProps & {website?:boolean}){
   const query=props.website?null:new URLSearchParams(window.parent.location.search).get("manage")?.toUpperCase();
@@ -102,7 +102,7 @@ export function ManageLayers(props:ManageLayersProps & {website?:boolean}){
     if(!preset || atDefault)return;
     patch(pos,{sessions:preset.sessions,keys:structuredClone(preset.keys)});
     ask(null);
-    say("已恢复 "+agentNames[layer.agent]+" 默认配置");
+    say("已恢复 "+agentLabel(layer.agent)+" 默认配置");
   }
   function duplicate(){
     if(full)return;
@@ -158,7 +158,7 @@ export function ManageLayers(props:ManageLayersProps & {website?:boolean}){
         {mode==="C" && (i===0?<Home aria-label="开机默认"/>:!item.enabled?<small>停用</small>:null)}
       </button>
       {mode==="B" && <>{nameField(i)}{color(i)}
-        <button className="lm-kind" title={summary(item)} onClick={()=>focus(i)}>{agentNames[item.agent]}</button>
+        <button className="lm-kind" title={summary(item)} onClick={()=>focus(i)}>{!item.agent && item.sessions?"外部会话":agentLabel(item.agent)}</button>
         <button className="lm-home" aria-label={"第 "+(i+1)+" 层设为开机默认"} title={i===0?"开机默认":item.enabled?"移至首位，设为开机默认":"请先启用此层"}
           aria-pressed={i===0} disabled={!item.enabled || !i} onClick={()=>move(i,0)}><Home weight={!i?"fill":"regular"}/></button>
         {enable(i)}</>}

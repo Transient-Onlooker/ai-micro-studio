@@ -7,6 +7,33 @@ use std::{
     time::{Duration, Instant},
 };
 
+// 即使没有随附本机插件，默认 CI 也编译并运行开发模板，防止 SDK 漂移。
+#[path = "../../../docs/plugin-template/adapter.rs"]
+mod template;
+
+#[test]
+fn template_can_publish_and_stop_without_a_device() {
+    let plugin = Plugin {
+        manifest: sample(),
+        studio: serde_json::from_str(include_str!("../../../docs/plugin-template/studio.json"))
+            .unwrap(),
+    };
+    plugin.validate().unwrap();
+    let mut p = Profile::preset(&plugin);
+    p.initialize().unwrap();
+    let runtime = Runtime::native(p, template::run).unwrap();
+    let mut ctrl = Controller::new(runtime.hub.clone());
+    assert_eq!(ctrl.frame().unwrap(), ("000000".into(), 0));
+    runtime.activate();
+    let limit = Instant::now() + Duration::from_secs(3);
+    while ctrl.frame().unwrap() != ("110000".into(), 1) {
+        assert!(Instant::now() < limit);
+        thread::sleep(Duration::from_millis(10));
+    }
+    drop(runtime);
+    assert_eq!(ctrl.frame().unwrap(), ("000000".into(), 0));
+}
+
 fn sample() -> Manifest {
     serde_json::from_value(json!({
         "id":"openclaw","name":"OpenClaw","author":"Community","version":"0.2.0","sdkVersion":"0.2",
@@ -40,6 +67,125 @@ fn bindings(rows: &[(&str, &str)]) -> Bindings {
 }
 fn grants(keys: &[&str]) -> Grants {
     keys.iter().map(|s| s.to_string()).collect()
+}
+
+#[test]
+#[ignore = "先按 docs/plugins.md 创建 studio-demo 开发目录"]
+fn generated_folder_template() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = Registry::open(tmp.path()).with_plugins();
+    let id = "studio-demo";
+    assert!(r
+        .list()
+        .unwrap()
+        .iter()
+        .any(|e| e.manifest.id == id && e.revision == 0 && e.studio.is_some()));
+    assert!(!r.path.exists());
+    assert!(r
+        .switch(Some("community-studio-demo"), || Err::<(), _>(
+            "取消".into()
+        ))
+        .is_err());
+    assert!(r.runtime.is_none() && !r.path.exists());
+    r.switch(Some("community-studio-demo"), || Ok(())).unwrap();
+    assert!(r.pair(id).is_err());
+    let mut c = r.controller(id).unwrap();
+    let wait = |c: &mut Controller, frame: &str, slot: usize| {
+        let end = Instant::now() + Duration::from_secs(3);
+        while c.frame().unwrap() != (frame.to_string(), slot) {
+            assert!(Instant::now() < end, "未收到 {frame} / {slot}");
+            thread::sleep(Duration::from_millis(10));
+        }
+    };
+    wait(&mut c, "110000", 1);
+    assert!(c.input("K02", true, Duration::ZERO).unwrap());
+    wait(&mut c, "110000", 2);
+    assert!(r
+        .configure_with_options(
+            id,
+            1,
+            Bindings::new(),
+            Grants::new(),
+            Some(bindings(&[("display", "无效值")]))
+        )
+        .is_err());
+    r.configure_with_options(
+        id,
+        1,
+        Bindings::new(),
+        Grants::new(),
+        Some(bindings(&[("display", "运行中")])),
+    )
+    .unwrap();
+    wait(&mut c, "220000", 2);
+    r.switch(None, || Ok(())).unwrap();
+    assert_eq!(c.frame().unwrap(), ("000000".into(), 0));
+    assert!(c.input("K02", true, Duration::ZERO).is_err());
+    let r = Registry::open(tmp.path()).with_plugins();
+    assert_eq!(r.profile(id).unwrap().options["display"], "运行中");
+}
+
+#[test]
+fn bundled_discovery_preserves_manual_profiles_and_lazy_pairing() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut r = Registry::open(dir.path()).with_plugins();
+    let item = r
+        .list()
+        .unwrap()
+        .into_iter()
+        .find(|e| e.manifest.id == "openclaw")
+        .unwrap();
+    assert!(item.studio.is_some() && item.revision == 0 && item.grants.is_empty());
+    assert!(!r.path.exists() && r.runtime.is_none());
+    assert!(r.pair("openclaw").is_err());
+    r.switch(Some("community-openclaw"), || Ok(())).unwrap();
+    let key = r.pair("openclaw").unwrap().token;
+    let profiles: Vec<Profile> = serde_json::from_slice(&fs::read(&r.path).unwrap()).unwrap();
+    assert_eq!(profiles.len(), 1);
+    r.switch(None, || Ok(())).unwrap();
+    let mut r = Registry::open(dir.path()).with_plugins();
+    r.switch(Some("community-openclaw"), || Ok(())).unwrap();
+    assert_eq!(r.pair("openclaw").unwrap().token, key);
+    r.switch(None, || Ok(())).unwrap();
+    r.remove("openclaw").unwrap();
+    assert_eq!(r.profile("openclaw").unwrap().revision, 0);
+    r.switch(Some("community-openclaw"), || Ok(())).unwrap();
+    assert_ne!(r.pair("openclaw").unwrap().token, key);
+    let (_dir, old) = channel();
+    let old_token = old.pair("openclaw").unwrap().token;
+    let r = old.with_plugins();
+    assert_eq!(r.pair("openclaw").unwrap().token, old_token);
+    assert_eq!(
+        r.list()
+            .unwrap()
+            .iter()
+            .filter(|e| e.manifest.id == "openclaw")
+            .count(),
+        1
+    );
+    assert!(r.profile("openclaw").unwrap().source.is_none());
+}
+
+#[test]
+fn descriptors_reject_implicit_grants_and_keep_only_supported_bindings() {
+    let mut plugin = Plugin {
+        manifest: sample(),
+        studio: Studio::default(),
+    };
+    plugin.studio.bindings = bindings(&[("K08", "approve")]);
+    assert!(plugin.validate().is_err());
+    plugin.studio.bindings = bindings(&[("K01", "activate")]);
+    assert!(plugin.validate().is_err());
+    plugin.studio.bindings = bindings(&[("K12", "newSession")]);
+    plugin.validate().unwrap();
+    let mut p = Profile::preset(&plugin);
+    p.grants = grants(&["approve"]);
+    plugin.manifest.capabilities.remove("approve");
+    plugin.manifest.capabilities.remove("newSession");
+    p.reconcile(&plugin);
+    assert!(p.bindings.is_empty() && p.grants.is_empty());
+    plugin.studio.color = Some("invalid".into());
+    assert!(plugin.validate().is_err());
 }
 
 #[test]
@@ -141,6 +287,37 @@ fn stale_revision_forbidden_actions_and_revocation() {
     assert!(update(&r, view(2)).unwrap().is_null());
     assert!(c.input("K07", true, Duration::ZERO).is_err());
 }
+#[test]
+fn switching_layers_drops_frames_held_keys_and_pending_actions() {
+    let (_dir, mut r) = channel();
+    let mut other = sample();
+    other.id = "agent-2".into();
+    r.register(other).unwrap();
+    let mut first = r.controller("openclaw").unwrap();
+    update(&r, view(1)).unwrap();
+    assert_eq!(first.frame().unwrap(), ("240000".into(), 1));
+    assert!(first.input("K02", true, Duration::ZERO).unwrap());
+
+    r.switch(Some("community-agent-2"), || Ok(())).unwrap();
+    assert!(r.controller("openclaw").is_none());
+    assert!(first.input("K02", false, Duration::ZERO).is_err());
+    assert_eq!(first.frame().unwrap(), ("000000".into(), 0));
+    let mut second = r.controller("agent-2").unwrap();
+    assert_eq!(second.frame().unwrap(), ("000000".into(), 0));
+    let mut rows = view(1);
+    rows["sessions"][0]["code"] = json!(5);
+    assert!(update(&r, rows).unwrap().is_null());
+    assert_eq!(second.frame().unwrap(), ("540000".into(), 1));
+
+    r.switch(Some("community-openclaw"), || Ok(())).unwrap();
+    assert_eq!(second.frame().unwrap(), ("000000".into(), 0));
+    assert!(update(&r, view(1)).unwrap().is_null());
+    assert_eq!(
+        r.controller("openclaw").unwrap().frame().unwrap(),
+        ("240000".into(), 1)
+    );
+}
+
 #[test]
 fn stale_frames_held_input_and_detach_do_not_trigger_old_sessions() {
     let (_dir, r) = channel();

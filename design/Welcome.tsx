@@ -14,7 +14,7 @@ import {layerFlashMs} from "./light-scenes";
 import {setConnection,type Connection} from "./simulator";
 import "./welcome.css";
 
-const icons=[TerminalWindow,ChatCircleDots,Stack,Keyboard];
+const icons=[TerminalWindow,ChatCircleDots,Stack,Keyboard,Stack];
 const labels=["连接键盘","选择应用","体验键位"];
 type Props={s:SceneProps;practice:boolean;connection:Connection;close:()=>void};
 

@@ -5,7 +5,7 @@ import { Modal, Icon } from "./components";
 import { ShortcutEditor } from "./ShortcutEditor";
 import { saveHostAction } from "./layerBridge";
 import {
-  agentNames, controlLabel, encodeChord, decodeChord, media, systemOptions, stepLabel,
+  agentLabel, controlLabel, encodeChord, decodeChord, media, systemOptions, stepLabel,
   bytes, maxMacroSteps, type Layer, type Steps,
 } from "./layers";
 
@@ -205,7 +205,7 @@ export function LayerKeys({ layer, control, hosts, platform, config, change, add
     <p>正常使用时单击不会切换布局。深睡时轻触唤醒，松手后再双击或三击。</p>
   </div>;
   if (isSession(layer, control)) return <div className="l-hints">
-    <p>打开 {agentNames[layer.agent]} 的第 {Number(control.slice(1))} 个会话。要单独改键，请选「功能」。</p>
+    <p>打开 {layer.agent?agentLabel(layer.agent):"外部客户端"} 的第 {Number(control.slice(1))} 个会话。要单独改键，请选「功能」。</p>
     {onAgent && <button className="btn" onClick={onAgent}>应用设置 <Icon name="arrow" /></button>}
   </div>;
   const key = control.startsWith("K");

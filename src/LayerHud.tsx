@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { desktop, readConfig } from "./bridge";
 import { getLayers, type LayerSnapshot } from "./layerBridge";
-import { agentNames, type Layer } from "./layers";
+import { agentLabel, type Layer } from "./layers";
 import { positions, type Config } from "./model";
 import { actionLabel } from "./layerLabels";
 import "./layer-hud.css";
@@ -95,7 +95,7 @@ export default function LayerHud({ inheritTheme = false }: { inheritTheme?: bool
           <i style={{ backgroundColor: active.color }} />
           <span className="hud-number">第 {snapshot.layer} 层</span>
           <h1>{active.name}</h1>
-          {active.name !== agentNames[active.agent] && <span>{agentNames[active.agent]}</span>}
+          {active.name !== agentLabel(active.agent) && <span>{agentLabel(active.agent)}</span>}
           <span className="hud-mode">{active.sessions ? "六键会话" : "六键功能"}</span>
         </> : <h1>AI Micro · 键位速查</h1>}
       </div>

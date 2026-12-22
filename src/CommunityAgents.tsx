@@ -15,12 +15,15 @@ type Props = {
   panel: string | null;
   setPanel: (name: string | null) => void;
   saveError: string;
-  onActivate: (id: CommunityId | null) => Promise<boolean>;
+  layered?: boolean;
+  onActivate?: (id: CommunityId | null) => Promise<boolean>;
 };
 
 function pluginStatus(entry: CommunityEntry, enabled: boolean) {
   if (!desktop) return "浏览器预览";
-  return !enabled ? "未启用" : entry.live ? "已连接" : "等待插件连接";
+  if(!enabled)return "未启用";
+  if(entry.live)return "已连接";
+  return entry.studio?.runtime==="native"?"等待应用状态":"等待插件连接";
 }
 
 export function CommunityAgents(props: Props) {
@@ -32,13 +35,13 @@ export function CommunityAgents(props: Props) {
       const { id, name } = entry.manifest;
       const enabled = active === communityId(id);
       return <div className={`agent-row community-row${enabled ? " active" : ""}`} key={id}>
-        <div className="agent-avatar" aria-hidden="true">{[...name][0].toUpperCase()}</div>
+        <div className="agent-avatar" aria-hidden="true" style={entry.studio?.symbol?{fontSize:13}:undefined}>{entry.studio?.symbol || [...name][0].toUpperCase()}</div>
         <div className="community-label">
           <div className="agent-name" title={name}>{name}</div>
-          <div className="agent-caption">社区插件 · {pluginStatus(entry, enabled)}</div>
+          <div className="agent-caption">{entry.studio?.runtime==="native"?"随附适配器":entry.studio?"外部适配器":"手动导入"} · {pluginStatus(entry, enabled)}</div>
         </div>
-        <button className="switch" role="switch" aria-label={`启用 ${name}`} aria-checked={enabled}
-          disabled={busy} onClick={() => void onActivate(enabled ? null : communityId(id))} />
+        {props.layered ? <span/> : <button className="switch" role="switch" aria-label={`启用 ${name}`} aria-checked={enabled}
+          disabled={busy} onClick={() => void onActivate?.(enabled ? null : communityId(id))} />}
         <button className="configure" aria-label={`配置 ${name}`} disabled={busy} onClick={() => configure(id)}>
           配置 <Icon name="arrow" />
         </button>
@@ -63,10 +66,11 @@ function manifestPreview(source: string) {
   catch (error) { return { error: (error as Error).message }; }
 }
 
-function AddAgent({ community, onAdded, onClose }: {
-  community: Props["community"]; onAdded: (id: string) => void; onClose: () => void;
+export function AddAgent({ community, onAdded, onClose, selecting }: {
+  community: Props["community"]; selecting?: boolean; onAdded: (id: string) => void; onClose: () => void;
 }) {
-  const [custom, setCustom] = useState(false);
+  const hasOpenClaw=community.entries.some(e=>e.manifest.id===openClaw.id && e.studio);
+  const [custom, setCustom] = useState(hasOpenClaw);
   const [source, setSource] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,16 +97,16 @@ function AddAgent({ community, onAdded, onClose }: {
   return <Modal title="添加 Agent" className="community-dialog" onClose={() => !busy && onClose()} actions={<>
     <button className="btn" disabled={busy} onClick={onClose}>取消</button>
     <button className="btn primary" disabled={!manifest || busy} onClick={() => void add()}>
-      {exists ? "查看已有配置" : "确认添加"}
+      {exists ? selecting ? "选择这个 Agent" : "查看已有配置" : "确认添加"}
     </button>
   </>}>
     <div className="community-content">
       <PreviewNotice />
-      <div className="community-tabs" role="group" aria-label="添加方式">
+      {!hasOpenClaw && <div className="community-tabs" role="group" aria-label="添加方式">
         {["OpenClaw 示例", "导入描述文件"].map((label, index) =>
           <button key={label} aria-pressed={custom === !!index} disabled={busy}
             onClick={() => { setCustom(!!index); setError(""); }}>{label}</button>)}
-      </div>
+      </div>}
       {custom ? <>
         <div className="community-line">
           <label htmlFor="manifest-input">选择或粘贴 manifest.json</label>
@@ -247,8 +251,9 @@ function Grants({ manifest, draft, change }: {
   </>;
 }
 
-function ManageAgent({ community, active, busy, setPanel, entry, onActivate, saveError }: Props & { entry: CommunityEntry }) {
+function ManageAgent({ community, layered, active, busy, setPanel, entry, onActivate, saveError }: Props & { entry: CommunityEntry }) {
   const { manifest } = entry;
+  const native=entry.studio?.runtime==="native";
   const enabled = active === communityId(manifest.id);
   const [tab, setTab] = useState(0);
   const [draft, setDraft] = useState<CommunitySettings & { revision: number } | null>(null);
@@ -264,7 +269,7 @@ function ManageAgent({ community, active, busy, setPanel, entry, onActivate, sav
   };
   const change = (settings: CommunitySettings) => {
     setError("");
-    setDraft({ ...settings, revision: draft?.revision ?? entry.revision });
+    setDraft({ options:draft?.options??entry.options, ...settings, revision: draft?.revision ?? entry.revision });
   };
   async function submit() {
     if (locked) return;
@@ -272,20 +277,20 @@ function ManageAgent({ community, active, busy, setPanel, entry, onActivate, sav
     try {
       if (confirm === "remove") await community.remove(manifest.id);
       else if (!confirm && draft) await community.configure(manifest.id, draft.revision,
-        { bindings: draft.bindings, grants: draft.grants });
+        { bindings: draft.bindings, grants: draft.grants, options:draft.options });
       setPanel(null);
     } catch (e) { setError(String(e)); setPending(false); }
   }
   const label = confirm === "remove" ? "确认移除" : confirm ? "放弃修改" : draft ? "保存" : "完成";
   return <Modal title={manifest.name} className="community-dialog" onClose={close} actions={<>
-    {!confirm && tab === 0 && <button className="btn community-remove" disabled={enabled || locked || !!draft}
-      title={enabled ? "请先停用这个 Agent" : undefined} onClick={() => setConfirm("remove")}>移除 Agent</button>}
+    {!confirm && tab === 0 && entry.revision>0 && <button className="btn community-remove" disabled={enabled || locked || !!draft}
+      title={enabled ? "请先切换到其他 Agent" : undefined} onClick={() => setConfirm("remove")}>{entry.studio?"重置本机设置":"移除 Agent"}</button>}
     {(confirm || draft) && <button className="btn" disabled={locked} onClick={close}>{confirm ? "返回" : "取消"}</button>}
     <button className={confirm ? "btn community-danger" : "btn primary"} disabled={locked} onClick={() => void submit()}>{label}</button>
   </>}>
     <div className="community-content" key={confirm ?? tab}>
       {confirm ? <p>{confirm === "remove"
-        ? "移除后会清除这个 Agent 的配对信息、按键和权限。不会卸载外部插件。"
+        ? (entry.studio?"将恢复本机默认设置并清除配对与授权。插件仍可在添加层中选择。":"移除后会清除这个 Agent 的配对信息、按键和权限。不会卸载外部插件。")
         : "按键和权限的修改还没有保存，确定放弃吗？"}</p> : <>
         <PreviewNotice />
         <div className="community-tabs" role="group" aria-label="社区插件设置">
@@ -299,11 +304,20 @@ function ManageAgent({ community, active, busy, setPanel, entry, onActivate, sav
                 <strong className={enabled && entry.live ? "community-live" : ""}>{pluginStatus(entry, enabled)}</strong>
                 <p>{manifest.id} · v{manifest.version} · {manifest.author}</p>
               </div>
-              <button className="switch" role="switch" aria-label={`启用 ${manifest.name}`} aria-checked={enabled}
-                onClick={() => void onActivate(enabled ? null : communityId(manifest.id))} />
+              {!layered && <button className="switch" role="switch" aria-label={`启用 ${manifest.name}`} aria-checked={enabled}
+                onClick={() => void onActivate?.(enabled ? null : communityId(manifest.id))} />}
             </div>
-            {!enabled && <p>打开开关后将切换当前 Agent，再把配对信息交给本机插件。</p>}
-            {enabled && desktop && <Pairing id={manifest.id} />}
+            {entry.studio?.setup && <p className="community-note">{entry.studio.setup}</p>}
+            {native && <p>适配器随 Studio 编译，切入此层时运行，切离时停止。无需配对。</p>}
+            {Object.entries(entry.studio?.options??{}).map(([key,option])=>
+              <label key={key} className="community-line">{option.label}
+                <select value={(draft??entry).options?.[key]??option.values[0]} onChange={e=>change({
+                  bindings:(draft??entry).bindings,grants:(draft??entry).grants,
+                  options:{...(draft??entry).options,[key]:e.target.value},
+                })}>{option.values.map(v=><option key={v} value={v}>{v}</option>)}</select>
+              </label>)}
+            {!native && !enabled && !entry.studio?.setup && <p>{layered ? "在键盘中添加并保存该层，切换到这一层后可查看配对信息。" : "打开开关后将切换当前 Agent，再把配对信息交给本机插件。"}</p>}
+            {!native && enabled && desktop && <Pairing id={manifest.id} />}
             {entry.notice && <p role="status" className="community-note">{entry.notice}</p>}
             <Sessions entry={entry} enabled={enabled} />
             <p>{manifest.capabilities.openSession

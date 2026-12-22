@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { validCommunityId } from "./compactLayout";
 import { desktop } from "./bridge";
-import { agents, type CommunityId } from "./model";
+import { type CommunityId } from "./model";
 
 export const actionNames = {
   sessions: "会话列表", sessionStatus: "会话状态", openSession: "打开会话",
@@ -29,11 +30,20 @@ export type Manifest = {
   sdkVersion: "0.2";
   capabilities: Partial<Record<Capability, boolean>> & { sessions: true };
 };
+export interface PluginInfo {
+  runtime: "native" | "external";
+  symbol?: string | null;
+  color?: string | null;
+  setup?: string | null;
+  options: Record<string,{label:string;values:string[]}>;
+}
 export interface CommunitySettings {
+  options?: Record<string,string>;
   bindings: Record<string, string>;
   grants: string[];
 }
 export interface CommunityEntry extends CommunitySettings {
+  studio?: PluginInfo;
   manifest: Manifest;
   live: boolean;
   notice: string | null;
@@ -59,9 +69,7 @@ export function readManifest(source: string): Manifest {
   try { m = JSON.parse(source.replace(/^\uFEFF/, "")); }
   catch { throw Error("JSON 格式有误，请检查引号、逗号和括号"); }
   if (!onlyKeys(m, Object.keys(openClaw))) throw Error("只接受包含名称、作者、版本、ID 和能力的描述文件");
-  if (typeof m.id !== "string" || !/^[a-z][a-z0-9-]{0,47}$/.test(m.id) ||
-    m.id.startsWith("community-") || agents.some(a => a.id === m.id) ||
-    ["zcode", "codex", "claude", "community"].includes(m.id)) {
+  if (typeof m.id !== "string" || !validCommunityId(m.id)) {
     throw Error("请使用未被内置 Agent 占用的 ID，以小写字母开头，最多 48 个小写字母、数字或短横线");
   }
   if (!validLabel(m.name) || !validLabel(m.author)) throw Error("名称和作者必须为 1 至 64 个字符，首尾不能有空格");
@@ -133,6 +141,7 @@ export function useCommunity(active: string | null) {
     if (desktop) await invoke("community_remove", { id });
     sequence.current++;
     setEntries(previous => previous.filter(item => item.manifest.id !== id));
+    await refresh();
   }
   return { entries, error, refresh, register, configure, remove };
 }

@@ -1,0 +1,14 @@
+{
+  "device": "AI Micro",
+  "version": 1,
+  "kind": "layer",
+  "platform": "windows",
+  "content": {
+    "name": "OpenClaw",
+    "agent": "community-openclaw",
+    "enabled": true,
+    "sessions": true,
+    "color": "#22BF95",
+    "keys": {}
+  }
+}

@@ -41,7 +41,7 @@ test("预设和换机配置独立，开机首层必须启用，六层范围内�
   assert.deepEqual(checkedDraft(incomplete), incomplete);
   assert.throws(() => checkedLayout(incomplete));
   assert.throws(() => exportFile("backup", incomplete, "windows"));
-  assert.throws(() => checkedLayer({ ...defaults[3], sessions:true }));
+  assert(checkedLayer({ ...defaults[4], sessions:true }));
   const black = checkedLayout({ ...base, brightness:0, layers:six });
   assert.equal(black.layers.length,6);
   assert.equal(black.brightness,0);
@@ -50,6 +50,25 @@ test("预设和换机配置独立，开机首层必须启用，六层范围内�
 const codec = await import("data:text/javascript;base64," + Buffer.from(buildSync({
   absWorkingDir: directory, entryPoints:["./compactLayout.ts"], bundle:true, write:false, format:"esm",
 }).outputFiles[0].contents).toString("base64"));
+test("AML2 扩展层按 ID 区分并保留匿名会话层，拒绝冒用和损坏的 ID",()=>{
+  const ids=["codex-desktop","workbuddy","claude-desktop","community-openclaw","deepseek","community-agent-2"];
+  const layers=ids.map(agent=>({...defaults[0],name:"同名",agent}));
+  const layout=checkedLayout({...initialLayout(),layers});
+  const bytes=codec.encodeCompact(layout);
+  assert.deepEqual(codec.decodeDevice(bytes).layout,layout);
+  const start=Buffer.from(bytes).indexOf("community-openclaw");
+  assert.equal(bytes[start-1],18);
+  assert.equal(bytes[start-13],4);
+  for(const n of [0,1,59,255]){
+    const bad=bytes.slice();bad[start-1]=n;
+    assert.throws(()=>codec.decodeDevice(bad));
+  }
+  for(const agent of ["community-openclaw","community-codex","community-aaa_","community-A","community-","community-community-x","community-"+ "a".repeat(49)]){
+    assert.throws(()=>checkedLayout({...layout,layers:[...layers.slice(0,5),{...defaults[0],agent}]}));
+  }
+  const anonymous=checkedLayout({...initialLayout(),layers:[{...defaults[4],sessions:true}]});
+  assert.deepEqual(codec.decodeDevice(codec.encodeCompact(anonymous)).layout,anonymous);
+});
 test("AML2 兼容旧版 JSON，电脑动作只传 UUID 与类型，保留中文层名和各触发动作",()=>{
   const layout=checkedLayout({...initialLayout(),layers:[{...defaults[0],name:"设计工具",keys:{
     K07:[id],"K08:double":["mute"],"K13:hold":["01000000000000",5000,"02040500000000"],
@@ -122,6 +141,82 @@ test("校验 HID 左右修饰键、输入编号、宏顺序、延时、大小和
   const ordered = { ...initialLayout(), layers:[defaults[3]] };
   assert(sameLayout(ordered,{...ordered,layers:[{...defaults[3],keys:Object.fromEntries(Object.entries(defaults[3].keys).reverse())}]}));
   assert(!sameLayout(ordered,{...ordered,brightness:20}));
+});
+
+test("添加社区 Agent 后预选新层，可同时添加 DeepSeek 和另一插件，不自动写设备",async t=>{
+  const bundle=await build({
+    absWorkingDir:directory, platform:"browser",format:"iife",bundle:true,write:false,jsx:"automatic",
+    loader:{".css":"empty"}, define:{"process.env.NODE_ENV":'"production"'},
+    plugins:[{name:"live",setup(b){
+      b.onResolve({filter:/^\.\/simulator$/},()=>({path:fileURLToPath(new URL("./studioLive.ts",import.meta.url))}));
+    }}],
+    stdin:{resolveDir:directory,loader:"tsx",contents:
+      'import {createRoot} from "react-dom/client"; import LayersApp from "./LayersApp";'+
+      'import {AddLayer} from "../design/AddLayer"; import {defaultConfig} from "./model";'+
+      'window.cfg=defaultConfig();const root=createRoot(document.getElementById("root"));window.unmount=()=>root.unmount();'+
+      'root.render(<LayersApp presentation={{AddLayer}}/>);'},
+  });
+  const dom=new JSDOM('<main id="root"></main>',{url:"https://layers.invalid/",runScripts:"outside-only"});
+  const w=dom.window,calls=[];
+  // 生产清单来自 Rust 构建产物。这里以插件元数据模拟 IPC，验证无需手动注册即可选层。
+  const plugins=[{manifest:{id:"agent-2",name:"第二插件"},slots:[],bindings:{},grants:[]},
+    ...Array.from({length:15},(_,i)=>({
+      manifest:{id:"ide-"+i,name:"示例 IDE "+i,capabilities:{sessions:true}},
+      studio:{runtime:"native",symbol:"ID",color:"#4680E8",setup:"随本机运行",options:{}},
+      revision:0,slots:[],bindings:{},grants:[]
+    }))];
+  Object.assign(w,{isTauri:true,TextEncoder,TextDecoder,structuredClone,__TAURI_INTERNALS__:{
+    invoke:async(name,args)=>{
+      calls.push(name);
+      if(name==="runtime_status")return {platform:"windows"};
+      if(name==="read_config")return w.cfg;
+      if(name==="community_list")return structuredClone(plugins);
+      if(name==="community_register"){
+        const entry={manifest:args.manifest,slots:[],bindings:{},grants:[]};
+        plugins.push(entry);return entry;
+      }
+      if(name==="get_layers")return {connected:true,layout:initialLayout(),layer:1,generation:2,epoch:3,message:"已连接"};
+      return [];
+    },
+  }});
+  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  t.after(()=>{w.unmount?.();w.close();});
+  w.eval(bundle.outputFiles[0].text);
+  async function click(query,label=""){
+    for(let i=0;i<30;i++){
+      await tick();
+      const button=[...w.document.querySelectorAll(query)].find(b=>!b.disabled&&b.textContent.includes(label));
+      if(button){button.click();await tick();return;}
+    }
+    assert.fail(query+label+" 未出现，"+w.document.body.textContent.slice(-300));
+  }
+  await click(".l-empty");
+  const search=w.document.querySelector(".al-search");
+  Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,"value").set.call(search,"ide-14");
+  search.dispatchEvent(new w.Event("input",{bubbles:true}));await tick();
+  await click(".al-option","示例 IDE 14");
+  assert.equal(w.document.querySelector(".al-option[aria-pressed=true] .al-badge").textContent,"ID");
+  assert.match(w.document.querySelector(".al-preview").textContent,/随本机运行/);
+  await click(".al-actions .primary");
+  assert(!calls.includes("community_register"));
+  const layer=JSON.parse(w.localStorage.getItem("ai-micro.unified.v1.draft")).layout.layers[1];
+  assert.equal(layer.agent,"community-ide-14");
+  assert.equal(layer.color,"#4680E8");
+  assert.deepEqual(Object.keys(layer).sort(),["agent","color","enabled","keys","name","sessions"]);
+  await click(".l-empty");
+  await click(".al-option","添加社区 Agent");
+  await click(".community-dialog button","确认添加");
+  assert.equal(w.document.querySelector(".al-option[aria-pressed=true] .al-name")?.textContent,"OpenClaw");
+  await click(".al-actions .primary");
+  for(const label of ["DeepSeek Harness","第二插件"]){
+    await click(".l-empty");
+    assert(![...w.document.querySelectorAll(".al-name")].some(n=>n.textContent==="OpenClaw"));
+    await click(".al-option",label);
+    await click(".al-actions .primary");
+  }
+  assert.equal(w.document.querySelectorAll(".l-layer").length,5);
+  assert(!calls.some(c=>["write_layers","community_pair","ensure_deepseek_plugin"].includes(c)));
 });
 
 const uiCode = buildSync({

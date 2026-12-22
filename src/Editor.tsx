@@ -108,7 +108,7 @@ export function Editor({
         <span className="spacer" />
         <button className="btn subtle" onClick={()=>guard(onIntegration)}>
           <Icon name="settings" />
-          接入设置
+          {agent==="deepseek" ? "检查并安装接入插件" : "接入设置"}
         </button>
       </div>
       <div className="config-workspace">

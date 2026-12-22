@@ -240,7 +240,7 @@ pub fn open_slot(app:&tauri::AppHandle,index:usize,id:&str)->Result<(),String>{o
 pub fn open_agent_slot(app:&tauri::AppHandle,agent:&str,index:usize,id:&str)->Result<(),String>{
     let state=app.state::<crate::State>();let service=state.bridge(agent)?;
     let check=||->Result<(),String>{
-        if state.store.lock().map_err(|_|"配置不可用")?.config.active_agent_id.as_deref()!=Some(agent){return Err("请先启用目标 Agent".into());}
+        if app.state::<crate::layers::Service>().current().as_deref()!=Some(agent){return Err("请先切换到目标 Agent 层".into());}
         let h=service.hub.lock().map_err(|_|"会话接入不可用")?;
         if !h.live() {return Err("会话桥未连接，请先完成 Agent 接入".into());}
         if !h.enabled() || h.bound_existing(index).as_deref()!=Some(id){return Err("该位置没有可用会话；新建请使用 K12".into());}Ok(())
@@ -259,6 +259,7 @@ impl Service {
         Self{hub:Arc::new(Mutex::new(Hub::load(dir,agent,true))),stop:Arc::new(AtomicBool::new(false)),error:Some("分层测试版暂未接入".into())}
     }
     pub fn for_agent(dir:&Path,agent:&str)->Self {Self::load(dir,agent,false)}
+    pub fn layered(dir:&Path,agent:&str)->Self {Self::load(dir,agent,true)}
     fn load(dir:&Path,agent:&str,layered:bool)->Self {
         if !crate::config::ENABLED_AGENTS.contains(&agent) {
             // 暂停开放时不监听桥端口，也不改写已有会话槽或接入凭据。

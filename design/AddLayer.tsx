@@ -5,6 +5,7 @@ import { CaretRightIcon as Next } from "@phosphor-icons/react/dist/csr/CaretRigh
 import { ArrowLeftIcon as Back } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { Check, Keyboard, ChatCircleDots, TerminalWindow, Stack } from "./icons";
 import { Modal } from "../src/Modal";
+import type { CommunityEntry } from "../src/community";
 import type { AddLayerProps } from "../src/LayersPage";
 import { bytes, layerPresets, needsStudioForAgent, type Layer } from "../src/layers";
 import { actionLabel } from "../src/layerLabels";
@@ -12,6 +13,12 @@ import "./add-layer.css";
 
 // 诊断入口可指定一次预选，底部加号仍使用原默认预设。
 export const SuggestedAgent=createContext<{agent:Layer["agent"];suggest:(id:Layer["agent"])=>void}>({agent:"",suggest:()=>{}});
+// 网页编辑器不读取桌面插件和配对信息。
+export const CommunityLayers=createContext<{
+  presets:Layer[];
+  entries:CommunityEntry[];
+  register:(done:(id:Layer["agent"])=>void)=>void;
+} | null>(null);
 const modes=[["A","快捷菜单"],["B","预设画廊"],["C","布局预览"]] as const;
 type Mode=typeof modes[number][0];
 // 常规预览固定使用键盘布局，只有显式的方案对比链接才显示切换器。
@@ -44,24 +51,32 @@ export function AddLayer({layers,config,platform,close,importLayer,place,website
   const comparison=modes.find(([id])=>id===requested)?.[0];
   const [mode,switchMode]=useState<Mode>(comparison??"C");
   const full=layers.length===6;
-  const presets=layerPresets(platform);
+  const plugins=useContext(CommunityLayers);
+  const presets=[...layerPresets(platform),...(plugins?.presets??[])];
   const blank=presets.find(l=>!l.agent && !Object.keys(l.keys).length)!;
   const office=presets.find(l=>!l.agent && Object.keys(l.keys).length)!;
   // 以草稿绑定为准。停用和改名不会解除绑定，通用快捷键预设可以重复添加。
   const bound=new Set(layers.map(l=>l.agent));
   const available=presets.filter(l=>l.agent && !bound.has(l.agent));
+  const metadata=new Map(plugins?.entries.map(entry=>["community-"+entry.manifest.id,entry]));
+  const [query,search]=useState("");
   const entries=[blank,office,...available].map(item=>{
+    const plugin=metadata.get(item.agent);
     const Glyph=item===blank?Plus:item===office?Keyboard:item.agent==="codex-desktop"?TerminalWindow:
       item.agent==="workbuddy"?ChatCircleDots:Stack;
     const desc=website&&needsStudioForAgent(item.agent)?"需 Studio":item===blank?"从空白开始":item===office?"复制、粘贴、音量":"六个会话键";
-    return {id:item.agent||item.name,item,Glyph,desc};
+    const label=plugin?.manifest.name??item.name;
+    return {id:item.agent||item.name,item,Glyph,label,plugin,
+      desc:plugin ? (plugin.studio?.runtime==="native"?"随 Studio 运行":"需外部适配器") : desc};
   });
   const {agent,suggest}=useContext(SuggestedAgent);
   const [chosen,select]=useState<string|null>(()=>available.some(p=>p.agent===agent)?agent:null);
   useLayoutEffect(()=>{if(agent)suggest("");},[agent,suggest]);
   const [fields,store]=useState<Record<string,{name:string;color:string}>>({});
   const [target,chooseTarget]=useState(-1);
-  const active=chosen??(mode==="C"?office.name:null);
+  const filter=query.trim().toLowerCase();
+  const visible=entries.filter(e=>!filter || (e.label+" "+e.id).toLowerCase().includes(filter));
+  const active=filter ? visible.find(e=>e.id===chosen)?.id??visible[0]?.id??null : chosen??(mode==="C"?office.name:null);
   const entry=entries.find(option=>option.id===active);
   const source=entry?.item;
   const form=source && active!==null?(fields[active]??{name:suggestedName(source.name,layers),color:source.color}):null;
@@ -91,19 +106,27 @@ export function AddLayer({layers,config,platform,close,importLayer,place,website
     place({...source,...form,name:form.name.trim()},full?target:layers.length);
   };
   const choices=<div className="al-choices">
-    {entries.map(({id,item,Glyph,desc})=><button key={id} type="button" className="al-option"
+    {(entries.length>6 || query) && <input className="al-search" type="search" placeholder="搜索名称或 Agent ID" aria-label="搜索 Agent"
+      value={query} onChange={e=>{search(e.target.value);chooseTarget(-1);}}/>}
+    {!visible.length && <small role="status">未找到可添加的层</small>}
+    {visible.map(({id,item,Glyph,desc,label,plugin})=><button key={id} type="button" className="al-option" title={label+" · "+(plugin?.manifest.id??desc)}
       style={accent(item.color)} onClick={()=>{select(id);chooseTarget(-1);}} aria-pressed={active===id}>
-      <span className="al-badge"><Glyph/></span>
-      <span className="al-name">{item.name}</span>
+      <span className="al-badge">{plugin?.studio?.symbol || <Glyph/>}</span>
+      <span className="al-name">{label}</span>
       <small>{desc}</small>
       {active===id?<Check/>:<Next/>}
     </button>)}
+    {plugins && <button type="button" className="al-option" style={accent("#22BF95")}
+      onClick={()=>plugins.register(id=>{if(!bound.has(id)){search("");select(id);chooseTarget(-1);}})}>
+      <span className="al-badge"><Plus/></span><span className="al-name">添加社区 Agent</span><small>导入描述文件</small><Next/>
+    </button>}
     <button type="button" className="al-option al-import" aria-label="从本地文件导入单层" onClick={importLayer}>
       <span className="al-badge"><Import/></span><span className="al-name">导入单层</span><small>本地 JSON 文件</small><Next/>
     </button>
   </div>;
   const preview=source && form?{...source,...form}:null;
-  const details=preview?.agent?"上排切换会话，其他键沿用应用设置":preview===null?"":source===blank?
+  const details=entry?.plugin ? (entry.plugin.studio?.setup ||
+    (entry.plugin.studio?.runtime==="native"?"保存并切到本层后运行适配器。":"请在应用设置里配对外部适配器。")) : preview?.agent?"上排切换会话，其他键沿用应用设置":preview===null?"":source===blank?
     "添加后点选按键，至少配置一个动作再保存":"旋钮调音量，摇杆控制方向";
   return <Modal title={full?"替换层":"添加层"} className={"l-dialog al-dialog al-"+mode+(full?" al-full":"")} onClose={close}>
     {comparison && <div className="al-picker" role="group" aria-label="新增层交互方案" ref={header}>

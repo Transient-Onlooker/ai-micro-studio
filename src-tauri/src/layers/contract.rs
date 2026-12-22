@@ -8,6 +8,23 @@ use std::{
 };
 
 #[test]
+fn compact_check_needs_an_advertised_capability_on_both_transports() {
+    let caps = [json!("layer-check-v1")];
+    assert_eq!(LayerProbe::negotiate(false, &[]), LayerProbe::LegacyUsb);
+    assert_eq!(LayerProbe::negotiate(false, &caps), LayerProbe::Compact);
+    assert_eq!(LayerProbe::negotiate(true, &[]), LayerProbe::LegacyBle);
+    assert_eq!(LayerProbe::negotiate(true, &caps), LayerProbe::Compact);
+    assert_eq!(LayerProbe::Compact.interval(), Duration::from_millis(200));
+    assert_eq!(LayerProbe::LegacyBle.interval(), Duration::from_millis(600));
+    assert_eq!(parse_layer_epoch("AMCHK\tFFFFFFFF").unwrap(), u32::MAX);
+    for bad in ["AMCHK\t01","AMCHK\t0000Z001","AMCHK\t+0000001","AMCHK\t000000000","AMSTATUS\t00000001"] {
+        assert!(parse_layer_epoch(bad).is_err());
+    }
+    for msg in ["AMCHK","AMCHK\tFFFFFFFF"] {
+        assert_eq!(protocol::packets(msg).unwrap().len(), 1);
+    }
+}
+#[test]
 fn channel_identifies_even_an_empty_layout() {
     let parse = |value: &serde_json::Value| Device::parse(&format!("AMSTATUS\t{value}"));
     let mut status = json!({"layer":1,"generation":0,"epoch":1,"configSize":0,"configCrc":0,"synced":false});
@@ -111,6 +128,29 @@ fn example() -> Layout {
     draft
 }
 #[test]
+fn agent_layers_keep_distinct_ids_after_rename_and_reorder() {
+    let mut layout = Layout::default();
+    for agent in ["community-openclaw", "deepseek", "community-agent-2", "workbuddy", "claude-desktop"] {
+        let mut layer = layout.layers[0].clone();
+        layer.name = "同名".into();
+        layer.agent = agent.into();
+        layout.layers.push(layer);
+    }
+    layout.layers.swap(1,3);
+    let bytes = compact::pack(&layout,&Hints::new()).unwrap();
+    assert_eq!(compact::unpack(&bytes).unwrap().0,layout);
+    let id = bytes.windows(17).position(|s| s == b"community-agent-2").unwrap();
+    for n in [0,1,59,255] {
+        let mut broken = bytes.clone();
+        broken[id-1] = n;
+        assert!(compact::unpack(&broken).is_err());
+    }
+    for invalid in ["community-openclaw","community-codex","community-","community-A","community-a/b","community-claude-desktop"] {
+        layout.layers[1].agent = invalid.into();
+        assert!(layout.encode().is_err());
+    }
+}
+#[test]
 fn only_supported_layouts_pass() {
     let draft = example();
     assert!(draft.encode().is_ok());
@@ -122,7 +162,7 @@ fn only_supported_layouts_pass() {
     assert!(bad.encode().is_err());
     let mut bad = draft.clone();
     bad.layers.last_mut().unwrap().sessions = true;
-    assert!(bad.encode().is_err());
+    assert!(bad.encode().is_ok()); // 匿名会话层允许独立 HID 客户端控制六键。
     let mut bad = draft;
     bad.layers[0]
         .keys
@@ -174,7 +214,7 @@ fn stale_ui_and_late_input_are_rejected() {
         generation: 4,
         synced: true,
         layout_codec: 0,
-        system_actions: 0,
+        system_actions: 0, agent_layers: 0,
         config_size: 0,
         config_crc: 0,
     };
@@ -258,6 +298,9 @@ impl Bridge {
     }
 }
 impl Port for Bridge {
+    fn layer_epoch(&mut self) -> Result<u32> {
+        parse_layer_epoch(&self.exchange("AMCHK")?)
+    }
     fn status(&mut self) -> Result<Device> {
         Device::parse(&self.exchange("AMSTATUS")?)
     }
@@ -285,8 +328,12 @@ fn firmware_report7_roundtrip() {
         assert_eq!(bridge.status().unwrap().config_size, 0);
         let hello = bridge.exchange(&format!("AMHELLO\t{TOKEN}")).unwrap();
         assert!(hello.contains("unified-layers-v1"));
+        assert!(hello.contains("session-lights-v1") && hello.contains("layer-check-v1"));
+        assert_eq!(bridge.layer_epoch().unwrap(), 0);
         let mut conn = Connection::open(&mut bridge, &service).unwrap();
         assert_eq!(conn.active().agent, "codex-desktop");
+        let probe = LayerProbe::negotiate(kind == "BLE", &[json!("layer-check-v1")]);
+        assert!(probe.matches(&mut bridge, &conn.device).unwrap());
         let layout = example();
         let first = conn
             .update(&mut bridge, &service, Change::Write(layout.clone(), Hints::new()))
@@ -315,9 +362,12 @@ fn firmware_report7_roundtrip() {
         bridge
             .send("AMLAYER", &format!("3:{}", stale.epoch))
             .unwrap();
+        assert!(!probe.matches(&mut bridge, &stale).unwrap());
         let late = bridge.request("AMFRAME", "111111").unwrap();
         assert_eq!(protocol::device_error(&late), Some(protocol::LAYER_CHANGED));
         conn.resync(&mut bridge, &service).unwrap();
+        assert!(probe.matches(&mut bridge, &conn.device).unwrap());
+        assert!(!probe.matches(&mut bridge, &stale).unwrap());
         bridge.send("AMFRAME", "000000").unwrap();
         assert_eq!(service.current().as_deref(), Some("claude-desktop"));
         assert!(bridge
@@ -362,6 +412,55 @@ fn firmware_report7_roundtrip() {
         assert_eq!(conn.device.config_size, 32768);
         bridge.send("AMBYE", "").unwrap();
         println!("{kind} Report 7 · {} bytes · config readback, actions, stale guards and six layers plus reordered, disabled and invalid layouts passed",layout.encode().unwrap().len());
+    }
+}
+
+#[test]
+#[ignore = "需要本机编译的固件主机替身，不访问真实设备"]
+fn firmware_report7_roundtrip_extensions() {
+    for kind in ["USB", "BLE"] {
+        let mut bridge = Bridge::new(kind);
+        let service = Service::default();
+        let hello = bridge.exchange(&format!("AMHELLO\t{TOKEN}")).unwrap();
+        assert!(hello.contains("agent-layers-v1"));
+        let mut conn = Connection::open(&mut bridge, &service).unwrap();
+        assert_eq!(conn.device.agent_layers, 1);
+        let mut layout = Layout::default();
+        for agent in ["community-openclaw", "deepseek", "community-agent-2", "", "workbuddy"] {
+            let mut layer = layout.layers[0].clone();
+            layer.name = "同名".into();
+            layer.agent = agent.into();
+            // 会话模式下本地快捷键必须被暂存，不能拦截会话键。
+            layer.keys.insert("K02".into(), vec![json!("01060000000000")]);
+            layout.layers.push(layer);
+        }
+        let mut legacy = conn.device.clone();
+        legacy.agent_layers = 0;
+        assert!(transfer(&mut bridge, &legacy, &layout, &Hints::new()).unwrap_err().contains("固件"));
+        conn.update(&mut bridge, &service, Change::Write(layout.clone(), Hints::new())).unwrap();
+        assert_eq!(read_config(&mut bridge, &conn.device).unwrap().0, layout);
+        let mut sequence = 0;
+        for index in [2, 3, 4, 5, 2] {
+            let stale = conn.device.clone();
+            conn.activate(&mut bridge, &service, index).unwrap();
+            assert_eq!(conn.active(), &layout.layers[index as usize - 1]);
+            bridge.send("AMFRAME", "123451").unwrap();
+            bridge.send("AMSELECT", "2").unwrap();
+            writeln!(bridge.child.stdin.as_mut().unwrap(), "CLICK").unwrap();
+            for down in [true, false] {
+                let msg = bridge.receive().unwrap();
+                let value = crate::input_events::accept(TOKEN, &mut sequence, &msg).unwrap().unwrap();
+                assert_eq!(value["pressed"], down);
+                assert_eq!(value["id"], "K02");
+                assert!(conn.device.accepts(&value) && !stale.accepts(&value));
+            }
+        }
+        layout.layers.swap(1, 3);
+        layout.layers[3].name = "重命名".into();
+        conn.update(&mut bridge, &service, Change::Write(layout, Hints::new())).unwrap();
+        assert_eq!(conn.device.layer, 4);
+        assert_eq!(service.current().as_deref(), Some("community-openclaw"));
+        bridge.send("AMBYE", "").unwrap();
     }
 }
 

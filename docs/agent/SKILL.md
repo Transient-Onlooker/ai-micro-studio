@@ -11,7 +11,7 @@ description: 使用 AI Micro Studio 本机 CLI 查询键盘、设置键位和分
 2. aimicro catalog 查看可用键、系统动作和快捷键表。只改用户指定的按法。K01 到 K13 表示单击，双击和长按追加 :double 和 :hold。会话模式下上六键不接受单键修改。Codex 原生功能由插件配置。不要擅自切换模式。
 3. 使用最新的 revision 替换示例中的 REV。可先加 --dry-run 查看差异。成功后确认 verified 为 true，再运行 get 核实。失败时停止，先查实际状态，不要盲目重试。退出码非零表示失败。
 
-通过 USB 或支持设备偏好的蓝牙连接调节提示音或自动休眠。先用 aimicro sleep 或 aimicro volume 读取最新 revision 和 prefsRevision，任一项修改后重新读取。sleep 使用分钟数，1–120 表示使用电池时的闲置时长，0 表示从不自动休眠。不会让电脑休眠。
+通过 USB 调节提示音或自动休眠。先用 aimicro sleep 或 aimicro volume 读取最新 revision 和 prefsRevision，任一项修改后重新读取。sleep 使用分钟数，1–120 表示使用电池时的闲置时长，0 表示从不自动休眠。不会让电脑休眠。
 
 示例
 
@@ -25,13 +25,13 @@ description: 使用 AI Micro Studio 本机 CLI 查询键盘、设置键位和分
     aimicro sleep
     aimicro sleep 30 --revision REV --prefs-revision N
 
-音量单独操作，N 取 volume 返回的 prefsRevision。音量为键盘提示音音量，不改变电脑音量。绑定 off 停用该按法，default 删除覆盖。
+音量单独操作，N 取 volume 返回的 prefsRevision。音量为 USB 提示音音量，不改变电脑音量。绑定 off 停用该按法，default 删除覆盖。
 
 使用 UTF-8 JSON 文件批量修改，运行 aimicro apply patch.json --revision REV。也可用 - 从标准输入读取。下例仅为格式示意，按需选取字段。
 
     {"brightness":65,"layers":[{"layer":1,"color":"#6699FF","keys":{"K08:double":"play-pause","K09:hold":["Ctrl+C",150,"Ctrl+V"]}},{"new":"办公","keys":{"K01":"Ctrl+C","K02":"Ctrl+V","ENC_CCW":"vol-","JOY_UP":"ArrowUp"}}]}
 
-现有层用 layer 指定，可改 name、color、enabled、sessions 和 keys。新增层用 new 指定名称，可填 agent 为 codex-desktop、workbuddy 或 claude-desktop。通用层至少绑定一个动作。按键宏由快捷键和 1 到 5000 毫秒的等待构成，最多 16 步。JSON 中 null 删除单项覆盖。绑定已识别的应用使用 "app:Chrome"，也可用 app: 加本机已存在的 .exe 绝对路径。仅按明确要求配置命令。不得生成主机动作 ID、自动运行命令、发送消息或审批。
+现有层用 layer 指定，可改 name、color、enabled、sessions 和 keys。新增层用 new 指定名称，可填 agent 为 codex-desktop、workbuddy、claude-desktop、deepseek 或 community-插件ID。扩展层需要支持 agent-layers-v1 的固件，每个非空 ID 限一层。通用功能层至少绑定一个动作。按键宏由快捷键和 1 到 5000 毫秒的等待构成，最多 16 步。JSON 中 null 删除单项覆盖。绑定已识别的应用使用 "app:Chrome"，也可用 app: 加本机已存在的 .exe 绝对路径。仅按明确要求配置命令。不得生成主机动作 ID、自动运行命令、发送消息或审批。
 
 ## 层管理和文件
 
@@ -54,7 +54,7 @@ description: 使用 AI Micro Studio 本机 CLI 查询键盘、设置键位和分
     aimicro import backup.json --revision REV --dry-run
     aimicro import single.json 2 --revision REV --dry-run
 
-switch 只切换生效层。default 把目标移到第一层作为开机默认。删除或停用第一层会自动提升下一启用层，至少保留一层启用。add 支持 codex、workbuddy、claude 和 office。copy 只复制覆盖键位到通用层，空副本默认停用。mode 支持 sessions 或 functions。reset 仅恢复该 Agent 的会话模式和默认动作，保留层名、颜色和启用状态。
+switch 只切换生效层。default 把目标移到第一层作为开机默认。删除或停用第一层会自动提升下一启用层，至少保留一层启用。add 支持 codex、workbuddy、claude、office、deepseek、openclaw 和 community-插件ID。openclaw 对应 community-openclaw。添加层不会安装、配对或授权插件。copy 只复制覆盖键位到通用层，空副本默认停用。mode 支持 sessions 或 functions。reset 仅恢复该 Agent 的会话模式和默认动作，保留层名、颜色和启用状态。
 
 export 使用 Studio 的 JSON 格式，不覆盖已有文件。指定层号导出单层，否则备份全部图层。import 导入单层时可指定替换位置，不指定则追加。备份恢复覆盖全部图层、亮度、跟随和提醒，不含提示音、休眠和本机动作正文。导入不能新增或移动本机动作引用。
 

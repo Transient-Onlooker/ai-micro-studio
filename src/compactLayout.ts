@@ -7,7 +7,14 @@ export const hostLabels = ["", "", "", "", "电脑端动作", "打开应用程�
 const media = ["off","vol+","vol-","mute"];
 // 扩展动作固定从 32 开始，保留原有媒体、宿主引用和宏编号。
 export const extendedActions = ["play-pause", "previous", "next", "bright+", "bright-", "wheel-up", "wheel-down", "wheel-left", "wheel-right", "lock-win", "shot-win", "lock-mac", "shot-mac", "sleep"];
-const targets = ["","codex-desktop","workbuddy","claude-desktop"] as const;
+const targets:readonly Layer["agent"][] = ["","codex-desktop","workbuddy","claude-desktop"];
+const reserved = new Set([...targets,"claude-cli","codex-cli","zcode","deepseek","antigravity","cursor","codex","claude","community"]);
+export function validCommunityId(id:string) {
+  return /^[a-z][a-z0-9-]{0,47}$/.test(id) && !id.startsWith("community-") && !reserved.has(id);
+}
+export function extensionAgent(id:string):id is Exclude<Layer["agent"],""|"codex-desktop"|"workbuddy"|"claude-desktop"> {
+  return id==="deepseek" || (id.startsWith("community-") && validCommunityId(id.slice(10)));
+}
 const keys = Array.from({length:13},(_,i)=>"K"+String(i+1).padStart(2,"0"));
 export const slots = [...keys,"ENC_CW","ENC_CCW","ENC_PRESS","JOY_UP","JOY_RIGHT","JOY_DOWN","JOY_LEFT",
   ...keys.map(k=>k+":double"),...keys.map(k=>k+":hold")];
@@ -21,7 +28,11 @@ export function encodeCompact(layout:Layout, hints:ReadonlyMap<string,number>=ne
   const out=[...magic,layout.brightness,+layout.follow+2*+layout.remind,layout.layers.length];
   for(const l of layout.layers){
     const name=new TextEncoder().encode(l.name);
-    out.push(targets.indexOf(l.agent),+l.enabled+2*+l.sessions,...unpack(l.color.slice(1)),name.length,...name,Object.keys(l.keys).length);
+    const target=extensionAgent(l.agent)?4:targets.indexOf(l.agent);
+    if(target<0)fail();
+    out.push(target,+l.enabled+2*+l.sessions,...unpack(l.color.slice(1)),name.length,...name);
+    if(target===4)out.push(l.agent.length,...new TextEncoder().encode(l.agent));
+    out.push(Object.keys(l.keys).length);
     for(const [idx,key] of slots.entries()){
       const steps=l.keys[key];
       if(!steps)continue;
@@ -65,8 +76,10 @@ export function decodeDevice(data:Uint8Array):{layout:Layout;hints:Map<string,nu
   for(let i=0;i<count;i++){
     const target=byte(),mask=byte(),color="#"+take(3).map(hex).join("").toUpperCase();
     const length=byte();
-    if(target>=targets.length||mask>3||!length||length>48)fail();
+    if(target>4||mask>3||!length||length>48)fail();
     const name=utf8.decode(Uint8Array.from(take(length)));
+    const agent=target===4 ? utf8.decode(Uint8Array.from(take(byte()))) : targets[target];
+    if((target===4 && !extensionAgent(agent)) || (agent && layers.some(l=>l.agent===agent)))fail();
     const n=byte(),bindings:Record<string,Steps>={};
     if(n>slots.length)fail();
     for(let j=0;j<n;j++){
@@ -90,7 +103,7 @@ export function decodeDevice(data:Uint8Array):{layout:Layout;hints:Map<string,nu
       }
       bindings[key]=steps;
     }
-    layers.push({name,agent:targets[target],color,enabled:!!(mask&1),sessions:!!(mask&2),keys:bindings});
+    layers.push({name,agent:agent as Layer["agent"],color,enabled:!!(mask&1),sessions:!!(mask&2),keys:bindings});
   }
   if(offset!==data.length)fail();
   return {layout:{v:1,brightness,follow:!!(flags&1),remind:!!(flags&2),layers},hints};

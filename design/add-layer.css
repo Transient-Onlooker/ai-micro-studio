@@ -25,6 +25,10 @@
   color:color-mix(in srgb,var(--al-color,#8e98a8) 75%,var(--text))}
 .al-badge svg {width:18px;height:18px}
 .al-name {flex:1;font-size:14px;font-weight:580}
+.al-option .al-name,.al-option small {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.al-option .al-badge {font-size:12px;font-weight:650;overflow:hidden}
+.al-search {position:sticky;top:0;z-index:1;width:100%;min-width:0;grid-column:1/-1;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);padding:8px 10px;margin-bottom:4px;font-size:13px}
+.al-search:focus {outline:2px solid var(--blue);outline-offset:-2px}
 .al-dialog small {font-size:12px;color:var(--muted);line-height:1.5}
 .al-choices {display:grid;gap:3px}
 .al-setup {display:grid;gap:10px;padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
@@ -76,7 +80,7 @@
 .with-scene .al-C {width:620px}
 .al-content {min-width:0}
 .al-C .al-content {display:grid;grid-template-columns:215px minmax(0,1fr);gap:18px}
-.al-C .al-choices {align-content:start}
+.al-C .al-choices {align-content:start;max-height:min(394px,50vh);overflow-y:auto;min-width:0}
 .al-C .al-choices:has(.al-import:nth-child(-n+4)) {gap:8px}
 .al-C .al-choices:has(.al-import:nth-child(-n+4)) .al-option {padding-block:10px}
 .al-C .al-option {display:grid;grid-template-columns:30px 1fr 15px;gap:0 10px;padding:5px 9px}
@@ -85,7 +89,7 @@
 .al-C .al-option small {grid-column:2}
 .al-preview {display:flex;flex-direction:column;justify-content:center;align-items:center;
   gap:13px;padding:10px;background:var(--bg);border-radius:16px;text-align:center;min-width:0}
-.al-preview small {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-preview small {max-width:100%;overflow-wrap:anywhere;white-space:normal;max-height:4.5em;overflow:auto}
 .al-map {width:min(244px,100%);aspect-ratio:1;min-width:0;background:color-mix(in srgb,var(--al-color) 11%,var(--bg));
   box-shadow:inset 0 0 0 1px #727b9524,0 2px 2px #19254511,0 8px 18px #1925450a;
   display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:4px;padding:12px;border-radius:21px}

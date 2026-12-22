@@ -1,0 +1,12 @@
+{
+  "id": "openclaw",
+  "name": "OpenClaw",
+  "version": "0.2.0",
+  "author": "Community",
+  "sdkVersion": "0.2",
+  "capabilities": {
+    "sessions": true,
+    "sessionStatus": true,
+    "openSession": true
+  }
+}

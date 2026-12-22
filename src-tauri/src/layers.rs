@@ -139,8 +139,7 @@ impl Layout {
                 return Err("层名称或颜色无效".into());
             }
             if layer.agent.is_empty() {
-                if layer.sessions
-                    || (layer.enabled
+                if !layer.sessions && (layer.enabled
                         && !layer
                             .keys
                             .values()
@@ -148,10 +147,8 @@ impl Layout {
                 {
                     return Err("启用的通用层需要分配功能键".into());
                 }
-            } else if !matches!(
-                layer.agent.as_str(),
-                "codex-desktop" | "workbuddy" | "claude-desktop"
-            ) || !agents.insert(&layer.agent)
+            } else if !(matches!(layer.agent.as_str(), "codex-desktop" | "workbuddy" | "claude-desktop")
+                || compact::extension(&layer.agent)) || !agents.insert(&layer.agent)
             {
                 return Err("应用重复或未适配".into());
             }
@@ -195,6 +192,8 @@ pub struct Device {
     layout_codec: u8,
     #[serde(default)]
     system_actions: u8,
+    #[serde(default)]
+    agent_layers: u8,
     config_size: usize,
     config_crc: u32,
     pub synced: bool,
@@ -229,7 +228,38 @@ impl Device {
             && event["generation"] == self.generation
     }
 }
+// 旧蓝牙固件需要读取整份状态，降低频率。应用跟随仍按原来的 200ms 检查。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayerProbe {
+    LegacyUsb,
+    LegacyBle,
+    Compact,
+}
+impl LayerProbe {
+    pub fn negotiate(bluetooth: bool, caps: &[Value]) -> Self {
+        if caps.iter().any(|v| v == "layer-check-v1") { Self::Compact }
+        else if bluetooth { Self::LegacyBle }
+        else { Self::LegacyUsb }
+    }
+    fn interval(self) -> Duration {
+        Duration::from_millis(if self == Self::LegacyBle { 600 } else { 200 })
+    }
+    pub fn matches(self, port: &mut impl Port, device: &Device) -> Result<bool> {
+        if self == Self::Compact {
+            let epoch = port.layer_epoch()?;
+            return Ok(device.synced && epoch != 0 && epoch == device.epoch);
+        }
+        Ok(port.status()? == *device)
+    }
+}
+pub fn parse_layer_epoch(line: &str) -> Result<u32> {
+    let hex = line.strip_prefix("AMCHK\t")
+        .filter(|s| s.len() == 8 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or("层代次应答无效")?;
+    u32::from_str_radix(hex, 16).map_err(|_| "层代次应答无效".into())
+}
 pub trait Port {
+    fn layer_epoch(&mut self) -> Result<u32> { Err("设备不支持简短切层查询".into()) }
     fn status(&mut self) -> Result<Device>;
     fn ble_status(&mut self) -> Result<String> { Err("当前连接不支持蓝牙设备设置".into()) }
     fn read_part(&mut self, offset: usize) -> Result<Vec<u8>>;
@@ -278,6 +308,10 @@ fn read_stored_layout(port: &mut impl Port, status: &Device) -> Result<(Layout, 
 fn transfer(port: &mut impl Port, status: &Device, next: &Layout, hints: &Hints) -> Result<()> {
     use std::fmt::Write;
     let json = next.encode()?;
+    if status.agent_layers != 1 && next.layers.iter().any(|l|
+        compact::extension(&l.agent) || (l.agent.is_empty() && l.sessions)) {
+        return Err("请先更新键盘固件，当前版本不支持扩展 Agent 会话层。".into());
+    }
     if status.system_actions != 1 && next.layers.iter().any(|l| l.keys.values().any(|a|
         a.first().and_then(Value::as_str).is_some_and(|id| compact::SYSTEM.contains(&id)))) {
         return Err("新系统动作需要新版固件，请先更新键盘固件。".into());
@@ -626,6 +660,7 @@ pub struct Connection {
     pub layout: Layout,
     pub generation: u64,
     poll_at: Instant,
+    probe_at: Instant,
     awareness: crate::layer_awareness::Awareness,
 }
 impl Connection {
@@ -638,6 +673,7 @@ impl Connection {
             hints,
             generation: 0,
             poll_at: Instant::now(),
+            probe_at: Instant::now(),
             awareness: Default::default(),
         };
         c.sync(port, service, true)?;
@@ -651,6 +687,7 @@ impl Connection {
         )?;
         let current = port.status()?;
         self.device.synced = true;
+        self.probe_at = Instant::now();
         self.awareness.reset_foreground();
         if current != self.device {
             return Err(crate::protocol::LAYER_CHANGED.into());
@@ -746,6 +783,7 @@ impl Connection {
         port: &mut impl Port,
         app: &tauri::AppHandle,
         held: bool,
+        probe: LayerProbe,
     ) -> Result<bool> {
         let service = app.state::<Service>();
         if !held {
@@ -778,15 +816,12 @@ impl Connection {
             return Ok(false);
         }
         self.poll_at = Instant::now();
-        let current = port.status()?;
-        if current != self.device {
-            let changed = !current.same_layout(&self.device);
-            if changed {
-                (self.layout, self.hints) = read_config(port, &current)?;
+        if self.probe_at.elapsed() >= probe.interval() {
+            self.probe_at = self.poll_at;
+            if !probe.matches(port, &self.device)? {
+                // 与命令返回 stale_layer 共用恢复路径，先撤销旧事件，再完整回读并同步。
+                return Err(crate::protocol::LAYER_CHANGED.into());
             }
-            self.device = current;
-            self.sync(port, &service, changed)?;
-            return Ok(true);
         }
         let events = self
             .awareness

@@ -24,13 +24,17 @@ struct Row {
     keys: BTreeMap<String, Value>,
 }
 pub(super) fn catalog() -> Value {
-    json!({"keys":(0..46).map(compact::slot).collect::<Vec<_>>(),
+    let plugins=crate::community::catalog().iter().map(|p|json!({
+        "agent":format!("community-{}",p.manifest.id),"name":p.manifest.name,
+        "runtime":p.studio.runtime,"capabilities":p.manifest.capabilities
+    })).collect::<Vec<_>>();
+    json!({"plugins":plugins,"keys":(0..46).map(compact::slot).collect::<Vec<_>>(),
         "system":compact::SYSTEM,"media":["vol+","vol-","mute","off"],
         "apps":crate::layer_actions::list_layer_apps().into_iter().map(|(n,_)|n).collect::<Vec<_>>(),
         "keyboard":keyboard().keys().collect::<Vec<_>>(),
         "modifiers":["Ctrl","Shift","Alt","Win","Cmd","RCtrl","RShift","RAlt","RWin"],
-        "agents":["codex-desktop","claude-desktop","workbuddy"],"maxLayers":6,
-        "presets":["codex","workbuddy","claude","office"],"localBindings":["app:","text:","url:","command:"],
+        "agents":["codex-desktop","claude-desktop","workbuddy","deepseek"],"communityAgent":"community-<id>","maxLayers":6,
+        "presets":["codex","workbuddy","claude","office","deepseek","openclaw","community-<id>"],"localBindings":["app:","text:","url:","command:"],
         "layerOperations":["add","delete","reset","copy","move","default","switch","rename","color","mode","enable","disable"]})
 }
 fn keyboard() -> &'static BTreeMap<String, u8> {
