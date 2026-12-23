@@ -2,15 +2,19 @@
 
 AI Micro Studio 是 AI Micro 键盘的开源桌面软件，支持 Windows 和 macOS。你可以为不同应用设置独立的功能层，通过按键、旋钮和摇杆切换会话、执行快捷键或控制音量。
 
-**正式版 0.3.1**　[下载客户端](https://micro.xiami-lab.com/firmware/#download) · [使用指南](https://micro.xiami-lab.com/firmware/#guide) · [在线配置](https://micro.xiami-lab.com/firmware/#editor) · [固件更新](https://micro.xiami-lab.com/firmware/#update)
+**Windows 0.3.2 · macOS 0.3.1**　[下载客户端](https://micro.xiami-lab.com/firmware/#download) · [使用指南](https://micro.xiami-lab.com/firmware/#guide) · [在线配置](https://micro.xiami-lab.com/firmware/#editor) · [固件更新](https://micro.xiami-lab.com/firmware/#update)
 
 ![AI Micro Studio 首页，当前使用 Codex 层，底部可选择 WorkBuddy、Claude Code 和办公快捷键](docs/screenshots/studio-home.png)
 
 顶部显示键盘正在使用的层。单击底部的层可以编辑配置，双击才会切换键盘实际使用的层。新设备默认只有 Codex 层，图中展示的是添加其他层后的示例。
 
+## Windows 0.3.2 连接优化
+
+Windows 版使用独立线程持续读取键盘消息，减少连续转动旋钮时因读取延迟造成的应答超时。建议无麦克风版键盘同步升级到 0.3.4 固件，修复蓝牙消息分片中断和摇杆快速反向时旧方向未及时释放的问题。
+
 ## 0.3.1 新增社区 Agent 插件
 
-请先将无麦克风版 AI Micro 的固件更新至 0.3.1。蓝牙连接时，Studio 仅在状态变化或需要重新同步时发送完整灯态，空闲时通过心跳保持连接。
+使用社区插件需将无麦克风版 AI Micro 的固件升级到 0.3.1 或更高版本。蓝牙连接时，Studio 仅在状态变化或需要重新同步时发送完整灯态，空闲时通过心跳保持连接。
 
 「添加层」会列出适用于当前系统的插件。候选 Agent 可以超过六个，每个通道最多配置六层，快捷键层也计入。OpenClaw 需要另行运行外部适配器，并在「应用设置」里配对。
 
@@ -84,7 +88,7 @@ npm run test:core
 
 ## 从旧版本升级
 
-Studio 0.3.1 配合 AI Micro 无麦克风版 0.3.1 固件使用。升级前请先备份旧设置，通过 USB 连接键盘，在[固件更新页](https://micro.xiami-lab.com/firmware/#update)检查设备是否支持直接升级。旧版官方固件升级后将无法继续使用 Input，旧布局可能需要重新配置。
+Windows 0.3.2 和 macOS 0.3.1 均建议搭配 AI Micro 无麦克风版 0.3.4 固件使用。升级前请先备份旧设置，通过 USB 连接键盘，在[固件更新页](https://micro.xiami-lab.com/firmware/#update)检查设备是否支持直接升级。旧版官方固件升级后将无法继续使用 Input，旧布局可能需要重新配置。
 
 三个蓝牙通道分别保存布局。插上 USB 后沿用当前通道，例如蓝牙选在 #2，有线编辑的也是 #2 的布局。提示音和自动休眠时间由三个通道共用，可通过 USB 或蓝牙调整。
 

@@ -1,11 +1,16 @@
 use crate::{
     config::Config,
     platform,
-    protocol::{self, Decoder},
+    protocol,
     runtime::{KeyboardHold, Router, VoiceHold},
     State,
 };
-use hidapi::{BusType, HidApi, HidDevice};
+use hidapi::{BusType, HidApi};
+#[cfg(not(target_os = "windows"))]
+use {hidapi::HidDevice, crate::protocol::Decoder};
+#[cfg(target_os = "windows")]
+#[path = "hid_inbox.rs"]
+mod hid_inbox;
 use crate::layers::{self,Port};
 use serde::Serialize;
 use serde_json::Value;
@@ -81,6 +86,9 @@ struct Event {
     received: Instant,
 }
 struct Link {
+    #[cfg(target_os = "windows")]
+    inbox: hid_inbox::Inbox,
+    #[cfg(not(target_os = "windows"))]
     device: HidDevice,
     #[cfg(target_os = "windows")]
     writer: crate::windows_hid::Writer,
@@ -89,6 +97,8 @@ struct Link {
     sequence: u32,
     input_sequence: u64,
     web_requested: Option<Instant>,
+    received: Instant,
+    #[cfg(not(target_os = "windows"))]
     decoder: Decoder,
     events: VecDeque<Event>,
 }
@@ -113,6 +123,14 @@ impl Link {
         }
         Ok(())
     }
+    #[cfg(target_os = "windows")]
+    fn read(&mut self) -> Result<Option<String>, String> {
+        Ok(self.inbox.read()?.map(|(at, line)| {
+            self.received = at;
+            line
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
     fn read(&mut self) -> Result<Option<String>, String> {
         let mut packet = [0; 64];
         let size = self
@@ -124,16 +142,17 @@ impl Link {
         }
         // macOS 可能为同一物理 HID 设备投递多个 Report ID。
         if packet[0] != 7 { return Ok(None); }
+        if size >= 3 && packet[2] & 1 != 0 { self.received = Instant::now(); }
         self.decoder.feed(&packet[..size])
     }
     fn receive_event(&mut self, line: &str) -> Result<(), String> {
         if line == "AMYIELD\tweb" {
-            self.web_requested = Some(Instant::now());
+            self.web_requested = Some(self.received);
             return Ok(());
         }
         if let Some(v) = crate::input_events::accept(&self.token, &mut self.input_sequence, line)? {
             if self.events.len() >= 32 { return Err("设备输入队列已满".into()); }
-            self.events.push_back(Event { value: v, received: Instant::now() });
+            self.events.push_back(Event { value: v, received: self.received });
         }
         Ok(())
     }
@@ -447,6 +466,9 @@ fn session(app: &tauri::AppHandle, stop: &AtomicBool) -> Result<(), String> {
     };
     let bluetooth = matches!(info.bus_type(), BusType::Bluetooth);
     let mut link = Link {
+        #[cfg(target_os = "windows")]
+        inbox: hid_inbox::Inbox::open(info.open_device(&api).map_err(|e| device_open_error(&e.to_string(), std::env::consts::OS, bluetooth))?)?,
+        #[cfg(not(target_os = "windows"))]
         device: info.open_device(&api).map_err(|e| device_open_error(&e.to_string(), std::env::consts::OS, bluetooth))?,
         #[cfg(target_os = "windows")]
         writer: crate::windows_hid::Writer::open(info.path(), bluetooth)?,
@@ -454,6 +476,8 @@ fn session(app: &tauri::AppHandle, stop: &AtomicBool) -> Result<(), String> {
         token: uuid::Uuid::new_v4().simple().to_string(),
         sequence: 0,
         input_sequence: 0, web_requested: None,
+        received: Instant::now(),
+        #[cfg(not(target_os = "windows"))]
         decoder: Decoder::default(),
         events: VecDeque::new(),
     };
@@ -1450,6 +1474,9 @@ mod hardware_tests {
         }).collect();
         if matches.len() != 1 { return Err("没有唯一的目标设备".into()); }
         let mut link = Link {
+            #[cfg(target_os = "windows")]
+            inbox: hid_inbox::Inbox::open(matches[0].open_device(&api).map_err(|e| e.to_string())?)?,
+            #[cfg(not(target_os = "windows"))]
             device: matches[0].open_device(&api).map_err(|e| e.to_string())?,
             #[cfg(target_os = "windows")]
             writer: crate::windows_hid::Writer::open(matches[0].path(), bluetooth)?,
@@ -1457,6 +1484,8 @@ mod hardware_tests {
             token: uuid::Uuid::new_v4().simple().to_string(),
             sequence: 0,
             input_sequence: 0, web_requested: None,
+            received: Instant::now(),
+            #[cfg(not(target_os = "windows"))]
             decoder: Decoder::default(),
             events: VecDeque::new(),
         };
@@ -1553,6 +1582,9 @@ mod hardware_tests {
             .collect();
         assert_eq!(matches.len(), 1, "未找到唯一的目标 HID 设备");
         let mut link = Link {
+            #[cfg(target_os = "windows")]
+            inbox: hid_inbox::Inbox::open(matches[0].open_device(&api).map_err(|e| e.to_string())?)?,
+            #[cfg(not(target_os = "windows"))]
             device: matches[0].open_device(&api).map_err(|e| e.to_string())?,
             #[cfg(target_os = "windows")]
             writer: crate::windows_hid::Writer::open(matches[0].path(), bluetooth)?,
@@ -1560,6 +1592,8 @@ mod hardware_tests {
             token: uuid::Uuid::new_v4().simple().to_string(),
             sequence: 0,
             input_sequence: 0, web_requested: None,
+            received: Instant::now(),
+            #[cfg(not(target_os = "windows"))]
             decoder: Decoder::default(),
             events: VecDeque::new(),
         };
