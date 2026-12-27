@@ -1,6 +1,6 @@
 # AI Micro Studio
 
-**English** | [简体中文](README.md)
+**English** | [简体中文](README_ZH.md)
 
 AI Micro Studio is the open-source desktop companion app for the AI Micro keyboard, supporting Windows and macOS. Configure dedicated function layers for different apps and use the keys, dial, and joystick to switch AI sessions, trigger shortcuts, or control volume.
 
@@ -55,10 +55,10 @@ This repository contains the desktop UI, Agent integrations, CLI, USB/Bluetooth 
 | Goal | Entry Point |
 | --- | --- |
 | Add a new Agent or connect an existing plugin | Implement in this repo and [open a PR](CONTRIBUTING_EN.md). Reference [DeepSeek Harness](plugins/deepseek/) for client plugin APIs, or [WorkBuddy Sessions](src-tauri/src/workbuddy_sessions.rs) for desktop window control |
-| Understand multi-layer, 3-channel & Bluetooth config | [Unified Layout Protocol](docs/unified-layout.md) · [Layout Model](src/layers.ts) · [Device Service](src-tauri/src/layers.rs) |
+| Understand multi-layer, 3-channel & Bluetooth config | [Unified Layout Protocol](docs/unified-layout_en.md) · [Layout Model](src/layers.ts) · [Device Service](src-tauri/src/layers.rs) |
 | Extend Settings UI & key bindings | Start with [Agent Model](src/model.ts), [Platform Flags](src/agentAvailability.ts), and [Default Presets](src/presets.ts), plus [Config Validation](src-tauri/src/config.rs) |
-| Build your own desktop device client | Read the [Firmware API Reference](docs/firmware-api.md), [Machine-Readable Command Table](docs/firmware-api.json), and [Offline Protocol Demo](scripts/device-protocol.mjs) |
-| Report a security issue | Follow the [private disclosure guide](SECURITY.md); never post real credentials or chat data in public Issues |
+| Build your own desktop device client | Read the [Firmware API Reference](docs/firmware-api_en.md), [Machine-Readable Command Table](docs/firmware-api.json), and [Offline Protocol Demo](scripts/device-protocol.mjs) |
+| Report a security issue | Follow the [private disclosure guide](SECURITY_EN.md); never post real credentials or chat data in public Issues |
 
 ## Running Locally
 
@@ -113,4 +113,4 @@ All three Bluetooth channels store independent layouts. Connecting over USB edit
 - [plugins](plugins/) — Client adapter sources bundled with the desktop app.
 - [scripts](scripts/) — Plugin build, Windows accessibility typelib generation, packaging, and regression test scripts.
 
-Project source code is licensed under [MIT](LICENSE). See [THIRD_PARTY.md](THIRD_PARTY.md) for third-party components and trademarks.
+Project source code is licensed under [MIT](LICENSE). See [THIRD_PARTY.md](THIRD_PARTY_EN.md) for third-party components and trademarks.

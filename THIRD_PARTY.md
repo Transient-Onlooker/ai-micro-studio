@@ -1,5 +1,7 @@
 # 第三方组件与名称
 
+[English](THIRD_PARTY_EN.md) | **简体中文**
+
 [MIT 许可](LICENSE)覆盖本项目自行编写的源码。外部依赖保留各自的许可与声明。准确版本见 [npm 锁文件](package-lock.json) 和 [Cargo 锁文件](src-tauri/Cargo.lock)。
 
 - 界面依赖 React、React DOM、Tauri API 和 [Phosphor 图标](https://github.com/phosphor-icons/react)（MIT），构建使用 Vite、TypeScript 和 esbuild。

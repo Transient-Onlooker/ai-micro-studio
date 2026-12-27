@@ -1,5 +1,7 @@
 # AI Micro Studio 开发约定
 
+[English](AGENTS_EN.md) | **简体中文**
+
 先读 [README](README.md) 和[贡献指南](CONTRIBUTING.md)。按用户选择的语言沟通。保留其他人的修改和现有配置。
 
 ## 接到“给某个 Agent 增加 AI Micro 支持”时

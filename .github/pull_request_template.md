@@ -1,29 +1,29 @@
-## 本人说明
+## Summary
 
-<!-- 请用自己的话说明需求、实际使用场景和亲测结果。可补充 AI 协作范围。 -->
+<!-- Explain the goal, real-world use case, and what you personally tested. You may also note the scope of any AI assistance. -->
 
-## 关联 Issue 和改动
+## Related Issue & Changes
 
-## 复现步骤和预期行为
+## Reproduction Steps & Expected Behavior
 
-<!-- 标注系统版本、Agent 版本、上位机版本。涉及设备时注明 USB 或蓝牙、固件版本。 -->
+<!-- Include OS version, Agent version, and Studio version. For hardware changes, note USB vs. Bluetooth and firmware version. -->
 
-## 新插件（如适用）
+## New Plugin (if applicable)
 
-- 插件 ID、运行方式和支持平台
-- 实现的能力、外部依赖、读取的数据及权限
-- 重新编译后能否直接选层、切离后是否停止
+- Plugin ID, runtime (`native` / `external`), and supported platforms
+- Implemented capabilities, external dependencies, data accessed, and required permissions
+- Confirmed visible in Add Layer after rebuild and cleanly stops when switching away
 
-## 验收记录
+## Verification Checklist
 
-| 检查 | 已通过 / 未通过 / 未测 / 不适用 | 说明 |
+| Check | Pass / Fail / Untested / N/A | Notes |
 | --- | --- | --- |
-| 构建、Node 和 Rust 测试 | | |
-| 真实 Agent 页面与状态变化 | | |
-| USB 和蓝牙设备 | | |
-| 切换、失焦、撤权、断线和恢复 | | |
+| Build, Node, and Rust tests | | |
+| Real Agent UI & status transitions | | |
+| USB and Bluetooth hardware | | |
+| Layer switch, focus loss, permission revocation, disconnect & recovery | | |
 
-- [ ] 已检查权限、兼容性和旧配置保留。
-- [ ] 新增功能可以根据文档复现，附有测试。
-- [ ] 已去除真实用户数据、设备身份、密钥、固件和安装产物。
-- [ ] 已确认有权按本项目许可提交这些改动。
+- [ ] Checked permissions, compatibility, and preservation of existing configs.
+- [ ] New behavior is reproducible from docs and covered by tests.
+- [ ] Stripped real user data, device IDs, secrets, firmware binaries, and installer artifacts.
+- [ ] Confirmed right to contribute these changes under the project's MIT license.

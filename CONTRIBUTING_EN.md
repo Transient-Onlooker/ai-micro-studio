@@ -19,9 +19,9 @@ Submit PRs to this repository for new built-in Agents, improved integrations, an
 ## Development Workflow
 
 1. Open an [Issue](https://github.com/xiami-lab/ai-micro-studio/issues/new) first describing the target app/version, OS, expected interaction, and which actions can be reliably read back. Check whether a maintainer is already working on it.
-2. Fork the repo and create a branch from `main`. Keep each PR focused on one change. See [AGENTS.md](AGENTS.md) if using AI tools. Contributors must be able to explain their changes and personally verify permissions, error handling, and tests.
-3. Install dependencies per [README_EN.md](README_EN.md). Back up your current config before editing. Tests must use mock sessions and temp directories—never write to real user Agent configs.
-4. Run `npm ci`, `npm run build`, `npm test`, and `npm run test:core` in a clean workspace. If changing protocol behavior, update [docs/firmware-api.json](docs/firmware-api.json), [docs/firmware-api.md](docs/firmware-api.md), offline demos, and edge-case tests.
+2. Fork the repo and create a branch from `main`. Keep each PR focused on one change. See [AGENTS.md](AGENTS_EN.md) if using AI tools. Contributors must be able to explain their changes and personally verify permissions, error handling, and tests.
+3. Install dependencies per [README_EN.md](README.md). Back up your current config before editing. Tests must use mock sessions and temp directories—never write to real user Agent configs.
+4. Run `npm ci`, `npm run build`, `npm test`, and `npm run test:core` in a clean workspace. If changing protocol behavior, update [docs/firmware-api.json](docs/firmware-api.json), [docs/firmware-api.md](docs/firmware-api_en.md), offline demos, and edge-case tests.
 5. Open a [Pull Request](https://github.com/xiami-lab/ai-micro-studio/compare) (draft PR preferred) with implementation, regression tests, and concise usage notes.
 
 ## Checklist for Adding a New Agent

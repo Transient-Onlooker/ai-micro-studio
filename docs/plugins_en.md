@@ -72,7 +72,7 @@ Example `studio.json` (with `adapter.rs`):
 2. Deduplicate commands by `cmd.id`, check `ctx.current(&cmd)`, verify target window/session/request IDs, read back the real outcome, and report `Ack` on the next frame. Never fake success via window activation or synthetic Enter alone.
 3. Put timeouts on all external I/O and use `ctx.wait` instead of blocking; exit cleanly when `ctx.active()` becomes `false`.
 4. External adapters sync via `POST /snapshot` to the paired `127.0.0.1` port with Bearer auth (`instance`, monotonic `sequence`, `focused`, `selected`, `sessions`, optional `ack`/`notify`). See [commands.js](../scripts/fixtures/community/commands.js).
-5. Never open HID directly—Studio handles heartbeats, delta LED updates, layer switching, and stale event filtering. See [Unified Layout Protocol](unified-layout.md).
+5. Never open HID directly—Studio handles heartbeats, delta LED updates, layer switching, and stale event filtering. See [Unified Layout Protocol](unified-layout_en.md).
 
 ## Verification & Submission
 
