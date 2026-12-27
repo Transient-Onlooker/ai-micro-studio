@@ -17,6 +17,7 @@ import {DevicePanel,updateAvailability,type UpdateKind} from "./DevicePanel";
 import type {SceneProps} from "../src/LayersPage";
 import {agentNames} from "../src/layers";
 import {layerFlashMs} from "./light-scenes";
+import {setLocale,toggleLocale,useLocale} from "../src/i18n";
 import "./settings-center.css";
 
 const variants=[["A","快捷菜单"],["B","右侧面板"],["C","独立窗口"]] as const;
@@ -53,6 +54,7 @@ export function SettingsCenter({s,preview}:Props){
   const updateTarget=state.firmwarePending||(!available.app&&available.firmware)?"firmware":"app";
   const updateLabel=state.firmwarePending?"核对固件版本":count===2?"2 项更新":available.app?"软件可更新":"固件可更新";
   const {dark,setDark}=useContext(PreviewTheme);
+  const locale=useLocale();
   // 日常入口固定为右侧面板，仅对比链接允许切换布局。
   const [choice,select]=useState<Variant>(requested??"B");
   const variant=requested?choice:"B";
@@ -248,6 +250,10 @@ export function SettingsCenter({s,preview}:Props){
       <button aria-pressed={!dark} onClick={()=>setDark(false)}>浅色</button>
       <button aria-pressed={dark} onClick={()=>setDark(true)}>深色</button>
     </div></Row>
+    <Row label="语言"><div className="st-seg" data-i18n-ignore="">
+      <button type="button" aria-pressed={locale==="zh-CN"} onClick={()=>setLocale("zh-CN")}>中文</button>
+      <button type="button" aria-pressed={locale==="en"} onClick={()=>setLocale("en")}>English</button>
+    </div></Row>
     {previewMode&&<><Row label="开机启动"><Toggle name="开机启动" value={values.startup} change={startup=>setValues({...values,startup})}/></Row>
     <Row label="关闭窗口后在后台运行"><Toggle name="后台运行" value={values.background} change={background=>setValues({...values,background})}/></Row>
     </>}
@@ -258,6 +264,7 @@ export function SettingsCenter({s,preview}:Props){
     {previewMode&&<p>通用设置仅在本次预览中生效。</p>}
   </>;
   return <>
+    <button type="button" className="l-icon pd-lang" data-i18n-ignore="" aria-label={locale==="en"?"Switch to Chinese":"Switch to English"} title={locale==="en"?"切换为中文":"Switch to English"} onClick={()=>toggleLocale()}>{locale==="en"?"中文":"EN"}</button>
     <button ref={gear} className="l-icon pd-gear" data-notify={count>0} aria-label="设置" title={count?"设置 · "+updateLabel:"设置"} aria-expanded={visible} onClick={launch}><GearSix/></button>
     {visible&&<dialog ref={popup} className="st-center" aria-label="设置中心" data-view={variant} data-menu={list}
       onCancel={e=>{if(e.target!==e.currentTarget)return;e.preventDefault();escape();}} onClick={e=>{
