@@ -1,20 +1,35 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { translateText, useLocale, type Locale } from "./index";
 
-const CJK_RE = /[\u4e00-\u9fff]/;
-const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE"]);
+const TRANSLATABLE_RE = /[\u4e00-\u9fff，。；：、]/;
+const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "CODE", "PRE"]);
+const SKIP_TEXT_TAGS = new Set(["TEXTAREA", "INPUT"]);
 const ATTRS = ["title", "aria-label", "aria-description", "placeholder", "alt"] as const;
 
 const originalText = new WeakMap<Text, string>();
 const translatedText = new WeakMap<Text, string>();
 const originalAttrs = new WeakMap<Element, Map<string, string>>();
 
-function isIgnored(node: Node | null): boolean {
+function isIgnoredForText(node: Node | null): boolean {
   let cur: Node | null = node;
   while (cur) {
     if (cur.nodeType === Node.ELEMENT_NODE) {
       const el = cur as Element;
-      if (SKIP_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) {
+      if (SKIP_TAGS.has(el.tagName) || SKIP_TEXT_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) {
+        return true;
+      }
+    }
+    cur = cur.parentNode;
+  }
+  return false;
+}
+
+function isIgnoredForAttrs(el: Element): boolean {
+  let cur: Node | null = el;
+  while (cur) {
+    if (cur.nodeType === Node.ELEMENT_NODE) {
+      const e = cur as Element;
+      if (SKIP_TAGS.has(e.tagName) || e.hasAttribute("data-i18n-ignore")) {
         return true;
       }
     }
@@ -38,7 +53,7 @@ function applySingleTextNode(node: Text, locale: Locale) {
     return;
   }
 
-  if (!CJK_RE.test(orig)) return;
+  if (!TRANSLATABLE_RE.test(orig)) return;
   const translated = translateText(orig, locale);
   if (translated !== orig) {
     translatedText.set(node, translated);
@@ -58,7 +73,7 @@ function applySingleTextNode(node: Text, locale: Locale) {
  */
 function applyTextRun(run: Text[], locale: Locale) {
   if (run.length === 0) return;
-  if (isIgnored(run[0].parentNode)) return;
+  if (isIgnoredForText(run[0].parentNode)) return;
 
   if (run.length === 1) {
     applySingleTextNode(run[0], locale);
@@ -84,7 +99,7 @@ function applyTextRun(run: Text[], locale: Locale) {
   }
 
   const combined = run.map((n) => originalText.get(n) ?? n.nodeValue ?? "").join("");
-  if (!CJK_RE.test(combined)) return;
+  if (!TRANSLATABLE_RE.test(combined)) return;
 
   const translated = translateText(combined, locale);
   if (translated !== combined) {
@@ -122,7 +137,7 @@ function getTextRunForNode(node: Text): Text[] {
 }
 
 function applyDirectTextRuns(el: Element, locale: Locale) {
-  if (SKIP_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) return;
+  if (SKIP_TAGS.has(el.tagName) || SKIP_TEXT_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) return;
   let run: Text[] = [];
   let child = el.firstChild;
   while (child) {
@@ -142,7 +157,7 @@ function applyDirectTextRuns(el: Element, locale: Locale) {
 }
 
 function applyElementAttrs(el: Element, locale: Locale) {
-  if (SKIP_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) return;
+  if (isIgnoredForAttrs(el)) return;
   let saved = originalAttrs.get(el);
 
   for (const attr of ATTRS) {
@@ -157,7 +172,7 @@ function applyElementAttrs(el: Element, locale: Locale) {
       continue;
     }
 
-    if (CJK_RE.test(val)) {
+    if (TRANSLATABLE_RE.test(val)) {
       if (!saved) {
         saved = new Map();
         originalAttrs.set(el, saved);
@@ -189,7 +204,8 @@ function walkSubtree(root: Node, locale: Locale) {
   applyElementAttrs(el, locale);
   applyDirectTextRuns(el, locale);
 
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT);
+  const doc = el.ownerDocument ?? document;
+  const walker = doc.createTreeWalker(el, NodeFilter.SHOW_ELEMENT);
   let cur: Node | null = walker.nextNode();
   while (cur) {
     const childEl = cur as Element;
@@ -201,14 +217,21 @@ function walkSubtree(root: Node, locale: Locale) {
   }
 }
 
-export function LocaleBridge({ children }: { children: ReactNode }) {
+export function LocaleBridge({ children, extraRoots }: { children: ReactNode; extraRoots?: Node[] }) {
   const locale = useLocale();
   const localeRef = useRef(locale);
   localeRef.current = locale;
 
   useEffect(() => {
-    const root = document.body ?? document.getElementById("root");
-    if (!root) return;
+    const primary = document.body ?? document.getElementById("root");
+    const roots: Node[] = [];
+    if (primary) roots.push(primary);
+    if (extraRoots) {
+      for (const r of extraRoots) {
+        if (r && !roots.includes(r)) roots.push(r);
+      }
+    }
+    if (roots.length === 0) return;
 
     let applying = false;
     const run = (target: Node) => {
@@ -221,7 +244,7 @@ export function LocaleBridge({ children }: { children: ReactNode }) {
       }
     };
 
-    run(root);
+    for (const root of roots) run(root);
 
     const observer = new MutationObserver((mutations) => {
       if (applying) return;
@@ -249,16 +272,18 @@ export function LocaleBridge({ children }: { children: ReactNode }) {
       }
     });
 
-    observer.observe(root, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: [...ATTRS],
-    });
+    for (const root of roots) {
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [...ATTRS],
+      });
+    }
 
     return () => observer.disconnect();
-  }, [locale]);
+  }, [locale, extraRoots]);
 
   return <>{children}</>;
 }

@@ -8,8 +8,10 @@ export function setPatternTranslator(fn: (s: string) => string): void {
 }
 
 function txConn(name: string): string {
-  return name.replace(/^(蓝牙|有线|已连接)(?=\s|$)/, (m) =>
-    m === "蓝牙" ? "Bluetooth" : m === "有线" ? "Wired" : "Connected",
+  return tx(
+    name.replace(/^(蓝牙|有线|已连接)(?=\s|$)/, (m) =>
+      m === "蓝牙" ? "Bluetooth" : m === "有线" ? "Wired" : "Connected",
+    ),
   );
 }
 
@@ -35,69 +37,69 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^键盘正在使用\s+(.+)$/,
-    (_m, current) => `Active on keyboard: ${current}`,
+    (_m, current) => `Active on keyboard: ${tx(current)}`,
   ],
   [
     /^正在编辑\s+(.+)$/,
-    (_m, target) => `Editing ${target}`,
+    (_m, target) => `Editing ${tx(target)}`,
   ],
   [
     /^让键盘切到\s+(.+)$/,
-    (_m, target) => `Switch keyboard to ${target}`,
+    (_m, target) => `Switch keyboard to ${tx(target)}`,
   ],
   [
     /^键盘切到\s+(.+)$/,
-    (_m, target) => `Switch keyboard to ${target}`,
+    (_m, target) => `Switch keyboard to ${tx(target)}`,
   ],
   [
     /^切到\s+(.+)$/,
-    (_m, target) => `Switch to ${target}`,
+    (_m, target) => `Switch to ${tx(target)}`,
   ],
   [
     /^回到\s+(.+?)\s+编辑，键盘保持不变$/,
-    (_m, current) => `Return to editing ${current} (keyboard stays unchanged)`,
+    (_m, current) => `Return to editing ${tx(current)} (keyboard stays unchanged)`,
   ],
   [
     /^回到\s+(.+?)\s+编辑$/,
-    (_m, current) => `Return to editing ${current}`,
+    (_m, current) => `Return to editing ${tx(current)}`,
   ],
   [
     /^编辑\s+(.+)$/,
-    (_m, target) => `Edit ${target}`,
+    (_m, target) => `Edit ${tx(target)}`,
   ],
   [
     /^(.+?)\s+已保存，键盘(仍在|正在)使用\s+(.+)$/,
     (_m, target, state, current) =>
-      `${target} saved; keyboard ${state === "仍在" ? "still using" : "using"} ${current}`,
+      `${tx(target)} saved; keyboard ${state === "仍在" ? "still using" : "using"} ${tx(current)}`,
   ],
   [
     /^配置已保存，键盘(仍在|正在)使用\s+(.+)$/,
     (_m, state, current) =>
-      `Config saved; keyboard ${state === "仍在" ? "still using" : "using"} ${current}`,
+      `Config saved; keyboard ${state === "仍在" ? "still using" : "using"} ${tx(current)}`,
   ],
   [
     /^(.+?)\s+已保存$/,
-    (_m, target) => `${target} saved`,
+    (_m, target) => `${tx(target)} saved`,
   ],
 
   // Multi-part dynamic sentences (from template literals & JSX)
   [
     /^确认更新到\s+(.+?)？将先备份配置，安装后自动重新打开。$/,
     (_m, ver) =>
-      `Confirm update to ${ver}? Your config will be backed up first and Studio will reopen automatically.`,
+      `Confirm update to ${tx(ver)}? Your config will be backed up first and Studio will reopen automatically.`,
   ],
   [
     /^(.*?)确认升级到\s+(.+?)？更新期间设备控制会暂停，请勿拔线。$/,
     (_m, prefix, ver) =>
-      `${prefix ? prefix + " " : ""}Confirm upgrade to ${ver}? Device controls will pause during the update—do not unplug USB.`,
+      `${prefix ? tx(prefix) + " " : ""}Confirm upgrade to ${tx(ver)}? Device controls will pause during the update—do not unplug USB.`,
   ],
   [
     /^AI Micro Studio\s+(.+?)\s+已可更新$/,
-    (_m, ver) => `AI Micro Studio ${ver} is available`,
+    (_m, ver) => `AI Micro Studio ${tx(ver)} is available`,
   ],
   [
     /^更新到\s+(.+)$/,
-    (_m, ver) => `Update to ${ver}`,
+    (_m, ver) => `Update to ${tx(ver)}`,
   ],
   [
     /^另有\s*(\d+)\s*个会话未分配到六键，可在上方选择并固定。$/,
@@ -109,17 +111,17 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^可用的\s+(.+?)\s+会话会自动分配到空位$/,
-    (_m, agent) => `Available ${agent} sessions auto-assign to empty slots`,
+    (_m, agent) => `Available ${tx(agent)} sessions auto-assign to empty slots`,
   ],
   [
     /^按\s+(.+?)\s+会话最后更新时间从新到旧排列，最新会话在 K01；继续工作产生更新后自动前移，单纯查看不会前移。手动固定的按键保留原位，其余位置按时间排序。选择其他会话会同时将其固定；取消固定后恢复自动排序。$/,
     (_m, agent) =>
-      `Sorted by ${agent} last-updated time (newest on K01). Active updates move forward automatically; viewing alone won't reorder. Pinned keys stay fixed while others sort by time. Selecting another session pins it; unpinning restores auto-sort.`,
+      `Sorted by ${tx(agent)} last-updated time (newest on K01). Active updates move forward automatically; viewing alone won't reorder. Pinned keys stay fixed while others sort by time. Selecting another session pins it; unpinning restores auto-sort.`,
   ],
   [
     /^打开\s+(.+?)\s+的第\s*(\d+)\s*个会话。要单独改键，请选「功能」。$/,
     (_m, agent, n) =>
-      `Opens session #${n} in ${agent}. Switch to 'Function' to customize keys individually.`,
+      `Opens session #${n} in ${tx(agent)}. Switch to 'Function' to customize keys individually.`,
   ],
   [
     /^第\s*(\d+)\s*个会话$/,
@@ -131,24 +133,24 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^已读取\s*(\d+)\s*个会话。(.*)$/,
-    (_m, n, rest) => `Loaded ${n} session${n === "1" ? "" : "s"}.${rest ? " " + rest : ""}`,
+    (_m, n, rest) => `Loaded ${n} session${n === "1" ? "" : "s"}.${rest ? " " + tx(rest) : ""}`,
   ],
   [
     /^请启动\s+(.+?)，打开会话后重新检测。$/,
-    (_m, agent) => `Launch ${agent}, open a session, and re-check.`,
+    (_m, agent) => `Launch ${tx(agent)}, open a session, and re-check.`,
   ],
   [
     /^请先打开一次\s+(.+?)，再重新检测或选择配置目录。$/,
-    (_m, name) => `Open ${name} once first, then re-check or choose its config folder.`,
+    (_m, name) => `Open ${tx(name)} once first, then re-check or choose its config folder.`,
   ],
   [
     /^仅在\s+(.+?)\s+前台生效$/,
-    (_m, name) => `Active only when ${name} is in the foreground`,
+    (_m, name) => `Active only when ${tx(name)} is in the foreground`,
   ],
   [
     /^安装微信输入法后，在「语音输入」中将「按住说话」设为\s+(.+?)。按住 K11 说话，松开结束。$/,
     (_m, key) =>
-      `After installing WeType, set 'Push to Talk' in Voice Input to ${key}. Hold K11 to speak, release to finish.`,
+      `After installing WeType, set 'Push to Talk' in Voice Input to ${tx(key)}. Hold K11 to speak, release to finish.`,
   ],
   [
     /^继续写入会覆盖键盘上的\s*(\d+)\s*项新改动。取消可保留草稿和键盘当前设置。$/,
@@ -158,74 +160,74 @@ export const enPatterns: PatternRule[] = [
   [
     /^(此 Agent 已绑定。)?将替换「(.+?)」的配置，其他层不变。$/,
     (_m, dup, name) =>
-      `${dup ? "This Agent is already bound. " : ""}Will replace '${name}'; other layers stay unchanged.`,
+      `${dup ? "This Agent is already bound. " : ""}Will replace '${tx(name)}'; other layers stay unchanged.`,
   ],
   [
     /^已有配置：(.+)$/,
-    (_m, name) => `Existing config: ${name === "未命名功能" ? "Untitled Action" : name}`,
+    (_m, name) => `Existing config: ${name === "未命名功能" ? "Untitled Action" : tx(name)}`,
   ],
   [
     /^执行功能：(.+)$/,
-    (_m, label) => `Run function: ${label}`,
+    (_m, label) => `Run function: ${tx(label)}`,
   ],
   [
     /^使用 cmd\.exe 在 (.+?) 运行以下命令？\n\n([\s\S]+)$/,
-    (_m, dir, cmd) => `Run the following command with cmd.exe in ${dir}?\n\n${cmd}`,
+    (_m, dir, cmd) => `Run the following command with cmd.exe in ${tx(dir)}?\n\n${tx(cmd)}`,
   ],
 
   // Rust backend dynamic format strings
   [
     /^(.+?)\s+插件已安装。请保存工作后正常退出并重新打开该软件，再查看会话列表。$/,
     (_m, name) =>
-      `${name} plugin installed. Save your work, quit and reopen the app normally, then check the session list.`,
+      `${tx(name)} plugin installed. Save your work, quit and reopen the app normally, then check the session list.`,
   ],
   [
     /^更新服务暂不可用（(.+?)）$/,
-    (_m, status) => `Update service temporarily unavailable (${status})`,
+    (_m, status) => `Update service temporarily unavailable (${tx(status)})`,
   ],
   [
     /^原生滚动失败（AX\s*(.+?)）$/,
-    (_m, err) => `Native scroll failed (AX ${err})`,
+    (_m, err) => `Native scroll failed (AX ${tx(err)})`,
   ],
   [
     /^无法保存接入路径：(.+)$/,
-    (_m, err) => `Failed to save integration path: ${err}`,
+    (_m, err) => `Failed to save integration path: ${tx(err)}`,
   ],
   [
     /^无法修改开机启动：(.+)$/,
-    (_m, err) => `Failed to update launch-at-login setting: ${err}`,
+    (_m, err) => `Failed to update launch-at-login setting: ${tx(err)}`,
   ],
   [
     /^无法创建导出文件，不覆盖已有文件：(.+)$/,
-    (_m, err) => `Failed to create export file (existing file preserved): ${err}`,
+    (_m, err) => `Failed to create export file (existing file preserved): ${tx(err)}`,
   ],
   [
     /^无法启动更新安装：(.+)$/,
-    (_m, err) => `Failed to launch update installer: ${err}`,
+    (_m, err) => `Failed to launch update installer: ${tx(err)}`,
   ],
   [
     /^读取旧键位失败，未写入固件。(.+)$/,
-    (_m, err) => `Failed to read legacy keymap; firmware not written. ${err}`,
+    (_m, err) => `Failed to read legacy keymap; firmware not written. ${tx(err)}`,
   ],
   [
     /^读取配置失败：(.+)$/,
-    (_m, err) => `Failed to read configuration: ${err}`,
+    (_m, err) => `Failed to read configuration: ${tx(err)}`,
   ],
   [
     /^未覆盖现有 Skill，(.+)$/,
-    (_m, err) => `Existing Skill was not overwritten: ${err}`,
+    (_m, err) => `Existing Skill was not overwritten: ${tx(err)}`,
   ],
   [
     /^未连接键盘，(.+?)。请执行 aimicro connect$/,
-    (_m, reason) => `Keyboard not connected (${reason}). Run \`aimicro connect\``,
+    (_m, reason) => `Keyboard not connected (${tx(reason)}). Run \`aimicro connect\``,
   ],
   [
     /^模拟器：(.+)$/,
-    (_m, err) => `Simulator: ${err}`,
+    (_m, err) => `Simulator: ${tx(err)}`,
   ],
   [
     /^请先安装\s+(.+)$/,
-    (_m, name) => `Please install ${name} first`,
+    (_m, name) => `Please install ${tx(name)} first`,
   ],
   [
     /^按下并松开会话键\s*(\d+)$/,
@@ -233,35 +235,40 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^无效键位\s+(.+)$/,
-    (_m, id) => `Invalid key ${id}`,
+    (_m, id) => `Invalid key ${tx(id)}`,
   ],
   [
     /^未收到\s+(.+?)\s*\/\s*(.+)$/,
-    (_m, frame, slot) => `Did not receive ${frame} / ${slot}`,
+    (_m, frame, slot) => `Did not receive ${tx(frame)} / ${tx(slot)}`,
   ],
   [
     /^未知或重复参数\s+(.+)$/,
-    (_m, flag) => `Unknown or duplicate flag ${flag}`,
+    (_m, flag) => `Unknown or duplicate flag ${tx(flag)}`,
   ],
   [
     /^未知按键\s+(.+?)，请查看 catalog$/,
-    (_m, word) => `Unknown key ${word}; see catalog`,
+    (_m, word) => `Unknown key ${tx(word)}; see catalog`,
   ],
   [
     /^默认键位\s+(.+?)\s+只能绑定已声明的 newSession 或 activate$/,
-    (_m, key) => `Default key ${key} can only bind to declared newSession or activate`,
+    (_m, key) => `Default key ${tx(key)} can only bind to declared newSession or activate`,
+  ],
+  [
+    /^已选中：(.+?)；按 K13 (确认|进入输入)$/,
+    (_m, label, act) =>
+      `Selected: ${tx(label)}; press K13 to ${act === "确认" ? "confirm" : "enter input"}`,
   ],
   [
     /^已选中：(.+)$/,
-    (_m, rest) => `Selected: ${rest}`,
+    (_m, rest) => `Selected: ${tx(rest)}`,
   ],
   [
     /^(.+?)\s+被拒绝\s+(.+)$/,
-    (_m, verb, reply) => `${verb} rejected: ${reply}`,
+    (_m, verb, reply) => `${tx(verb)} rejected: ${tx(reply)}`,
   ],
   [
     /^(.+?):<本机内容>$/,
-    (_m, kind) => `${kind}:<local content>`,
+    (_m, kind) => `${tx(kind)}:<local content>`,
   ],
 
   // Layer management & status patterns
@@ -275,7 +282,7 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^修改\s+(.+?)\s+的切层提示色$/,
-    (_m, name) => `Change switch indicator color for ${name}`,
+    (_m, name) => `Change switch indicator color for ${tx(name)}`,
   ],
   [
     /^第\s*(\d+)\s*层设为开机默认$/,
@@ -291,7 +298,7 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^(.+?)\s+第\s*(\d+)\s*层设置$/,
-    (_m, name, n) => `${name} Layer ${n} settings`,
+    (_m, name, n) => `${tx(name)} Layer ${n} settings`,
   ],
   [
     /^第\s*(\d+)\s*层设置$/,
@@ -299,11 +306,11 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^第\s*(\d+)\s*层\s*·\s*(.+)$/,
-    (_m, n, rest) => `Layer ${n} · ${rest}`,
+    (_m, n, rest) => `Layer ${n} · ${tx(rest)}`,
   ],
   [
     /^第\s*(\d+)\s*层\s+(.+)$/,
-    (_m, n, rest) => `Layer ${n} ${rest}`,
+    (_m, n, rest) => `Layer ${n} ${tx(rest)}`,
   ],
   [
     /^第\s*(\d+)\s*层$/,
@@ -338,28 +345,28 @@ export const enPatterns: PatternRule[] = [
     (_m, n) => `Please check Layer ${n}`,
   ],
   [
-    /^模拟键盘已切到第\s*(\d+)\s*层(.*)$/,
-    (_m, n, rest) => `Simulated keyboard switched to Layer ${n}${rest}`,
+    /^模拟键盘已切到第\s*(\d+)\s*层(?:\s*·\s*(.+))?$/,
+    (_m, n, rest) => `Simulated keyboard switched to Layer ${n}${rest ? " · " + tx(rest) : ""}`,
   ],
   [
     /^将「(.+?)」恢复为\s+(.+?)\s+默认配置？$/,
-    (_m, name, agent) => `Reset '${name}' to ${agent} defaults?`,
+    (_m, name, agent) => `Reset '${tx(name)}' to ${tx(agent)} defaults?`,
   ],
   [
     /^恢复\s+(.+?)\s+的默认配置？$/,
-    (_m, name) => `Reset ${name} to defaults?`,
+    (_m, name) => `Reset ${tx(name)} to defaults?`,
   ],
   [
     /^恢复\s+(.+?)\s+的默认按键、旋钮和摇杆$/,
-    (_m, name) => `Reset ${name}'s default keys, knob, and joystick`,
+    (_m, name) => `Reset ${tx(name)}'s default keys, knob, and joystick`,
   ],
   [
     /^已恢复\s+(.+?)\s+默认配置$/,
-    (_m, name) => `Restored ${name} defaults`,
+    (_m, name) => `Restored ${tx(name)} defaults`,
   ],
   [
     /^当前已是\s+(.+?)\s+默认配置$/,
-    (_m, name) => `Already using ${name} defaults`,
+    (_m, name) => `Already using ${tx(name)} defaults`,
   ],
   [
     /^全部图层\s*·\s*(\d+)\s*层$/,
@@ -377,27 +384,27 @@ export const enPatterns: PatternRule[] = [
   // Session bindings & diagnostics
   [
     /^(.+?)\s+与\s+(.+?)\s+已交换$/,
-    (_m, a, b) => `Swapped ${a} and ${b}`,
+    (_m, a, b) => `Swapped ${tx(a)} and ${tx(b)}`,
   ],
   [
     /^(.+?)\s+已取消固定$/,
-    (_m, k) => `Unpinned ${k}`,
+    (_m, k) => `Unpinned ${tx(k)}`,
   ],
   [
     /^(.+?)\s+已固定$/,
-    (_m, k) => `Pinned ${k}`,
+    (_m, k) => `Pinned ${tx(k)}`,
   ],
   [
     /^固定在\s+(.+)$/,
-    (_m, k) => `Pinned to ${k}`,
+    (_m, k) => `Pinned to ${tx(k)}`,
   ],
   [
     /^与\s+(.+?)\s+交换$/,
-    (_m, k) => `Swap with ${k}`,
+    (_m, k) => `Swap with ${tx(k)}`,
   ],
   [
     /^绑定到\s+(.+)$/,
-    (_m, k) => `Bind to ${k}`,
+    (_m, k) => `Bind to ${tx(k)}`,
   ],
   [
     /^全部\s+(\d+)$/,
@@ -413,11 +420,11 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^第\s*(\d+)\s*\/\s*(\d+)\s*步\s*·\s*(.+)$/,
-    (_m, a, b, label) => `Step ${a} / ${b} · ${label}`,
+    (_m, a, b, label) => `Step ${tx(a)} / ${tx(b)} · ${tx(label)}`,
   ],
   [
     /^正在检查\s+(.+)$/,
-    (_m, name) => `Checking ${name}`,
+    (_m, name) => `Checking ${tx(name)}`,
   ],
 
   // Macro, sequence, inspector, review, & validation
@@ -439,7 +446,7 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^第\s*(\d+)\s*步\s*·\s*(.+)$/,
-    (_m, n, kind) => `Step ${n} · ${kind}`,
+    (_m, n, kind) => `Step ${n} · ${tx(kind)}`,
   ],
   [
     /^第\s*(\d+)\s*步，共\s*(\d+)\s*步$/,
@@ -459,7 +466,7 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^预演\s*(\d+)\s*\/\s*(\d+)\s*·\s*(.+)$/,
-    (_m, a, b, rest) => `Preview ${a}/${b} · ${rest}`,
+    (_m, a, b, rest) => `Preview ${tx(a)}/${tx(b)} · ${tx(rest)}`,
   ],
   [
     /^(\d+)\s*字$/,
@@ -467,76 +474,76 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^执行动作\s*·\s*(.+)$/,
-    (_m, name) => `Run action · ${name}`,
+    (_m, name) => `Run action · ${tx(name)}`,
   ],
   [
     /^试按\s*·\s*(.+)$/,
-    (_m, name) => `Test press · ${name}`,
+    (_m, name) => `Test press · ${tx(name)}`,
   ],
   [
     /^沿用\s+(.+?)\s+默认操作$/,
-    (_m, agent) => `Follow ${agent} default action`,
+    (_m, agent) => `Follow ${tx(agent)} default action`,
   ],
   [
     /^打开\s+(.+)$/,
-    (_m, app) => `Open ${app}`,
+    (_m, app) => `Open ${tx(app)}`,
   ],
   [
     /^最近选择\s*·\s*(.+)$/,
-    (_m, app) => `Recent · ${app}`,
+    (_m, app) => `Recent · ${tx(app)}`,
   ],
   [
     /^方向键\s+(.+)$/,
-    (_m, dir) => `Arrow ${dir}`,
+    (_m, dir) => `Arrow ${tx(dir)}`,
   ],
   [
     /^小键盘\s+(.+)$/,
-    (_m, k) => `Numpad ${k}`,
+    (_m, k) => `Numpad ${tx(k)}`,
   ],
   [
     /^移除\s+(.+)$/,
-    (_m, k) => `Remove ${k}`,
+    (_m, k) => `Remove ${tx(k)}`,
   ],
   [
     /^需\s+(.+?)\s+在前台$/,
-    (_m, app) => `Requires ${app} in foreground`,
+    (_m, app) => `Requires ${tx(app)} in foreground`,
   ],
   [
     /^(.+?)\s+键位预览$/,
-    (_m, name) => `${name} key preview`,
+    (_m, name) => `${tx(name)} key preview`,
   ],
   [
     /^(.+?)\s+(单击|双击|长按)$/,
-    (_m, id, g) => `${id} ${g === "单击" ? "Tap" : g === "双击" ? "Double-tap" : "Long-press"}`,
+    (_m, id, g) => `${tx(id)} ${g === "单击" ? "Tap" : g === "双击" ? "Double-tap" : "Long-press"}`,
   ],
   [
     /^(.+?)\s+需要 1–16 个动作。$/,
-    (_m, id) => `${id} needs 1–16 actions.`,
+    (_m, id) => `${tx(id)} needs 1–16 actions.`,
   ],
   [
     /^(.+?)\s+的延时需为 1–5000 毫秒。$/,
-    (_m, id) => `${id} delay must be 1–5000 ms.`,
+    (_m, id) => `${tx(id)} delay must be 1–5000 ms.`,
   ],
   [
     /^(.+?)\s+的按键数据无效。$/,
-    (_m, id) => `${id} has invalid key data.`,
+    (_m, id) => `${tx(id)} has invalid key data.`,
   ],
   [
     /^(.+?)\s+需选择有效的组合键。$/,
-    (_m, id) => `${id} needs a valid shortcut.`,
+    (_m, id) => `${tx(id)} needs a valid shortcut.`,
   ],
   [
     /^(.+?)\s+的宏至少需要一次按键。$/,
-    (_m, id) => `${id} macro needs at least one key press.`,
+    (_m, id) => `${tx(id)} macro needs at least one key press.`,
   ],
   [
     /^(.+?)\s+的旧动作无法完整迁移，请保留原文件并重新配置该键。$/,
     (_m, id) =>
-      `Legacy action on ${id} couldn't be fully migrated; keep the original file and reconfigure this key.`,
+      `Legacy action on ${tx(id)} couldn't be fully migrated; keep the original file and reconfigure this key.`,
   ],
   [
     /^亮度\s*(\d+)%\s*→\s*(\d+)%$/,
-    (_m, a, b) => `Brightness ${a}% → ${b}%`,
+    (_m, a, b) => `Brightness ${tx(a)}% → ${tx(b)}%`,
   ],
   [
     /^前台跟随(开启|关闭)$/,
@@ -548,11 +555,11 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^自动休眠时间\s+(.+?)\s*→\s*(.+)$/,
-    (_m, a, b) => `Auto-sleep ${a} → ${b}`,
+    (_m, a, b) => `Auto-sleep ${tx(a)} → ${tx(b)}`,
   ],
   [
     /^提示音音量\s*(\d+)%\s*→\s*(\d+)%$/,
-    (_m, a, b) => `Tone volume ${a}% → ${b}%`,
+    (_m, a, b) => `Tone volume ${tx(a)}% → ${tx(b)}%`,
   ],
   [
     /^(K01–K06 会话整组|K01–K06 功能整组)\s*·\s*(\d+)\s*项自定义$/,
@@ -561,39 +568,39 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^(.+?)\s+·\s+本机\s+(.+)$/,
-    (_m, host, ref) => `${host} · Local ${ref}`,
+    (_m, host, ref) => `${tx(host)} · Local ${tx(ref)}`,
   ],
   [
     /^本机\s+(.+)$/,
-    (_m, ref) => `Local ${ref}`,
+    (_m, ref) => `Local ${tx(ref)}`,
   ],
   [
     /^官方版\s+(.+)$/,
-    (_m, ver) => `Official ${ver}`,
+    (_m, ver) => `Official ${tx(ver)}`,
   ],
   [
     /^实验室版\s+(.+)$/,
-    (_m, ver) => `Lab ${ver}`,
+    (_m, ver) => `Lab ${tx(ver)}`,
   ],
   [
     /^当前版本\s+(.+)$/,
-    (_m, ver) => `Current ${ver}`,
+    (_m, ver) => `Current ${tx(ver)}`,
   ],
   [
     /^上次连接\s*·\s*(.+)$/,
-    (_m, ver) => `Last connected · ${ver}`,
+    (_m, ver) => `Last connected · ${tx(ver)}`,
   ],
   [
     /^设置\s*·\s*(.+)$/,
-    (_m, rest) => `Settings · ${rest}`,
+    (_m, rest) => `Settings · ${tx(rest)}`,
   ],
   [
     /^固件\s+(.+)$/,
-    (_m, rest) => `Firmware ${rest}`,
+    (_m, rest) => `Firmware ${tx(rest)}`,
   ],
   [
     /^(.+?)\s+配置$/,
-    (_m, name) => `${name} Config`,
+    (_m, name) => `${tx(name)} Config`,
   ],
 
   // Full-audit dynamic patterns
@@ -705,23 +712,23 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^未知按键\s*(.+)$/,
-    (_m, k) => `Unknown key ${k}`,
+    (_m, k) => `Unknown key ${tx(k)}`,
   ],
   [
     /^启用\s+(.+)$/,
-    (_m, name) => `Enable ${name}`,
+    (_m, name) => `Enable ${tx(name)}`,
   ],
   [
     /^配置\s+(.+)$/,
-    (_m, name) => `Configure ${name}`,
+    (_m, name) => `Configure ${tx(name)}`,
   ],
   [
     /^(.+?)\s+接入$/,
-    (_m, name) => `${name} Integration`,
+    (_m, name) => `${tx(name)} Integration`,
   ],
   [
     /^允许(.+)$/,
-    (_m, action) => `Allow ${action}`,
+    (_m, action) => `Allow ${tx(action)}`,
   ],
   [
     /^([左右])侧修饰键$/,
@@ -785,23 +792,23 @@ export const enPatterns: PatternRule[] = [
   ],
   [
     /^已删除「(.+?)」$/,
-    (_m, name) => `Deleted '${name}'`,
+    (_m, name) => `Deleted '${tx(name)}'`,
   ],
   [
     /^已在预览中打开「(.+?)」$/,
-    (_m, name) => `Opened '${name}' in preview`,
+    (_m, name) => `Opened '${tx(name)}' in preview`,
   ],
   [
     /^已请求导出「(.+?)」$/,
-    (_m, name) => `Export requested for '${name}'`,
+    (_m, name) => `Export requested for '${tx(name)}'`,
   ],
   [
     /^模拟打开「(.+?)」$/,
-    (_m, name) => `Simulated open '${name}'`,
+    (_m, name) => `Simulated open '${tx(name)}'`,
   ],
   [
     /^最近操作[　\s]+(.+)$/,
-    (_m, action) => `Last action: ${action}`,
+    (_m, action) => `Last action: ${tx(action)}`,
   ],
   [
     /^还可添加\s*(\d+)\s*层$/,
@@ -810,5 +817,27 @@ export const enPatterns: PatternRule[] = [
   [
     /^共\s*(\d+)\s*步$/,
     (_m, n) => `${n} steps total`,
+  ],
+
+  // LayerHud knob/joystick tooltips
+  [
+    /^(旋钮|摇杆)\s+([↻↺↑↓←→按])\s+(.+)$/,
+    (_m, ctrl, dir, action) =>
+      `${ctrl === "旋钮" ? "Knob" : "Joystick"} ${dir === "按" ? "Press" : dir} ${tx(action)}`,
+  ],
+  // MacroLab / Sequence type-text step
+  [
+    /^输入\s+(.+)$/,
+    (_m, val) => `Type ${tx(val)}`,
+  ],
+  // LiveUpdates labNotice + USB warning
+  [
+    /^(.+?)\s*更新时请勿断开 USB。$/,
+    (_m, prefix) => `${tx(prefix)} Do not unplug USB during the update.`,
+  ],
+  // WorkBuddy UIA adapter runtime status messages
+  [
+    /^已确认：(.+)$/,
+    (_m, label) => `Confirmed: ${tx(label)}`,
   ],
 ];

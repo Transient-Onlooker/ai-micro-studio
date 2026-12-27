@@ -106,4 +106,45 @@ test("i18n translates core UI labels, backend errors, dynamic patterns, and comp
   // Switch back to zh-CN
   setLocale("zh-CN");
   assert.equal(translateText("设置"), "设置");
+
+  // P0/P1 audit regressions: zero residual CJK or full-width punctuation
+  const auditCases = [
+    "K01，My Chat，running",
+    "第 1 层 · 办公快捷键 · 开机默认 · 单击编辑，双击切层",
+    "旋钮 ↻ 音量加",
+    "旋钮 ↺ 音量减",
+    "旋钮 按 静音",
+    "摇杆 ↑ 光标上移",
+    "向上选择文字",
+    "向下选择文字",
+    "向左选择文字",
+    "向右选择文字",
+    "当前版本 官方版 0.3.2",
+    "当前版本 实验室版 0.1.36",
+    "自定义键位将备份到下载文件夹，升级后可通过「导入或替换层」恢复兼容键位。确认升级到 0.3.2？更新期间设备控制会暂停，请勿拔线。",
+    "自定义键位将备份到下载文件夹，升级后可通过「导入或替换层」恢复兼容键位。更新时请勿断开 USB。",
+    "已读取 3 个会话。使用 K11 录音时，请先让 WorkBuddy 位于前台。",
+    "第 1 步 输入 Hello",
+    "编辑 · 输入 Hello",
+    "预演 1/3 · 输入 Hello",
+    "打开 记事本",
+    "键盘正在使用 办公快捷键",
+    "确认键 需要 1–16 个动作。",
+    "自动休眠时间 从不 → 5 分钟",
+    "允许批准",
+    "已有配置：复制",
+    "执行功能：复制",
+    "方向键 上",
+    "小键盘 回车",
+    "最近操作　复制",
+    "已确认：允许",
+    "已选中：其他补充；按 K13 进入输入",
+    "已选中：允许；按 K13 确认",
+    "模拟键盘已切到第 2 层 · 办公快捷键",
+  ];
+  const badRe = /[\u4e00-\u9fff，。；：、]/;
+  for (const input of auditCases) {
+    const out = translateText(input, "en");
+    assert.equal(badRe.test(out), false, `Residual CJK/punctuation in: ${input} => ${out}`);
+  }
 });
