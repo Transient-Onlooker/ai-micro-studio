@@ -87,7 +87,6 @@ export const enPart3: Record<string, string> = {
   "窗口未激活": "Window Inactive",
   "窗口预览": "Window Preview",
   "符号": "Symbols",
-  "第": "Layer",
   "等待": "Wait",
   "等待 Claude 桌面会话事件。若未收到，请新建一个本地 Code 会话。": "Waiting for Claude Desktop session events. If none arrive, start a new local Code session.",
   "等待 Claude 桌面会话事件；若未收到，请新建一个本地 Code 会话。": "Waiting for Claude Desktop session events; if none arrive, start a new local Code session.",
