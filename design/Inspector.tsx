@@ -1,3 +1,4 @@
+import { translateText } from "../src/i18n";
 import {useEditorPart} from "../src/editorParts";
 import {previewMode} from "./simulator";
 import {desktop} from "../src/bridge";
@@ -41,7 +42,13 @@ function Library({items,active,choose,mode,back,focus}:{items:Entry[];active:str
   const list=useRef<HTMLDivElement>(null);
   const search=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(focus)search.current?.focus({preventScroll:true});},[focus]);
-  const hits=items.filter(e=>[e.label,e.group,e.detail,aliases[e.id]].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const hits=items.filter(e=>{
+    const q=query.trim().toLowerCase();
+    if(!q)return true;
+    const fields=[e.label,e.group,e.detail,aliases[e.id],e.id];
+    const translated=fields.map(f=>f?translateText(f,"en"):"");
+    return [...fields,...translated].join(" ").toLowerCase().includes(q);
+  });
   const popular=["macro","mute","app","prompt","url"];
   const entries=!query ? [...popular.flatMap(id=>hits.filter(e=>e.id===id).map(e=>({...e,group:"常用"}))),
     ...hits.filter(e=>!popular.includes(e.id))] : hits;

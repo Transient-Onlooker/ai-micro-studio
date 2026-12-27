@@ -1,3 +1,4 @@
+import { LocaleBridge } from "../src/i18n/LocaleBridge";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -140,4 +141,4 @@ function Workspace() {
   </>;
 }
 if (!toolbar) window.location.replace("./");
-else createRoot(document.getElementById("root")!).render(<Workspace/>);
+else createRoot(document.getElementById("root")!).render(<LocaleBridge extraRoots={[toolbar]}><Workspace/></LocaleBridge>);

@@ -1,4 +1,5 @@
 import {useEditorPart} from "../src/editorParts";
+import {translateText} from "../src/i18n";
 import {systemIcons} from "./systemIcons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CaretLeftIcon as Back } from "@phosphor-icons/react/dist/csr/CaretLeft";
@@ -23,7 +24,7 @@ type Group=typeof groups[number][0];
 type Page=Group|"home"|"search"|Field;
 type Row=Entry & {category:Group; keywords?:string};
 
-const aliases:Record<string,string>={mute:"静音 mute",next:"下一曲 next",previous:"上一曲 previous","play-pause":"播放暂停 play pause",app:"启动程序 打开软件 exe",url:"网页 链接",text:"输入文字 输入文本 输入提示词 prompt text",command:"终端 脚本"};
+const aliases:Record<string,string>={mute:"静音 mute volume audio",next:"下一曲 next track media",previous:"上一曲 previous track media","play-pause":"播放暂停 play pause media",app:"启动程序 打开软件 exe app launch application",url:"网页 链接 url link web browser",text:"输入文字 输入文本 输入提示词 prompt text type writing",command:"终端 脚本 command terminal shell script"};
 function directory(items:Entry[],programs:AppChoices["available"]):Row[]{
   const rows:Row[]=[
     {category:"shortcut",id:"shortcut",label:"设置快捷键",group:"键盘",keywords:"组合键 快捷键 鼠标拼键 录入快捷键"},
@@ -78,8 +79,15 @@ export function CombinedEditor({onEditing,agentUI,agentOpen,showAgent,startText,
   const edit=isField(page);
   const writing=page==="text";
   const searchable=all||page==="apps";
-  const visible=rows.filter(row=>(all||row.category===page) && (!searchable || !query.trim() ||
-    [row.label,row.group,row.keywords,row.detail,sectors.find(([key])=>key===row.category)?.[1]].join(" ").toLowerCase().includes(query.trim().toLowerCase())));
+  const visible=rows.filter(row=>{
+    if(!(all||row.category===page))return false;
+    if(!searchable||!query.trim())return true;
+    const q=query.trim().toLowerCase();
+    const sectorLabel=sectors.find(([key])=>key===row.category)?.[1]??"";
+    const fields=[row.label,row.group,row.keywords,row.detail,sectorLabel,row.id,row.category];
+    const translated=fields.map(f=>f?translateText(f,"en"):"");
+    return [...fields,...translated].join(" ").toLowerCase().includes(q);
+  });
   const issue=edit?validation(page,value):"";
   const title=all?"搜索全部动作":edit?fields[page][0]:group?.[1];
   const label=action.kind==="app" ? action.host?.value.split(/[\\/]/).pop()||action.name :action.name;
