@@ -240,23 +240,23 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
         items.push(MenuItem::with_id(
             app,
             format!("sim-key-K{i:02}"),
-            format!("按下并松开会话键 {i}"),
+            format!("Press & Release Session Key {i}"),
             true,
             None::<&str>,
         )?);
     }
     for (id, label) in [
-        ("cw", "旋钮顺时针一格"),
-        ("ccw", "旋钮逆时针一格"),
-        ("fast-cw", "顺时针连续八格"),
-        ("scenario4", "会话键4 → 上三格 → 下三格"),
-        ("scenario1", "会话键1 → 上三格 → 下三格"),
-        ("scenario1-fast", "会话键1 → 快速上八格"),
-        ("scenario1-immediate", "会话键1 → 立即上八格"),
-        ("scenario6-immediate", "会话键6 → 立即上八格"),
+        ("cw", "Knob Clockwise 1 Step"),
+        ("ccw", "Knob Counterclockwise 1 Step"),
+        ("fast-cw", "Knob Clockwise 8 Steps"),
+        ("scenario4", "Session Key 4 → Up 3 → Down 3"),
+        ("scenario1", "Session Key 1 → Up 3 → Down 3"),
+        ("scenario1-fast", "Session Key 1 → Fast Up 8"),
+        ("scenario1-immediate", "Session Key 1 → Immediate Up 8"),
+        ("scenario6-immediate", "Session Key 6 → Immediate Up 8"),
         (
             "scenario1-navigation",
-            "会话键1 → 摇杆下四次/上三次（不确认）",
+            "Session Key 1 → Joystick Down 4 / Up 3 (No Confirm)",
         ),
     ] {
         items.push(MenuItem::with_id(
@@ -271,7 +271,7 @@ pub fn setup(app: &tauri::AppHandle) -> tauri::Result<()> {
         .iter()
         .map(|i| i as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
         .collect();
-    let submenu = Submenu::with_items(app, "键盘模拟器", true, &refs)?;
+    let submenu = Submenu::with_items(app, "Keyboard Simulator", true, &refs)?;
     let menu = match app.menu() {
         Some(m) => m,
         None => Menu::default(app)?,

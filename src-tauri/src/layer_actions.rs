@@ -75,7 +75,7 @@ pub async fn choose_layer_app(app: tauri::AppHandle) -> Result<Option<String>, S
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .add_filter("应用程序", &["exe"])
+            .add_filter("Applications", &["exe"])
             .blocking_pick_file()
             .map(|p| {
                 p.into_path()
@@ -358,15 +358,15 @@ fn run(
             let approved = app
                 .dialog()
                 .message(format!(
-                    "使用 cmd.exe 在 {} 运行以下命令？\n\n{}",
+                    "Run the following command with cmd.exe in {}?\n\n{}",
                     dir.display(),
                     action.value
                 ))
-                .title("AI Micro Studio · 确认执行命令")
+                .title("AI Micro Studio · Confirm Command")
                 .kind(MessageDialogKind::Warning)
                 .buttons(MessageDialogButtons::OkCancelCustom(
-                    "执行".into(),
-                    "取消".into(),
+                    "Run".into(),
+                    "Cancel".into(),
                 ))
                 .blocking_show();
             if !approved || !live() {

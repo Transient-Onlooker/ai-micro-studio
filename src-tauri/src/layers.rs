@@ -562,8 +562,8 @@ pub async fn export_layers_file(app: tauri::AppHandle, json: String) -> Result<b
         let mut dialog = app
             .dialog()
             .file()
-            .set_title("保存 AI Micro 布局")
-            .add_filter("JSON 配置", &["json"])
+            .set_title("Save AI Micro Layout")
+            .add_filter("JSON Config", &["json"])
             .set_file_name(name);
         if let Some(window) = app.get_webview_window("main") {
             dialog = dialog.set_parent(&window);
