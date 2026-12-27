@@ -1,5 +1,7 @@
 # AI Micro 统一固件的分层配置
 
+[English](unified-layout_en.md) | **简体中文**
+
 适用于无麦版统一固件 0.3.0-unified-dev.7 与 Studio 0.3.0-unified.11 的本地开发版本。
 
 ## 扩展 Agent 层（本地测试版）
