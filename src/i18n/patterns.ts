@@ -1,6 +1,12 @@
 // Dynamic pattern translation rules for parameterized zh-CN strings -> English.
 export type PatternRule = [RegExp, (...args: string[]) => string];
 
+let tx: (s: string) => string = (s) => s;
+
+export function setPatternTranslator(fn: (s: string) => string): void {
+  tx = fn;
+}
+
 function txConn(name: string): string {
   return name.replace(/^(蓝牙|有线|已连接)(?=\s|$)/, (m) =>
     m === "蓝牙" ? "Bluetooth" : m === "有线" ? "Wired" : "Connected",
@@ -356,10 +362,6 @@ export const enPatterns: PatternRule[] = [
     (_m, name) => `Already using ${name} defaults`,
   ],
   [
-    /^(.+?)\s+副本$/,
-    (_m, name) => `${name} Copy`,
-  ],
-  [
     /^全部图层\s*·\s*(\d+)\s*层$/,
     (_m, n) => `All Layers · ${n} layer${n === "1" ? "" : "s"}`,
   ],
@@ -592,6 +594,100 @@ export const enPatterns: PatternRule[] = [
   [
     /^(.+?)\s+配置$/,
     (_m, name) => `${name} Config`,
+  ],
+
+  // Full-audit dynamic patterns
+  [
+    /^将替换「(.+?)」的草稿配置。(此层将成为开机默认层。)?$/,
+    (_m, name, boot) =>
+      `Will replace draft config for '${tx(name)}'.${boot ? " This layer will become the startup default." : ""}`,
+  ],
+  [
+    /^设备设置已保存，布局保存失败，已保留布局草稿。(.+)$/,
+    (_m, err) => `Device settings saved, but layout save failed (draft kept). ${tx(err)}`,
+  ],
+  [
+    /^(导入|使用预设|添加)「(.+?)」$/,
+    (_m, verb, name) =>
+      `${verb === "导入" ? "Import" : verb === "使用预设" ? "Use Preset" : "Add"} '${tx(name)}'`,
+  ],
+  [
+    /^请为「(.+?)」分配至少一个快捷键或动作。$/,
+    (_m, name) => `Assign at least one shortcut or action to '${tx(name)}'.`,
+  ],
+  [
+    /^单击保留「(.+?)」$/,
+    (_m, name) => `Single-click keeps '${tx(name)}'`,
+  ],
+  [
+    /^停用后由「(.+?)」开机默认启用$/,
+    (_m, name) => `When disabled, '${tx(name)}' becomes the startup default`,
+  ],
+  [
+    /^确认更新(.+?)？$/,
+    (_m, label) => `Confirm update for ${tx(label)}?`,
+  ],
+  [
+    /^(.+?)更新进度$/,
+    (_m, label) => `${tx(label)} update progress`,
+  ],
+  [
+    /^恢复为(.+)$/,
+    (_m, base) => `Reset to ${tx(base)}`,
+  ],
+  [
+    /^(.+?)（(默认|暂存|已更换|新增|移除)）$/,
+    (_m, text, tag) =>
+      `${tx(text)} (${tag === "默认" ? "Default" : tag === "暂存" ? "Staged" : tag === "已更换" ? "Changed" : tag === "新增" ? "New" : "Removed"})`,
+  ],
+  [
+    /^已复制到第\s*(\d+)\s*层，请添加动作$/,
+    (_m, n) => `Copied to Layer ${n}; please add an action`,
+  ],
+  [
+    /^第\s*(\d+)\s*步需等待 1–5000 毫秒$/,
+    (_m, n) => `Step ${n} delay must be 1–5000 ms`,
+  ],
+  [
+    /^第\s*(\d+)\s*步请选择按键$/,
+    (_m, n) => `Step ${n}: please select a key`,
+  ],
+  [
+    /^第\s*(\d+)\s*步\s+(.+)$/,
+    (_m, n, rest) => `Step ${n} ${tx(rest)}`,
+  ],
+  [
+    /^(.+?)\s+副本(?:\s+(\d+))?$/,
+    (_m, name, i) => `${tx(name)} Copy${i ? " " + i : ""}`,
+  ],
+  [
+    /^插入(.+)$/,
+    (_m, label) => `Insert ${tx(label)}`,
+  ],
+  [
+    /^添加(.+)$/,
+    (_m, label) => `Add ${tx(label)}`,
+  ],
+  [
+    /^(.+?)\s+功能$/,
+    (_m, name) => `${tx(name)} Actions`,
+  ],
+  [
+    /^K08 单击改为(.+)$/,
+    (_m, action) => `K08 tap changed to ${tx(action)}`,
+  ],
+  [
+    /^亮度改为\s*(\d+)%$/,
+    (_m, pct) => `Brightness changed to ${pct}%`,
+  ],
+  [
+    /^预览不支持此操作：(.+)$/,
+    (_m, cmd) => `Action not supported in preview: ${tx(cmd)}`,
+  ],
+
+  [
+    /^按下\s+(.+)$/,
+    (_m, k) => `Press ${tx(k)}`,
   ],
 
   // General status / unit patterns

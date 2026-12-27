@@ -262,7 +262,7 @@ async fn choose_workbuddy_directory(app:tauri::AppHandle) -> Result<Option<integ
         let state=app.state::<State>();
         let current=state.workbuddy.lock().map_err(|_|"接入服务不可用")?.status.directory.clone();
         let start=if std::path::Path::new(&current).is_dir() {std::path::PathBuf::from(current)} else {app.path().home_dir().map_err(|_|"无法获取用户目录")?};
-        let mut dialog=app.dialog().file().set_title("选择 WorkBuddy 配置目录（包含 settings.json）").set_directory(start);
+        let mut dialog=app.dialog().file().set_title("Select WorkBuddy Config Folder (containing settings.json)").set_directory(start);
         if let Some(window)=app.get_webview_window("main") {dialog=dialog.set_parent(&window);}
         let Some(folder)=dialog.blocking_pick_folder() else {return Ok(None);};
         let path=folder.into_path().map_err(|_|"请选择本地配置目录")?;
@@ -291,7 +291,7 @@ async fn choose_claude_directory(app:tauri::AppHandle) -> Result<Option<claude_i
         let state=app.state::<State>();
         let current=state.claude.lock().map_err(|_|"接入服务不可用")?.status.directory.clone();
         let start=if std::path::Path::new(&current).is_dir() {std::path::PathBuf::from(current)} else {app.path().home_dir().map_err(|_|"无法获取用户目录")?};
-        let mut dialog=app.dialog().file().set_title("选择 Claude Code 配置目录（包含 settings.json）").set_directory(start);
+        let mut dialog=app.dialog().file().set_title("Select Claude Code Config Folder (containing settings.json)").set_directory(start);
         if let Some(window)=app.get_webview_window("main") {dialog=dialog.set_parent(&window);}
         let Some(folder)=dialog.blocking_pick_folder() else {return Ok(None);};
         let path=folder.into_path().map_err(|_|"请选择本地配置目录")?;
@@ -442,9 +442,9 @@ pub fn run() {
                 brightness_preview: Mutex::new(brightness::Preview::default()),
                 cue_preview: Mutex::new(cue_preview::Preview::default()),
             });
-            let show = MenuItem::with_id(app, "show", "打开 AI Micro Studio", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "退出 AI Micro Studio", true, None::<&str>)?;
-            let hud = MenuItem::with_id(app, "hud", "显示或隐藏键位速查", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Open AI Micro Studio", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit AI Micro Studio", true, None::<&str>)?;
+            let hud = MenuItem::with_id(app, "hud", "Show / Hide Key Reference", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &hud, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .tooltip("AI Micro Studio")
@@ -469,7 +469,7 @@ pub fn run() {
                             if window.is_visible().unwrap_or(false){let _=window.hide();}else{let _=window.show();}
                         }else{
                             let _=tauri::WebviewWindowBuilder::new(app,"hud",tauri::WebviewUrl::App("index.html".into()))
-                                .title("AI Micro · 键位速查").inner_size(580.,440.)
+                                .title("AI Micro · Key Reference").inner_size(580.,440.)
                                 .resizable(false).always_on_top(true).decorations(false)
                                 .focused(false).focusable(false).skip_taskbar(true).build();
                         }
@@ -533,6 +533,7 @@ pub fn run() {
             claude_status,
             claude_session_slots,
             configure_claude_slots,
+            open_claude_slot,
             workbuddy_session_slots,
             configure_workbuddy_slots,
             open_workbuddy_slot,
@@ -540,7 +541,6 @@ pub fn run() {
             deepseek_session_slots,
             configure_deepseek_slots,
             open_deepseek_slot,
-            open_claude_slot,
             select_claude_request
         ])
         .build(context)

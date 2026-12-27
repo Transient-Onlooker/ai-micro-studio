@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { enDict } from "./en";
-import { enPatterns } from "./patterns";
+import { enPatterns, setPatternTranslator } from "./patterns";
 
 export type Locale = "zh-CN" | "en";
 
@@ -120,11 +120,20 @@ function translateCompound(text: string, depth = 0): string {
   return text;
 }
 
+let activeDepth = 0;
+setPatternTranslator((s) => translateInternal(s, activeDepth + 1));
+
 function translateInternal(text: string, depth: number): string {
-  if (!text || !CJK_RE.test(text) || depth > 4) return text;
-  const direct = translateSegment(text, depth);
-  if (direct !== text) return direct;
-  return translateCompound(text, depth);
+  const prevDepth = activeDepth;
+  activeDepth = depth;
+  try {
+    if (!text || !CJK_RE.test(text) || depth > 4) return text;
+    const direct = translateSegment(text, depth);
+    if (direct !== text) return direct;
+    return translateCompound(text, depth);
+  } finally {
+    activeDepth = prevDepth;
+  }
 }
 
 /**
