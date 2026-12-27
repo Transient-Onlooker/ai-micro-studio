@@ -19,7 +19,7 @@ function detectInitialLocale(): Locale {
   } catch {
     // Ignore storage/navigator access errors in restricted environments.
   }
-  return "zh-CN";
+  return "en";
 }
 
 let currentLocale: Locale = detectInitialLocale();

@@ -1,5 +1,5 @@
 {
   "color": "#F26652",
   "symbol": "OC",
-  "setup": "需要单独运行 OpenClaw 适配器。保存并切换到本层后，在应用设置里配对。"
+  "setup": "Requires running the OpenClaw adapter separately. Save, switch to this layer, then pair in App Settings."
 }

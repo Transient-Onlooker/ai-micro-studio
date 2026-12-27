@@ -44,8 +44,8 @@
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
         "languages": [
-          "SimpChinese",
-          "English"
+          "English",
+          "SimpChinese"
         ],
         "installerHooks": "installer-hooks.nsh"
       }

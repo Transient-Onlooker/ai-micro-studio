@@ -1,6 +1,6 @@
 {
   "name": "ai-micro-deepseek", "version": "0.1.7", "type": "module",
-  "description": "AI Micro 六会话键与 DeepSeek Harness 的本地连接",
+  "description": "Local bridge between AI Micro's 6 session keys and DeepSeek Harness",
   "main": "index.js", "exports": {".": "./index.js", "./client": "./client.bundle.js", "./package.json": "./package.json"},
   "dsh": {"client": {"platform": "web", "inject": ["@deepseek-ai/dsh-api-session-controller", "@deepseek-ai/dsh-client-ui-session", "@deepseek-ai/dsh-client-ui-workspace"]}}
 }

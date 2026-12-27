@@ -1,5 +1,6 @@
 import {previewMode} from "./simulator";
 import {desktop} from "../src/bridge";
+import {useLocale} from "../src/i18n";
 import {invoke} from "@tauri-apps/api/core";
 import {useEffect,useRef,useState} from "react";
 import {WechatLogoIcon} from "@phosphor-icons/react/dist/csr/WechatLogo";
@@ -46,7 +47,7 @@ export const programs:App[]=previewMode?examples:[];
 export const programId=(app:App)=>app.path?"local:"+app.path:"example:打开 "+app.name;
 
 const displayName=(app:App)=>app.short??app.name;
-const byName=new Intl.Collator("zh-CN",{numeric:true,sensitivity:"base"});
+const collators={en:new Intl.Collator("en",{numeric:true,sensitivity:"base"}),"zh-CN":new Intl.Collator("zh-CN",{numeric:true,sensitivity:"base"})};
 
 
 export function useAppChoices(s:SceneProps){
@@ -103,6 +104,8 @@ export function AppPicker({ui,active,query,search,pick,appOnly=false}:{
   appOnly?:boolean;
   ui:AppChoices;active:string;query:string;search:(q:string)=>void;pick:(item:Entry)=>void;
 }){
+  const locale=useLocale();
+  const byName=collators[locale];
   const {variant,recent,available:programs}=ui;
   const sorted=[...programs].sort((a,b)=>byName.compare(displayName(a),displayName(b)));
   const [group,filter]=useState<Group>("全部");
