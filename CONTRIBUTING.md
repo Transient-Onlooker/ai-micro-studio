@@ -1,5 +1,7 @@
 # 给 AI Micro Studio 贡献代码
 
+[English](CONTRIBUTING_EN.md) | **简体中文**
+
 ## 新插件优先只提交自己的目录
 
 先读[插件开发指南](docs/plugins.md)。用 `npm run plugin:new -- my-ide "My IDE" native` 创建适配器模板，也可以选择 `external` 接入外部应用。提交 `plugins/<id>/` 中的源码、清单、说明与测试。编译桌面版后自动进入「添加层」。清单中的能力必须与已实现的行为相符，请勿直接提交模拟模板。

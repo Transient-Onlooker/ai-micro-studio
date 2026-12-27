@@ -1,5 +1,7 @@
 # AI Micro Studio
 
+[English](README_EN.md) | **简体中文**
+
 AI Micro Studio 是 AI Micro 键盘的开源桌面软件，支持 Windows 和 macOS。你可以为不同应用设置独立的功能层，通过按键、旋钮和摇杆切换会话、执行快捷键或控制音量。
 
 **Windows 0.3.2 · macOS 0.3.1**　[下载客户端](https://micro.xiami-lab.com/firmware/#download) · [使用指南](https://micro.xiami-lab.com/firmware/#guide) · [在线配置](https://micro.xiami-lab.com/firmware/#editor) · [固件更新](https://micro.xiami-lab.com/firmware/#update)
