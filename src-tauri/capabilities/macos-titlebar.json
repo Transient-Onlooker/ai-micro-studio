@@ -1,6 +1,6 @@
 {
   "identifier": "macos-titlebar",
-  "description": "允许从 Mac 主窗口顶栏拖动窗口，窗口按钮由系统提供",
+  "description": "Allow dragging the macOS main window from the titlebar",
   "platforms": ["macOS"],
   "windows": ["main"],
   "permissions": ["core:window:allow-start-dragging"]

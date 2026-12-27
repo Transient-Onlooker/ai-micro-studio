@@ -6,13 +6,13 @@ const {randomUUID} = require('node:crypto');
 function configRoot(platform,env,home) {
   if(platform==='darwin')return path.posix.join(home,'Library/Application Support/cn.diyshare.ai-micro.companion');
   if(platform==='win32' && env.APPDATA)return path.win32.join(env.APPDATA,'cn.diyshare.ai-micro.companion');
-  throw Error('当前系统尚不支持此接入');
+  throw Error('This integration is not supported on the current OS');
 }
 function connection(agent) {
-  if (agent!=='cursor') throw Error('未知 Agent');
+  if (agent!=='cursor') throw Error('Unknown agent');
   const root=configRoot(process.platform,process.env,os.homedir());
   const token=fs.readFileSync(path.join(root,`${agent}-bridge-token`),'utf8').trim();
-  if(!/^[0-9a-f-]{36}$/i.test(token))throw Error('接入凭据无效');
+  if(!/^[0-9a-f-]{36}$/i.test(token))throw Error('Invalid bridge credentials');
   return {url:`http://127.0.0.1:27942`,token};
 }
 function validCommand(command,instance,rows,seen,now=Date.now()) {
@@ -29,7 +29,7 @@ function start(agent,adapter,onError=()=>{}) {
       const {url,token}=connection(agent);
       const request=async(route,body)=>{
         controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),1500);
-        try {const r=await fetch(url+route,{method:body?'POST':'GET',headers:{authorization:`Bearer ${token}`,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:controller.signal});if(!r.ok)throw Error(`本地桥未就绪 (${r.status})`);return await r.json();}finally{clearTimeout(timeout);}
+        try {const r=await fetch(url+route,{method:body?'POST':'GET',headers:{authorization:`Bearer ${token}`,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:controller.signal});if(!r.ok)throw Error(`Local bridge not ready (${r.status})`);return await r.json();}finally{clearTimeout(timeout);}
       };
       const catalog=await request('/catalog');
       const view=await adapter.snapshot(catalog.sessions);

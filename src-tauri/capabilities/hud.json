@@ -1,6 +1,6 @@
 {
   "identifier":"hud",
-  "description":"键位速查窗口可拖动和隐藏",
+  "description":"Allow dragging and hiding the Key Reference HUD window",
   "windows":["hud"],
   "permissions":["core:default","core:window:allow-hide","core:window:allow-start-dragging"]
 }

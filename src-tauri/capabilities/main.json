@@ -1,6 +1,6 @@
 {
   "identifier": "main",
-  "description": "仅本地设置窗口；不授权文件、Shell 或任意网页访问",
+  "description": "Local settings window only; no arbitrary file, shell, or web permissions",
   "windows": ["main"],
   "permissions": ["core:default"]
 }

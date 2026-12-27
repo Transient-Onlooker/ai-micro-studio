@@ -1,6 +1,6 @@
 // Cursor Agents 专用：只读取界面身份属性，不访问私有 React 状态、消息正文或工具参数。
 function cursorAgentsDom(action,id,rows,expiresAt){
-  if(document.body?.getAttribute('data-cursor-glass-mode')!=='true')throw Error('请打开独立 Agents 窗口');
+  if(document.body?.getAttribute('data-cursor-glass-mode')!=='true')throw Error('Please open the standalone Agents window');
   const visible=e=>e.getClientRects().length>0 && !e.closest('[aria-hidden="true"],[hidden]');
   const known=new Set(rows.map(r=>r.id));
   const paneIds=[...new Set(Array.from(document.querySelectorAll('[data-glass-agent-id]')).filter(visible).map(e=>e.getAttribute('data-glass-agent-id')))];

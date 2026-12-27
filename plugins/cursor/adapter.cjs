@@ -1,7 +1,7 @@
 const norm=p=>{const value=p.replace(/^file:\/\//,'').replace(/\\/g,'/').replace(/\/$/,'');return /^[a-z]:\//i.test(value)?value.toLowerCase():value;};
 function adapter(vscode,commands) {
   const openCommand='composer.openComposer',selectedCommand='composer.getOrderedSelectedComposerIds';
-  if(!commands.includes(openCommand)||!commands.includes(selectedCommand))throw Error('此 Cursor 版本尚无所需会话接口');
+  if(!commands.includes(openCommand)||!commands.includes(selectedCommand))throw Error('This Cursor version lacks the required session API');
   function filter(rows){
     const roots=(vscode.workspace.workspaceFolders||[]).filter(f=>f.uri.scheme==='file').map(f=>norm(f.uri.fsPath));
     // 不把另一个工作区的会话路由到当前窗口；空工作区只接收无工作区记录。

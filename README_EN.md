@@ -6,7 +6,7 @@ AI Micro Studio is the open-source desktop companion app for the AI Micro keyboa
 
 > **Interface Language**: Studio includes a built-in **English / 简体中文** live language switcher in **Settings → General → Language** (and a quick `EN / 中文` toggle in the Settings header), defaulting automatically to your OS language.
 
-**Windows 0.3.2 · macOS 0.3.1**　[Download](https://micro.xiami-lab.com/firmware/#download) · [User Guide](https://micro.xiami-lab.com/firmware/#guide) · [Web Configurator](https://micro.xiami-lab.com/firmware/#editor) · [Firmware Update](https://micro.xiami-lab.com/firmware/#update)
+**Windows 0.3.2 · macOS 0.3.1** [Download](https://micro.xiami-lab.com/firmware/#download) · [User Guide](https://micro.xiami-lab.com/firmware/#guide) · [Web Configurator](https://micro.xiami-lab.com/firmware/#editor) · [Firmware Update](https://micro.xiami-lab.com/firmware/#update)
 
 ![AI Micro Studio home screen using the Codex layer, with WorkBuddy, Claude Code, and Office Shortcuts selectable at the bottom](docs/screenshots/studio-home.png)
 
