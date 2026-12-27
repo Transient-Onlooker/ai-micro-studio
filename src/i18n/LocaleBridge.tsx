@@ -3,9 +3,10 @@ import { translateText, useLocale, type Locale } from "./index";
 
 const CJK_RE = /[\u4e00-\u9fff]/;
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE"]);
-const ATTRS = ["title", "aria-label", "placeholder", "alt"] as const;
+const ATTRS = ["title", "aria-label", "aria-description", "placeholder", "alt"] as const;
 
 const originalText = new WeakMap<Text, string>();
+const translatedText = new WeakMap<Text, string>();
 const originalAttrs = new WeakMap<Element, Map<string, string>>();
 
 function isIgnored(node: Node | null): boolean {
@@ -22,32 +23,121 @@ function isIgnored(node: Node | null): boolean {
   return false;
 }
 
-function applyTextNode(node: Text, locale: Locale) {
-  if (isIgnored(node.parentNode)) return;
+function applySingleTextNode(node: Text, locale: Locale) {
   const val = node.nodeValue ?? "";
+  if (translatedText.get(node) !== val) {
+    originalText.set(node, val);
+  }
+  const orig = originalText.get(node) ?? val;
 
   if (locale === "zh-CN") {
-    const orig = originalText.get(node);
-    if (orig !== undefined && val !== orig) {
+    translatedText.delete(node);
+    if (val !== orig) {
       node.nodeValue = orig;
     }
     return;
   }
 
-  if (CJK_RE.test(val)) {
-    originalText.set(node, val);
-    const translated = translateText(val, locale);
-    if (translated !== val) {
+  if (!CJK_RE.test(orig)) return;
+  const translated = translateText(orig, locale);
+  if (translated !== orig) {
+    translatedText.set(node, translated);
+    if (val !== translated) {
       node.nodeValue = translated;
     }
-  } else {
-    const orig = originalText.get(node);
-    if (orig !== undefined) {
-      const translated = translateText(orig, locale);
-      if (val !== translated) {
-        node.nodeValue = translated;
+  }
+}
+
+/**
+ * Translate a contiguous run of sibling Text nodes as one logical string.
+ * React splits JSX expressions like `<b>第 {n} 个会话</b>` into multiple
+ * adjacent Text nodes (`"第 "`, `"3"`, `" 个会话"`). We keep every Text node
+ * in place (never merging/removing nodes React owns), writing the translated
+ * string to `run[0]` and `""` to `run[1..]`, while tracking originals so
+ * updates from React and toggling back to `zh-CN` work cleanly.
+ */
+function applyTextRun(run: Text[], locale: Locale) {
+  if (run.length === 0) return;
+  if (isIgnored(run[0].parentNode)) return;
+
+  if (run.length === 1) {
+    applySingleTextNode(run[0], locale);
+    return;
+  }
+
+  for (const node of run) {
+    const val = node.nodeValue ?? "";
+    if (translatedText.get(node) !== val) {
+      originalText.set(node, val);
+    }
+  }
+
+  if (locale === "zh-CN") {
+    for (const node of run) {
+      const orig = originalText.get(node);
+      translatedText.delete(node);
+      if (orig !== undefined && node.nodeValue !== orig) {
+        node.nodeValue = orig;
       }
     }
+    return;
+  }
+
+  const combined = run.map((n) => originalText.get(n) ?? n.nodeValue ?? "").join("");
+  if (!CJK_RE.test(combined)) return;
+
+  const translated = translateText(combined, locale);
+  if (translated !== combined) {
+    translatedText.set(run[0], translated);
+    if (run[0].nodeValue !== translated) {
+      run[0].nodeValue = translated;
+    }
+    for (let i = 1; i < run.length; i++) {
+      translatedText.set(run[i], "");
+      if (run[i].nodeValue !== "") {
+        run[i].nodeValue = "";
+      }
+    }
+    return;
+  }
+
+  // Fallback: translate individual nodes in the run if the combined string had no match
+  for (const node of run) {
+    applySingleTextNode(node, locale);
+  }
+}
+
+function getTextRunForNode(node: Text): Text[] {
+  let start: Node = node;
+  while (start.previousSibling && start.previousSibling.nodeType === Node.TEXT_NODE) {
+    start = start.previousSibling;
+  }
+  const run: Text[] = [];
+  let cur: Node | null = start;
+  while (cur && cur.nodeType === Node.TEXT_NODE) {
+    run.push(cur as Text);
+    cur = cur.nextSibling;
+  }
+  return run;
+}
+
+function applyDirectTextRuns(el: Element, locale: Locale) {
+  if (SKIP_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) return;
+  let run: Text[] = [];
+  let child = el.firstChild;
+  while (child) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      run.push(child as Text);
+    } else {
+      if (run.length > 0) {
+        applyTextRun(run, locale);
+        run = [];
+      }
+    }
+    child = child.nextSibling;
+  }
+  if (run.length > 0) {
+    applyTextRun(run, locale);
   }
 }
 
@@ -89,7 +179,7 @@ function applyElementAttrs(el: Element, locale: Locale) {
 
 function walkSubtree(root: Node, locale: Locale) {
   if (root.nodeType === Node.TEXT_NODE) {
-    applyTextNode(root as Text, locale);
+    applyTextRun(getTextRunForNode(root as Text), locale);
     return;
   }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
@@ -97,17 +187,15 @@ function walkSubtree(root: Node, locale: Locale) {
   const el = root as Element;
   if (SKIP_TAGS.has(el.tagName) || el.hasAttribute("data-i18n-ignore")) return;
   applyElementAttrs(el, locale);
+  applyDirectTextRuns(el, locale);
 
-  const walker = document.createTreeWalker(
-    el,
-    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-  );
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT);
   let cur: Node | null = walker.nextNode();
   while (cur) {
-    if (cur.nodeType === Node.TEXT_NODE) {
-      applyTextNode(cur as Text, locale);
-    } else if (cur.nodeType === Node.ELEMENT_NODE) {
-      applyElementAttrs(cur as Element, locale);
+    const childEl = cur as Element;
+    if (!SKIP_TAGS.has(childEl.tagName) && !childEl.hasAttribute("data-i18n-ignore")) {
+      applyElementAttrs(childEl, locale);
+      applyDirectTextRuns(childEl, locale);
     }
     cur = walker.nextNode();
   }
@@ -119,7 +207,7 @@ export function LocaleBridge({ children }: { children: ReactNode }) {
   localeRef.current = locale;
 
   useEffect(() => {
-    const root = document.getElementById("root") ?? document.body;
+    const root = document.body ?? document.getElementById("root");
     if (!root) return;
 
     let applying = false;
@@ -142,11 +230,18 @@ export function LocaleBridge({ children }: { children: ReactNode }) {
         const loc = localeRef.current;
         for (const m of mutations) {
           if (m.type === "characterData" && m.target.nodeType === Node.TEXT_NODE) {
-            applyTextNode(m.target as Text, loc);
+            applyTextRun(getTextRunForNode(m.target as Text), loc);
           } else if (m.type === "attributes" && m.target.nodeType === Node.ELEMENT_NODE) {
             applyElementAttrs(m.target as Element, loc);
           } else if (m.type === "childList") {
-            m.addedNodes.forEach((n) => walkSubtree(n, loc));
+            if (m.target.nodeType === Node.ELEMENT_NODE) {
+              applyDirectTextRuns(m.target as Element, loc);
+            }
+            m.addedNodes.forEach((n) => {
+              if (n.nodeType === Node.ELEMENT_NODE) {
+                walkSubtree(n, loc);
+              }
+            });
           }
         }
       } finally {

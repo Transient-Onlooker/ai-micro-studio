@@ -41,6 +41,35 @@ test("i18n translates core UI labels, backend errors, dynamic patterns, and comp
   assert.equal(translateText("保存到键盘"), "Save to Keyboard");
   assert.equal(translateText("设备已连接"), "Device Connected");
   assert.equal(translateText("灯光与声音"), "Lighting & Sound");
+  assert.equal(translateText("连接键盘"), "Connect Keyboard");
+  assert.equal(translateText("重新连接"), "Reconnect");
+  assert.equal(translateText("正在重连…"), "Reconnecting…");
+
+  // Connection badge, tooltips, discovery toasts & status
+  assert.equal(translateText("蓝牙 #1"), "Bluetooth #1");
+  assert.equal(translateText("有线 #2"), "Wired #2");
+  assert.equal(translateText("已连接 #3"), "Connected #3");
+  assert.equal(translateText("蓝牙 #1 · 点击断开连接"), "Bluetooth #1 · Click to disconnect");
+  assert.equal(translateText("蓝牙 #1，电量 92%"), "Bluetooth #1, Battery 92%");
+  assert.equal(translateText("蓝牙 #1 已重连"), "Bluetooth #1 reconnected");
+  assert.equal(translateText("正在查找键盘…"), "Searching for keyboard…");
+  assert.equal(translateText("正在查找键盘..."), "Searching for keyboard...");
+  assert.equal(translateText("正在查找使用分层固件的键盘…"), "Searching for a keyboard running layered firmware…");
+  assert.equal(translateText("模拟蓝牙"), "Simulate Bluetooth");
+
+  // Split JSX / dynamic session & layer patterns
+  assert.equal(translateText("第 3 个会话"), "Session #3");
+  assert.equal(
+    translateText("打开 Codex 的第 3 个会话。要单独改键，请选「功能」。"),
+    "Opens session #3 in Codex. Switch to 'Function' to customize keys individually.",
+  );
+  assert.equal(translateText("编辑第 2 步"), "Edit Step 2");
+  assert.equal(translateText("第 2 层名称不能为空，最多 48 字节"), "Layer 2 name cannot be empty (max 48 bytes)");
+  assert.equal(translateText("回到 Codex 编辑，键盘保持不变"), "Return to editing Codex (keyboard stays unchanged)");
+  assert.equal(translateText("Codex 已保存，键盘正在使用 Cursor"), "Codex saved; keyboard using Cursor");
+  assert.equal(translateText("等待 250 ms"), "Wait 250 ms");
+  assert.equal(translateText("全部图层 · 4 层"), "All Layers · 4 layers");
+  assert.equal(translateText("通道 #1 · 4 层"), "Channel #1 · 4 layers");
 
   // Backend & plugin runtime strings
   assert.equal(translateText("USB 连接中断，请重新连接设备"), "USB connection interrupted; please reconnect the device");
@@ -67,7 +96,7 @@ test("i18n translates core UI labels, backend errors, dynamic patterns, and comp
   assert.equal(translateText("通道 #2"), "Channel #2");
 
   // Compound strings joined by separators
-  assert.equal(translateText("第 1 层 · 已停用 · 开机默认"), "Layer 1 · Disabled · Boot Default");
+  assert.equal(translateText("第 1 层 · 已停用 · 开机默认"), "Layer 1 · Disabled · Startup Default");
   assert.equal(translateText("当前层 · Codex"), "Current Layer · Codex");
 
   // Non-Chinese strings pass through untouched

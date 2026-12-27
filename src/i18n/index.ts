@@ -65,11 +65,11 @@ export function subscribeLocale(listener: () => void): () => void {
 }
 
 export function useLocale(): Locale {
-  return useSyncExternalStore(subscribeLocale, getLocale, () => "zh-CN");
+  return useSyncExternalStore(subscribeLocale, getLocale, () => "en");
 }
 
-function translateSegment(segment: string): string {
-  if (!CJK_RE.test(segment)) return segment;
+function translateSegment(segment: string, depth = 0): string {
+  if (!CJK_RE.test(segment) || depth > 4) return segment;
   const leading = segment.match(/^\s*/)?.[0] ?? "";
   const trailing = segment.match(/\s*$/)?.[0] ?? "";
   const core = segment.slice(leading.length, segment.length - trailing.length);
@@ -82,20 +82,22 @@ function translateSegment(segment: string): string {
     const match = core.match(re);
     if (match) {
       const replaced = fn(...match);
-      // Recursively translate any residual Chinese inside captured groups
-      const refined = CJK_RE.test(replaced) ? translateCompound(replaced) : replaced;
-      return leading + refined + trailing;
+      if (replaced !== core && CJK_RE.test(replaced)) {
+        const refined = translateInternal(replaced, depth + 1);
+        return leading + refined + trailing;
+      }
+      return leading + replaced + trailing;
     }
   }
 
   return segment;
 }
 
-function translateCompound(text: string): string {
-  if (!CJK_RE.test(text)) return text;
+function translateCompound(text: string, depth = 0): string {
+  if (!CJK_RE.test(text) || depth > 4) return text;
 
   // Split by common UI separators while preserving them
-  const sepRe = /(\s*·\s*|\s*—\s*|\s*→\s*|[，。；：、])/g;
+  const sepRe = /(\s*·\s*|\s*—\s*|\s*→\s*|[，。；：、]|,\s+|;\s+)/g;
   if (sepRe.test(text)) {
     const parts = text.split(sepRe);
     let changed = false;
@@ -106,7 +108,7 @@ function translateCompound(text: string): string {
       if (part === "；") return "; ";
       if (part === "：") return ": ";
       if (part === "、") return ", ";
-      const tPart = translateSegment(part);
+      const tPart = translateSegment(part, depth + 1);
       if (tPart !== part) changed = true;
       return tPart;
     });
@@ -118,17 +120,20 @@ function translateCompound(text: string): string {
   return text;
 }
 
+function translateInternal(text: string, depth: number): string {
+  if (!text || !CJK_RE.test(text) || depth > 4) return text;
+  const direct = translateSegment(text, depth);
+  if (direct !== text) return direct;
+  return translateCompound(text, depth);
+}
+
 /**
  * Translate a zh-CN UI string into the target locale (defaults to currentLocale).
  * Pure Latin/numeric strings return immediately in O(1).
  */
 export function translateText(text: string, locale: Locale = currentLocale): string {
   if (locale === "zh-CN" || !text || !CJK_RE.test(text)) return text;
-
-  const direct = translateSegment(text);
-  if (direct !== text) return direct;
-
-  return translateCompound(text);
+  return translateInternal(text, 0);
 }
 
 /**
