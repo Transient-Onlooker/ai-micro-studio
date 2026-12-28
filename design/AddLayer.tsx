@@ -1,3 +1,4 @@
+import {translateText} from "../src/i18n";
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { FileArrowUpIcon as Import } from "@phosphor-icons/react/dist/csr/FileArrowUp";
 import { PlusIcon as Plus } from "@phosphor-icons/react/dist/csr/Plus";
@@ -75,11 +76,11 @@ export function AddLayer({layers,config,platform,close,importLayer,place,website
   const [fields,store]=useState<Record<string,{name:string;color:string}>>({});
   const [target,chooseTarget]=useState(-1);
   const filter=query.trim().toLowerCase();
-  const visible=entries.filter(e=>!filter || (e.label+" "+e.id).toLowerCase().includes(filter));
+  const visible=entries.filter(e=>!filter || [e.label,translateText(e.label,"en"),e.desc,translateText(e.desc,"en"),e.id].join(" ").toLowerCase().includes(filter));
   const active=filter ? visible.find(e=>e.id===chosen)?.id??visible[0]?.id??null : chosen??(mode==="C"?office.name:null);
   const entry=entries.find(option=>option.id===active);
   const source=entry?.item;
-  const form=source && active!==null?(fields[active]??{name:suggestedName(source.name,layers),color:source.color}):null;
+  const form=source && active!==null?(fields[active]??{name:suggestedName(translateText(source.name),layers),color:source.color}):null;
   const invalid=form && (!form.name.trim()?"请输入层名称":bytes(form.name.trim())>48?"名称最多 48 字节（约 16 个汉字）":
     /[\u0000-\u001f\u007f-\u009f]/.test(form.name)?"名称含有无效字符":"");
   const update=(value:Partial<{name:string;color:string}>)=>{

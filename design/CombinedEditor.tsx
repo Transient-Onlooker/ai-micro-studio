@@ -59,7 +59,7 @@ export function CombinedEditor({onEditing,agentUI,agentOpen,showAgent,startText,
   const [query,setQuery]=useState("");
   const [index,highlight]=useState(0);
   const textValue=action.kind==="text"||action.kind==="prompt"?action.host?.value:undefined;
-  const [value,write]=useState(()=>startText?textValue??sampleText:"");
+  const [value,write]=useState(()=>startText?textValue??translateText(sampleText):"");
   const root=useRef<HTMLDivElement>(null);
   const search=useRef<HTMLInputElement>(null);
   const agentItems=items.filter((item):item is AgentAction=>"code" in item);

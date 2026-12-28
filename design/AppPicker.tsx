@@ -1,6 +1,6 @@
 import {previewMode} from "./simulator";
 import {desktop} from "../src/bridge";
-import {useLocale} from "../src/i18n";
+import {translateText,useLocale} from "../src/i18n";
 import {invoke} from "@tauri-apps/api/core";
 import {useEffect,useRef,useState} from "react";
 import {WechatLogoIcon} from "@phosphor-icons/react/dist/csr/WechatLogo";
@@ -120,7 +120,7 @@ export function AppPicker({ui,active,query,search,pick,appOnly=false}:{
   const [fileError,report]=useState("");
   const ordered=variant==="A"&&!term?[...recent,...programs.filter(app=>!recent.includes(app))]:
     combined?(term?[...sorted,...recent.filter(p=>!programs.includes(p))]:sorted):programs;
-  const results=ordered.filter(app=>term?[app.name,app.short,app.aliases,combined?"":app.group].join(" ").toLowerCase().includes(term):
+  const results=ordered.filter(app=>term?[app.name,translateText(app.name,"en"),app.short,app.aliases,combined?"":app.group,combined?"":(app.group?translateText(app.group,"en"):"")].join(" ").toLowerCase().includes(term):
     windows?!!app.window:variant!=="B"||group==="全部"||app.group===group);
   useEffect(()=>{move(-1);scroll.current?.scrollTo(0,0);},[variant,term,group,showAll]);
   useEffect(()=>{

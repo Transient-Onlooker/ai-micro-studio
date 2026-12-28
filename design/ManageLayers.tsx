@@ -1,3 +1,4 @@
+import {getLocale} from "../src/i18n";
 import {useEditorPart} from "../src/editorParts";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeftIcon as Left } from "@phosphor-icons/react/dist/csr/ArrowLeft";
@@ -22,8 +23,9 @@ type Mode=typeof modes[number][0];
 type Edit={layers:Layer[];pos:number;keepEditing?:number};
 function copyName(layers:Layer[],name:string) {
   for(let i=1;;i++){
-    const suffix=" 副本"+(i===1?"":" "+i);
-    const base=Array.from(name.trim().replace(/ 副本(?: \d+)?$/u,""));
+    const word=getLocale()==="en"?" Copy":" 副本";
+    const suffix=word+(i===1?"":" "+i);
+    const base=Array.from(name.trim().replace(/ (?:副本|Copy)(?: \d+)?$/u,""));
     while(bytes(base.join("")+suffix)>48)base.pop();
     const next=base.join("")+suffix;
     if(!layers.some(l=>l.name===next))return next;

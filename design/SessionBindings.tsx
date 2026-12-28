@@ -1,3 +1,4 @@
+import {translateText} from "../src/i18n";
 import {useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type DragEvent} from "react";
 import {PushPinIcon as Pin} from "@phosphor-icons/react/dist/csr/PushPin";
 import {ArrowsLeftRightIcon as Swap} from "@phosphor-icons/react/dist/csr/ArrowsLeftRight";
@@ -142,7 +143,7 @@ export function SessionBindings({s,agent,variant:{mode,choose}}:Props){
   const list=data.sessions.filter(item=>{
     const i=selected(item.id);
     if(compact && i>=0 && !expanded)return false;
-    return [item.title,item.project,item.state,i===-1?"未绑定":key(i)].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+    return [item.title,item.project,item.state,translateText(item.state,"en"),i===-1?"未绑定 unbound":key(i)].join(" ").toLowerCase().includes(query.trim().toLowerCase());
   });
   list.sort((a,b)=>Number(selected(a.id)>=0)-Number(selected(b.id)>=0));
   const picker=<div className="sb-picker" aria-label="会话绑定方案" role="group">

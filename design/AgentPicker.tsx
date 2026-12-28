@@ -1,3 +1,4 @@
+import {translateText} from "../src/i18n";
 import {useEffect,useRef,useState} from "react";
 import {NotePencilIcon as NotePencil} from "@phosphor-icons/react/dist/csr/NotePencil";
 import {MicrophoneIcon as Microphone} from "@phosphor-icons/react/dist/csr/Microphone";
@@ -82,7 +83,7 @@ export function AgentPicker({ui,agent,actions,active,pick,back}:{
   const terms=query.toLowerCase().trim();
   const tabs=sections.filter(name=>actions.some(item=>item.section===name));
   const selected=tabs.includes(section)?section:tabs[0];
-  const filtered=actions.filter(item=>terms?[item.label,item.detail,item.code,item.section].join(" ").toLowerCase().includes(terms):!grid||item.section===selected);
+  const filtered=actions.filter(item=>terms?[item.label,translateText(item.label,"en"),item.detail,(item.detail?translateText(item.detail,"en"):""),item.code,item.section,translateText(item.section,"en")].join(" ").toLowerCase().includes(terms):!grid||item.section===selected);
   const visible=tabs.flatMap(name=>filtered.filter(item=>item.section===name));
   const candidate=visible.find(item=>item.code===focus)??visible[0];
   const Icon=icons[candidate?.code]??ChatCircleDots;
