@@ -19,7 +19,7 @@
 .st-header,.st-variants,.st-footer,.st-seg,.st-row,.st-range,.st-light-head,.st-color {display:flex;align-items:center}
 .st-header {gap:6px;padding:15px 14px 13px var(--pad);flex:none}
 .st-center button.st-icon {width:28px;height:28px;justify-content:center;color:var(--muted)}
-.st-header button[aria-label="返回设置菜单"] {margin-left:-9px}
+.st-header button[aria-label="返回设置菜单"], .st-header button[aria-label="Back to Settings Menu"] {margin-left:-9px}
 .st-center .st-variants,.st-seg {padding:3px;background:var(--bg);border-radius:10px;gap:2px}
 .st-center .st-variants button,.st-center .st-seg button {color:var(--muted);font-size:12px;justify-content:center;height:24px;min-width:28px;border-radius:7px}
 .st-center .st-seg button {padding:0 12px}

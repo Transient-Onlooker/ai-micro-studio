@@ -141,6 +141,20 @@ test("i18n translates core UI labels, backend errors, dynamic patterns, and comp
     "已选中：其他补充；按 K13 进入输入",
     "已选中：允许；按 K13 确认",
     "模拟键盘已切到第 2 层 · 办公快捷键",
+    "先按下 Ctrl + C",
+    "然后等待 100 ms",
+    "最后输入 Hello",
+    "my-project · 3 个会话",
+    "有 2 个会话文件暂不可读，其余会话可正常使用。",
+    "等待 DeepSeek Harness 本地桥连接，请查看接入说明",
+    "DeepSeek Harness 接入端口 27941 已占用",
+    "蓝牙 hid 打开失败：device removed",
+    "K01：已请求打开对应会话",
+    "K08：未执行，目标应用不在前台或无法识别",
+    "K13：已发送",
+    "设备身份或协议不匹配",
+    "无法打开 Claude 会话",
+    "WorkBuddy 适配器未完成操作",
   ];
   const badRe = /[\u4e00-\u9fff，。；：、]/;
   for (const input of auditCases) {

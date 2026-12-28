@@ -819,6 +819,94 @@ export const enPatterns: PatternRule[] = [
     (_m, n) => `${n} steps total`,
   ],
 
+  // MacroLab sentence mode ("先按下 Ctrl + C", "然后等待 100 ms", "最后输入 Hello")
+  [
+    /^(先|然后|最后)(按下 .+|等待 .+|输入 .+)$/,
+    (_m, lead, verb) =>
+      `${lead === "先" ? "First" : lead === "然后" ? "Then" : "Finally"}, ${tx(verb)}`,
+  ],
+  // Claude / session count badges & notices
+  [
+    /^(\d+) 个会话$/,
+    (_m, n) => `${n} ${n === "1" ? "session" : "sessions"}`,
+  ],
+  [
+    /^有 (\d+) 个会话文件暂不可读，其余会话可正常使用。$/,
+    (_m, n) => `${n} session file(s) are temporarily unreadable; other sessions work normally.`,
+  ],
+  // DeepSeek & bridge runtime messages
+  [
+    /^等待 (.+?) 本地桥连接，请查看接入说明$/,
+    (_m, name) => `Waiting for ${tx(name)} local bridge connection—see setup instructions`,
+  ],
+  [
+    /^(.+?) 接入端口 (\d+) 已占用$/,
+    (_m, name, port) => `${tx(name)} bridge port ${port} is already in use`,
+  ],
+  // Device HID / transport & runtime action statuses
+  [
+    /^(.+?) 访问被系统拒绝，请检查 AI Micro Studio 的输入监控权限。若更新或重签名后才出现，请移除旧授权，重新添加应用程序中的 AI Micro Studio 并重启应用。原始错误：(.+)$/,
+    (_m, tr, raw) =>
+      `${tx(tr)} access was denied by the OS. Check Input Monitoring permission for AI Micro Studio. If this started after an update or re-sign, remove the old entry, re-add AI Micro Studio from Applications, and restart the app. Raw error: ${tx(raw)}`,
+  ],
+  [
+    /^(.+?) 打开被系统拒绝；本版本已启用非独占访问，请保留此错误并核对实际运行版本及输入监控权限。原始错误：(.+)$/,
+    (_m, tr, raw) =>
+      `${tx(tr)} open was denied by the OS (non-exclusive access is enabled in this build). Keep this error and verify the running version and Input Monitoring permission. Raw error: ${tx(raw)}`,
+  ],
+  [
+    /^(.+?) 打开失败：(.+)$/,
+    (_m, tr, raw) => `${tx(tr)} open failed: ${tx(raw)}`,
+  ],
+  [
+    /^连接失败：(.+)$/,
+    (_m, err) => `Connection failed: ${tx(err)}`,
+  ],
+  [
+    /^社区 Agent 未启用，请在本机检查插件配置。(.+)$/,
+    (_m, err) => `Community Agent is not enabled—check plugin settings on this computer. ${tx(err)}`,
+  ],
+  [
+    /^快捷键已就绪；完成提醒配置失败：(.+)$/,
+    (_m, err) => `Shortcuts ready; failed to configure completion alerts: ${tx(err)}`,
+  ],
+  [
+    /^(.+?) 六会话模式已启用，状态以本地桥连接为准$/,
+    (_m, name) => `${tx(name)} 6-session mode enabled; status follows the local bridge connection`,
+  ],
+  [
+    /^(.+?) 对应的应用未运行$/,
+    (_m, id) => `App for ${tx(id)} is not running`,
+  ],
+  [
+    /^(.+?)：已请求打开对应会话$/,
+    (_m, id) => `${tx(id)}: Requested to open matching session`,
+  ],
+  [
+    /^(.+?)：未执行，目标应用不在前台或无法识别$/,
+    (_m, id) => `${tx(id)}: Not executed—target app is not in the foreground or could not be recognized`,
+  ],
+  [
+    /^(.+?)：已请求操作当前问题$/,
+    (_m, id) => `${tx(id)}: Requested action on current question`,
+  ],
+  [
+    /^(.+?)：已请求滚动当前对话$/,
+    (_m, id) => `${tx(id)}: Requested to scroll current conversation`,
+  ],
+  [
+    /^(.+?)：同时按住的普通按键超过 6 个，未执行$/,
+    (_m, id) => `${tx(id)}: More than 6 standard keys held simultaneously—not executed`,
+  ],
+  [
+    /^(.+?)：已发送$/,
+    (_m, id) => `${tx(id)}: Sent`,
+  ],
+  [
+    /^(.+?)：已请求(.+)$/,
+    (_m, id, act) => `${tx(id)}: Requested ${tx(act)}`,
+  ],
+
   // LayerHud knob/joystick tooltips
   [
     /^(旋钮|摇杆)\s+([↻↺↑↓←→按])\s+(.+)$/,
