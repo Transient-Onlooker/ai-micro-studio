@@ -78,6 +78,8 @@
 .ml-root[data-variant=D] .ml-step>span {white-space:nowrap}
 .ml-root[data-variant=D] .ml-step::after {content:"，";margin-left:-4px}
 .ml-root[data-variant=D] .ml-step:last-child::after {content:"。"}
+html[lang="en"] .ml-root[data-variant=D] .ml-step::after {content:",";margin-left:0}
+html[lang="en"] .ml-root[data-variant=D] .ml-step:last-child::after {content:"."}
 .ml-root[data-variant=D] .ml-value {padding:0 10px;height:31px;color:var(--tone);background:var(--panel);box-shadow:var(--elevation)}
 .ml-root[data-variant=D] [data-current=true] .ml-value {box-shadow:inset 0 0 0 1px var(--tone);background:var(--soft)}
 .ml-work:disabled .ml-step:not([data-current=true]) {opacity:.55}

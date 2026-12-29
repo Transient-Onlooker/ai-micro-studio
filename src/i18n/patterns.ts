@@ -928,4 +928,17 @@ export const enPatterns: PatternRule[] = [
     /^已确认：(.+)$/,
     (_m, label) => `Confirmed: ${tx(label)}`,
   ],
+  // DevicePanel update banner, presets agent group, layer replace receipt
+  [
+    /^发现新版本\s*(.+)$/,
+    (_m, v) => `Update available: ${tx(v)}`,
+  ],
+  [
+    /^(.+?)\s+专属功能$/,
+    (_m, a) => `${tx(a)} Actions`,
+  ],
+  [
+    /^已替换「(.+?)」$/,
+    (_m, n) => `Replaced '${tx(n)}'`,
+  ],
 ];

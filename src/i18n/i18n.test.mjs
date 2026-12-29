@@ -155,6 +155,11 @@ test("i18n translates core UI labels, backend errors, dynamic patterns, and comp
     "设备身份或协议不匹配",
     "无法打开 Claude 会话",
     "WorkBuddy 适配器未完成操作",
+    "发现新版本0.3.1",
+    "发现新版本官方版 0.3.2",
+    "WorkBuddy 专属功能",
+    "Claude Code 专属功能",
+    "已替换「办公快捷键」",
   ];
   const badRe = /[\u4e00-\u9fff，。；：、]/;
   for (const input of auditCases) {

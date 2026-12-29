@@ -4,11 +4,12 @@ import { translateText, useLocale, type Locale } from "./index";
 const TRANSLATABLE_RE = /[\u4e00-\u9fff，。；：、]/;
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "CODE", "PRE"]);
 const SKIP_TEXT_TAGS = new Set(["TEXTAREA", "INPUT"]);
-const ATTRS = ["title", "aria-label", "aria-description", "placeholder", "alt"] as const;
+const ATTRS = ["title", "aria-label", "aria-description", "placeholder", "alt", "data-bound"] as const;
 
 const originalText = new WeakMap<Text, string>();
 const translatedText = new WeakMap<Text, string>();
 const originalAttrs = new WeakMap<Element, Map<string, string>>();
+const translatedAttrs = new WeakMap<Element, Map<string, string>>();
 
 function isIgnoredForText(node: Node | null): boolean {
   let cur: Node | null = node;
@@ -159,18 +160,27 @@ function applyDirectTextRuns(el: Element, locale: Locale) {
 function applyElementAttrs(el: Element, locale: Locale) {
   if (isIgnoredForAttrs(el)) return;
   let saved = originalAttrs.get(el);
+  let applied = translatedAttrs.get(el);
 
   for (const attr of ATTRS) {
     const val = el.getAttribute(attr);
-    if (val === null) continue;
+    if (val === null) {
+      saved?.delete(attr);
+      applied?.delete(attr);
+      continue;
+    }
 
     if (locale === "zh-CN") {
       const orig = saved?.get(attr);
+      applied?.delete(attr);
       if (orig !== undefined && val !== orig) {
         el.setAttribute(attr, orig);
       }
       continue;
     }
+
+    // If this attribute already holds our own translated output, leave it alone.
+    if (applied?.get(attr) === val) continue;
 
     if (TRANSLATABLE_RE.test(val)) {
       if (!saved) {
@@ -180,14 +190,17 @@ function applyElementAttrs(el: Element, locale: Locale) {
       saved.set(attr, val);
       const translated = translateText(val, locale);
       if (translated !== val) {
+        if (!applied) {
+          applied = new Map();
+          translatedAttrs.set(el, applied);
+        }
+        applied.set(attr, translated);
         el.setAttribute(attr, translated);
       }
-    } else if (saved?.has(attr)) {
-      const orig = saved.get(attr)!;
-      const translated = translateText(orig, locale);
-      if (val !== translated) {
-        el.setAttribute(attr, translated);
-      }
+    } else {
+      // Fresh non-CJK value from React (e.g. user-renamed English layer): clear stale cache.
+      saved?.delete(attr);
+      applied?.delete(attr);
     }
   }
 }
