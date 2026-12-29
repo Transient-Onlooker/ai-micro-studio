@@ -6,7 +6,7 @@ pub(super) fn index(value: &Value, len: usize) -> Result<usize> {
         .as_u64()
         .filter(|n| (1..=len as u64).contains(n))
         .map(|n| n as usize - 1)
-        .ok_or_else(|| "目标层不存在，请先执行 aimicro get".into())
+        .ok_or_else(|| "Target layer does not exist; run `aimicro get` first".into())
 }
 
 #[cfg(test)]
@@ -150,7 +150,7 @@ fn promote(layers: &mut Vec<Layer>) -> Result<()> {
     let first = layers
         .iter()
         .position(|l| l.enabled)
-        .ok_or("至少保留一个启用的层")?;
+        .ok_or("At least one layer must remain enabled")?;
     if first != 0 {
         let layer = layers.remove(first);
         layers.insert(0, layer);
@@ -164,7 +164,7 @@ fn preset(id: &str) -> Result<Layer> {
         "codex" | "codex-desktop" => return Ok(layer),
         "workbuddy" => ("WorkBuddy", "workbuddy", "#4294FF"),
         "claude" | "claude-desktop" => ("Claude Code", "claude-desktop", "#EF8854"),
-        "office" => ("办公快捷键", "", "#22BF95"),
+        "office" => ("Office Shortcuts", "", "#22BF95"),
         "deepseek" => ("DeepSeek Harness", "deepseek", "#397AFF"),
         other => {
             let full = if other == "openclaw" {
@@ -173,7 +173,7 @@ fn preset(id: &str) -> Result<Layer> {
                 other
             };
             let id = crate::community::external(Some(full))
-                .ok_or("请选择内置预设或 community-插件ID")?;
+                .ok_or("Choose a built-in preset or community-<plugin-id>")?;
             if let Some(plugin) = crate::community::catalog()
                 .iter()
                 .find(|p| p.manifest.id == id)
@@ -236,9 +236,9 @@ fn preset(id: &str) -> Result<Layer> {
 pub(super) fn edit(before: &Layout, req: &Value) -> Result<Layout> {
     let mut next = before.clone();
     let layers = &mut next.layers;
-    let op = req["op"].as_str().ok_or("缺少层操作")?;
+    let op = req["op"].as_str().ok_or("Missing layer operation")?;
     if op == "add" {
-        layers.push(preset(req["preset"].as_str().ok_or("缺少预设")?)?);
+        layers.push(preset(req["preset"].as_str().ok_or("Missing preset")?)?);
     } else {
         let i = index(&req["layer"], layers.len())?;
         match op {
@@ -255,7 +255,7 @@ pub(super) fn edit(before: &Layout, req: &Value) -> Result<Layout> {
                 let item = layers.remove(i);
                 layers.insert(to, item);
                 if !layers[0].enabled {
-                    return Err("请先启用新的开机层".into());
+                    return Err("Enable the new startup layer first".into());
                 }
             }
             "enable" | "disable" => {
@@ -263,7 +263,7 @@ pub(super) fn edit(before: &Layout, req: &Value) -> Result<Layout> {
                 promote(layers)?;
             }
             "reset" => {
-                let original = preset(&layers[i].agent).map_err(|_| "通用层没有 Agent 预设")?;
+                let original = preset(&layers[i].agent).map_err(|_| "General layers have no Agent preset to reset to")?;
                 layers[i].sessions = original.sessions;
                 layers[i].keys = original.keys;
             }
@@ -273,7 +273,7 @@ pub(super) fn edit(before: &Layout, req: &Value) -> Result<Layout> {
                 copy.sessions = false;
                 copy.name = req["name"]
                     .as_str()
-                    .ok_or("复制时请指定新名称")?
+                    .ok_or("Specify a new name when copying a layer")?
                     .trim()
                     .into();
                 // 原生会话不属于通用层。空副本需配置键位后再启用。
@@ -286,7 +286,7 @@ pub(super) fn edit(before: &Layout, req: &Value) -> Result<Layout> {
                 }
                 layers.push(copy);
             }
-            _ => return Err("未知层操作".into()),
+            _ => return Err("Unknown layer operation".into()),
         }
     }
     next.encode()?;
@@ -303,15 +303,15 @@ pub(super) fn import(before: &Layout, req: &Value) -> Result<Layout> {
             Some("windows" | "macos" | "linux" | "browser")
         )
     {
-        return Err("无法识别的 Studio 导出文件".into());
+        return Err("Unrecognized Studio export file".into());
     }
     let next: Layout = match doc["kind"].as_str() {
         Some("backup") if req["layer"].is_null() => {
-            serde_json::from_value(doc["content"].clone()).map_err(|_| "图层备份格式错误")?
+            serde_json::from_value(doc["content"].clone()).map_err(|_| "Invalid layout backup format")?
         }
         Some("layer") => {
             let mut layer: Layer =
-                serde_json::from_value(doc["content"].clone()).map_err(|_| "单层配置格式错误")?;
+                serde_json::from_value(doc["content"].clone()).map_err(|_| "Invalid single-layer config format")?;
             let mut next = before.clone();
             if req["layer"].is_null() {
                 next.layers.push(layer);
@@ -324,7 +324,7 @@ pub(super) fn import(before: &Layout, req: &Value) -> Result<Layout> {
             }
             next
         }
-        _ => return Err("请导入 Studio 的图层或备份文件，整机备份不能指定层号".into()),
+        _ => return Err("Import a Studio layer or backup file; full backups cannot specify a layer number".into()),
     };
     next.encode()?;
     // 文件只能保留原位已有的本机引用，不能引入或重绑任意主机动作。
@@ -336,7 +336,7 @@ pub(super) fn import(before: &Layout, req: &Value) -> Result<Layout> {
                     .get(i)
                     .is_some_and(|old| old.agent == l.agent && old.keys.get(k) == Some(v))
             {
-                return Err("导入会引入新的本机动作引用，请在 Studio 中核对并导入".into());
+                return Err("Import introduces new local host action references; review and import in Studio".into());
             }
         }
     }

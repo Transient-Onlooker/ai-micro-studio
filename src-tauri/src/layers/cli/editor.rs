@@ -14,7 +14,7 @@ pub(super) fn request(app: &AppHandle, r: Value) -> Result<Value> {
     let c = app.state::<Control>();
     let id = Uuid::new_v4().to_string();
     let (reply, rx) = mpsc::channel();
-    let pending = || c.pending.lock().map_err(|_| "编辑器不可用".to_string());
+    let pending = || c.pending.lock().map_err(|_| "Editor unavailable".to_string());
     *pending()? = Some(Pending {
         id: id.clone(),
         payload: Some(r),
@@ -22,18 +22,18 @@ pub(super) fn request(app: &AppHandle, r: Value) -> Result<Value> {
     });
     let result = (|| {
         app.emit_to("main", "studio-editor", &id)
-            .map_err(|_| "无法通知编辑器")?;
+            .map_err(|_| "Unable to notify editor")?;
         match rx.recv_timeout(Duration::from_secs(5)) {
             Ok(v) => v,
             Err(_) => {
                 let mut slot = pending()?;
                 if slot.as_ref().is_some_and(|p| p.payload.is_some()) {
                     *slot = None;
-                    return Err("编辑器未响应，未执行。请打开 Studio 主窗口重试".into());
+                    return Err("Editor did not respond; open the main Studio window and retry".into());
                 }
                 drop(slot);
                 rx.recv_timeout(Duration::from_secs(86))
-                    .map_err(|_| "结果未确认，请重新读取草稿和键盘，勿重复写入")?
+                    .map_err(|_| "Result unconfirmed; re-read draft and keyboard state before retrying")?
             }
         }
     })();
@@ -54,7 +54,7 @@ pub fn cli_reply(app: AppHandle, id: String, data: Option<Value>, error: Option<
         if let Some(p) = slot.as_ref().filter(|p| p.id == id && p.payload.is_none()) {
             let _ = p.reply.send(match error {
                 Some(e) => Err(e),
-                None => data.ok_or_else(|| "缺少编辑器回执".to_string()),
+                None => data.ok_or_else(|| "Missing editor acknowledgment".to_string()),
             });
         }
     };

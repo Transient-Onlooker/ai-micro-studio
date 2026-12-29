@@ -40,7 +40,7 @@ fn dir(app: &AppHandle) -> Result<PathBuf> {
     app.path().app_config_dir().map_err(|e| e.to_string())
 }
 fn atomic(path: &Path, data: &[u8]) -> Result<()> {
-    let mut f = tempfile::NamedTempFile::new_in(path.parent().ok_or("配置目录错误")?)
+    let mut f = tempfile::NamedTempFile::new_in(path.parent().ok_or("Invalid config directory")?)
         .map_err(|e| e.to_string())?;
     f.write_all(data)
         .and_then(|_| f.as_file().sync_all())
@@ -53,10 +53,10 @@ fn identifier(app: &AppHandle) -> Result<String> {
         .state::<Service>()
         .cli_id
         .lock()
-        .map_err(|_| "无法确认键盘身份")?
+        .map_err(|_| "Unable to verify keyboard identity")?
         .clone();
     if id.is_empty() {
-        return Err("无法识别键盘序列号，请通过 USB 连接".into());
+        return Err("Unable to identify keyboard serial number; connect via USB".into());
     }
     Ok(id)
 }
@@ -77,10 +77,10 @@ fn guard(app: &AppHandle) -> Result<()> {
         || c.unsaved.load(Ordering::Acquire)
         || c.settings.load(Ordering::Acquire)
     {
-        return Err("Studio 正在编辑，请用 aimicro editor 查看当前输入，使用 edit 继续草稿".into());
+        return Err("Studio has an active edit session; run `aimicro editor` and continue with `aimicro edit`".into());
     }
     if crate::updates::is_busy() {
-        return Err("正在检查或安装更新，请稍后再试".into());
+        return Err("Checking or installing an update; try again later".into());
     }
     Ok(())
 }
@@ -89,35 +89,35 @@ fn usb(app: &AppHandle, id: &str) -> Result<()> {
         .state::<crate::State>()
         .status
         .lock()
-        .map_err(|_| "设备状态不可用")?
+        .map_err(|_| "Device status unavailable")?
         .transport
         .as_deref()
         != Some("USB HID")
     {
-        return Err("请使用 USB 连接键盘".into());
+        return Err("Connect the keyboard via USB".into());
     }
     crate::native_keymap::select_port(
-        serialport::available_ports().map_err(|_| "无法枚举 USB 设备")?,
+        serialport::available_ports().map_err(|_| "Unable to enumerate USB devices")?,
         Some(id),
     )?;
     Ok(())
 }
 fn check_revision(app: &AppHandle, s: &Snapshot, r: &Value) -> Result<()> {
     if !s.connected || r["revision"] != version(app, s) {
-        return Err("连接或配置版本已变化，请先执行 aimicro get".into());
+        return Err("Connection or layout revision changed; run `aimicro get` first".into());
     }
     Ok(())
 }
 fn execute(app: &AppHandle, r: Value) -> Result<Value> {
     let state = app.state::<Control>();
-    let _lock = state.lock.try_lock().map_err(|_| "CLI 正忙")?;
+    let _lock = state.lock.try_lock().map_err(|_| "CLI is busy")?;
     let service = app.state::<Service>();
-    let cmd = r["cmd"].as_str().ok_or("缺少命令")?;
+    let cmd = r["cmd"].as_str().ok_or("Missing command")?;
     if cmd == "editor" {
         if crate::updates::is_busy()
             && !matches!(r["op"].as_str(), Some("editor" | "draft" | "diff"))
         {
-            return Err("Studio 正在检查或安装更新，请稍后重试".into());
+            return Err("Studio is checking or installing an update; try again later".into());
         }
         return editor::request(app, r);
     }
@@ -134,7 +134,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         let work = crate::workbuddy_integration(app.state::<crate::State>())?;
         let claude = crate::claude_integration(app.state::<crate::State>())?;
         let state = app.state::<crate::State>();
-        let st = state.status.lock().map_err(|_| "状态不可用")?;
+        let st = state.status.lock().map_err(|_| "Status unavailable")?;
         let mut agents = Vec::new();
         for (agent, configured, has_error) in [
             ("workbuddy", work.configured, work.error.is_some()),
@@ -188,7 +188,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         }
     }
     if !s.connected {
-        return Err(format!("未连接键盘，{}。请执行 aimicro connect", s.message));
+        return Err(format!("Keyboard not connected ({}). Run `aimicro connect`", s.message));
     }
     let id = identifier(app)?;
     let device = device_tag(&id);
@@ -200,7 +200,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
             (s.layout.encode()?.len(), LEGACY_LIMIT)
         };
         let status = app.state::<crate::State>();
-        let st = status.status.lock().map_err(|_| "状态不可用")?;
+        let st = status.status.lock().map_err(|_| "Status unavailable")?;
         return Ok(
             json!({"channel":s.channel,"device":device,"revision":rev,"active":s.layer,"layout":s.layout,
         "transport":st.transport,"battery":st.battery,"firmware":st.firmware,"systemActions":s.capabilities.1,"layoutCodec":s.capabilities.0,"layoutBytes":used,"capacityBytes":capacity}),
@@ -209,7 +209,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
     if matches!(cmd, "volume" | "sleep") {
         let v = preferences::request(app,Some(id.clone()),preferences::Action::Read)?;
         if v.device_id != id {
-            return Err("设备设置与当前键盘不匹配".into());
+            return Err("Device preferences do not match the current keyboard".into());
         }
         if cmd == "sleep" {
             return Ok(
@@ -241,12 +241,12 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         return Ok(json!({"revision":rev,"firmware":result.firmware}));
     }
     check_revision(app, &s, &r)?;
-    let dry = r["dryRun"].as_bool().ok_or("缺少 dryRun")?;
+    let dry = r["dryRun"].as_bool().ok_or("Missing dryRun flag")?;
     if !dry
         && (cmd == "import" || (cmd == "layer" && r["op"] == "delete"))
         && r["confirm"] != device
     {
-        return Err("请通过 --confirm-device 指定 get 返回的设备标识".into());
+        return Err("Specify the device ID from `aimicro get` via --confirm-device".into());
     }
     if cmd == "disconnect" {
         if !dry {
@@ -258,7 +258,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         let value = r["value"]
             .as_u64()
             .filter(|v| *v <= 100)
-            .ok_or("音量范围为 0–100")? as u8;
+            .ok_or("Volume must be 0–100")? as u8;
         if !dry {
             preferences::request(app,Some(id),preferences::Action::Preview(value))?;
         }
@@ -282,45 +282,45 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         usb(app, &id)?;
         let target = tauri::async_runtime::block_on(reset::prepare_factory_reset(app.clone()))?;
         if json!(target)["id"] != id || json!(target)["generation"] != s.generation {
-            return Err("恢复目标不匹配".into());
+            return Err("Factory reset target mismatch".into());
         }
         if dry {
             return Ok(
-                json!({"dryRun":true,"device":device,"effect":"清除键盘设置与蓝牙配对，仅保留出厂 Codex 层"}),
+                json!({"dryRun":true,"device":device,"effect":"Clears keyboard settings and Bluetooth pairings, keeping only the factory Codex layer"}),
             );
         }
         if r["confirm"] != device {
-            return Err("请使用 --confirm-device 指定 get 返回的设备标识".into());
+            return Err("Specify the device ID from `aimicro get` via --confirm-device".into());
         }
         guard(app)?;
         let confirmed =
             tauri::async_runtime::block_on(reset::confirm_factory_reset(app.clone(), target))?;
         if !confirmed {
-            return Err("恢复未确认，请重连核对，勿重复清除".into());
+            return Err("Factory reset was not confirmed; reconnect and verify before retrying".into());
         }
         return Ok(json!({"verified":true,"revision":version(app,&service.get()?)}));
     }
     if cmd == "firmware-install" {
         usb(app, &id)?;
-        let v = r["target"].as_str().ok_or("请指定目标固件版本")?;
+        let v = r["target"].as_str().ok_or("Specify the target firmware version")?;
         let candidate = app
             .state::<crate::updates::Service>()
             .firmware
             .lock()
-            .map_err(|_| "更新服务不可用")?
+            .map_err(|_| "Update service unavailable")?
             .clone()
-            .ok_or("没有可用的更新，请先执行 firmware check")?;
+            .ok_or("No update available; run `aimicro firmware check` first")?;
         if candidate.serial != id
             || candidate.release.firmware_version != v
             || candidate.checked.elapsed() > Duration::from_secs(600)
         {
-            return Err("设备、版本或检查时间不匹配，请重新检查".into());
+            return Err("Device, version, or check timestamp mismatch; run `firmware check` again".into());
         }
         if dry {
             return Ok(json!({"dryRun":true,"device":device,"target":v}));
         }
         if r["confirm"] != device {
-            return Err("请使用 --confirm-device 指定 get 返回的设备标识".into());
+            return Err("Specify the device ID from `aimicro get` via --confirm-device".into());
         }
         tauri::async_runtime::block_on(crate::updates::install_checked(
             app.clone(),
@@ -343,7 +343,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
     let mut edits = if is_volume || is_sleep {
         let current = preferences::request(app,Some(id.clone()),preferences::Action::Read)?;
         if current.device_id != id {
-            return Err("设备设置与当前键盘不匹配".into());
+            return Err("Device preferences do not match the current keyboard".into());
         }
         let original = if is_sleep {
             current.sleep_minutes
@@ -351,15 +351,15 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
             current.volume_percent
         };
         if r["prefs"] != current.revision {
-            return Err("设备设置版本已变化，请重新读取".into());
+            return Err("Device preferences revision changed; re-read before saving".into());
         }
         let target = r["value"]
             .as_u64()
             .filter(|v| *v <= if is_sleep { 120 } else { 100 })
             .ok_or(if is_sleep {
-                "休眠时间必须为 0–120 分钟"
+                "Auto-sleep time must be 0–120 minutes"
             } else {
-                "音量必须为 0–100"
+                "Volume must be 0–100"
             })? as u8;
         preferences = Some((
             current.revision,
@@ -383,7 +383,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         } else if cmd == "apply" {
             patch::apply(&s.layout, r["patch"].clone(), &mut apps)?
         } else {
-            return Err("未知 CLI 命令".into());
+            return Err("Unknown CLI command".into());
         };
         if s.capabilities.1 != 1
             && next
@@ -392,10 +392,10 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
                 .flat_map(|l| l.keys.values())
                 .any(|v| v[0].as_str().is_some_and(|t| compact::SYSTEM.contains(&t)))
         {
-            return Err("系统动作需要新版固件".into());
+            return Err("System actions require newer firmware".into());
         }
         if s.capabilities.0 != 2 && next.encode()?.len() > LEGACY_LIMIT {
-            return Err("当前固件只支持 12 KiB".into());
+            return Err("Current firmware only supports up to 12 KiB".into());
         }
         let edits = if matches!(cmd, "layer" | "import") {
             structure::edits(&s.layout, &next)
@@ -438,7 +438,7 @@ fn execute(app: &AppHandle, r: Value) -> Result<Value> {
         let actual = preferences::request(app,Some(id),preferences::Action::Save(n, v, sleep))?;
         json!({"sleepMinutes":actual.sleep_minutes,"volume":actual.volume_percent,"prefsRevision":actual.revision,"revision":rev})
     } else {
-        let next = layout.ok_or("缺少配置")?;
+        let next = layout.ok_or("Missing layout configuration")?;
         let hints = crate::layer_actions::host_hints(app)?;
         let actual = service.submit(
             Change::Write(next, hints),
@@ -523,15 +523,15 @@ fn serve(app: AppHandle) -> Result<()> {
             }
             let answer = (|| -> Result<Value> {
                 if fs::metadata(&claimed).is_ok_and(|m| m.len() > 270336) {
-                    return Err("请求过大".into());
+                    return Err("Request too large".into());
                 }
                 let bytes = fs::read(&claimed).map_err(|e| e.to_string())?;
                 if bytes.len() > 270336 {
-                    return Err("请求过大".into());
+                    return Err("Request too large".into());
                 }
-                let req: Value = serde_json::from_slice(&bytes).map_err(|_| "请求格式错误")?;
+                let req: Value = serde_json::from_slice(&bytes).map_err(|_| "Malformed request")?;
                 if now().abs_diff(req["time"].as_u64().unwrap_or(0)) > 5 {
-                    return Err("请求已过期".into());
+                    return Err("Request expired".into());
                 }
                 execute(&app, req)
             })();

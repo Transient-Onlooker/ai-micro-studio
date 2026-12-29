@@ -70,22 +70,22 @@ fn shortcut(s: &str) -> Result<Value> {
         };
         if bit != 0 {
             if data[0] & bit != 0 {
-                return Err("重复的修饰键".into());
+                return Err("Duplicate modifier key".into());
             }
             data[0] |= bit;
         } else {
             if pos >= 7 {
-                return Err("组合键最多 6 个普通键".into());
+                return Err("Shortcuts support at most 6 regular keys".into());
             }
             data[pos] = *keyboard()
                 .get(&lower)
-                .ok_or_else(|| format!("未知按键 {word}，请查看 catalog"))?;
+                .ok_or_else(|| format!("Unknown key {word}; see `aimicro catalog`"))?;
             pos += 1;
         }
     }
     let code = data.iter().map(|n| format!("{n:02X}")).collect::<String>();
     if !chord(&code) {
-        return Err("快捷键无效或重复".into());
+        return Err("Invalid or duplicate shortcut".into());
     }
     Ok(json!(code))
 }
@@ -97,7 +97,7 @@ pub(super) struct PendingAction {
 fn application(name: &str) -> Result<String> {
     if std::path::Path::new(name).is_absolute() {
         if name.starts_with(r"\\") {
-            return Err("仅支持本机应用路径".into());
+            return Err("Only local application paths are supported".into());
         }
         crate::layer_actions::validate_cli_action("app", name)?;
         return Ok(name.to_owned());
@@ -106,7 +106,7 @@ fn application(name: &str) -> Result<String> {
         .into_iter()
         .find(|(n, _)| n.eq_ignore_ascii_case(name))
         .map(|(_, path)| path)
-        .ok_or_else(|| "请使用 catalog 中的应用名称或本机 .exe 绝对路径".into())
+        .ok_or_else(|| "Use an app name from `aimicro catalog` or an absolute local .exe path".into())
 }
 fn local(
     kind: &str,
@@ -120,7 +120,7 @@ fn local(
         PendingAction {
             kind: kind.into(),
             value,
-            preview: format!("{kind}:<本机内容>"),
+            preview: format!("{kind}:<local content>"),
         },
     );
     Ok(vec![json!(marker)])
@@ -139,7 +139,7 @@ fn binding(value: Value, apps: &mut BTreeMap<String, PendingAction>) -> Result<V
                 .iter()
                 .any(|p| s.starts_with(p)) =>
         {
-            let (kind, content) = s.split_once(':').ok_or("缺少动作内容")?;
+            let (kind, content) = s.split_once(':').ok_or("Missing action content")?;
             local(kind, content.into(), apps)
         }
         Value::String(s) => Ok(vec![shortcut(&s)?]),
@@ -153,7 +153,7 @@ fn binding(value: Value, apps: &mut BTreeMap<String, PendingAction>) -> Result<V
                         json!({"app":application(v["app"].as_str().unwrap())?})
                     }
                     _ if v.as_u64().is_some_and(|n| (1..=5000).contains(&n)) => v,
-                    _ => return Err("宏支持快捷键、等待 1–5000 毫秒、文本和应用".into()),
+                    _ => return Err("Macros support shortcuts, 1–5000 ms delays, text, and apps".into()),
                 });
             }
             if steps.iter().any(Value::is_object) {
@@ -162,7 +162,7 @@ fn binding(value: Value, apps: &mut BTreeMap<String, PendingAction>) -> Result<V
                 Ok(steps)
             }
         }
-        _ => Err("无效动作或宏".into()),
+        _ => Err("Invalid action or macro".into()),
     }
 }
 pub(super) fn apply(
@@ -204,7 +204,7 @@ pub(super) fn apply(
                 });
                 next.layers.last_mut().unwrap()
             }
-            _ => return Err("请指定有效且不重复的层号，或用 new 新增一层，最多六层".into()),
+            _ => return Err("Specify a valid unique layer number, or add a layer with `new` (max 6 layers)".into()),
         };
         if let Some(n) = row.name {
             layer.name = n;
@@ -220,7 +220,7 @@ pub(super) fn apply(
         }
         for (id, v) in row.keys {
             if !key_id(&id) {
-                return Err(format!("无效键位 {id}"));
+                return Err(format!("Invalid key {id}"));
             }
             if layer.sessions
                 && matches!(
@@ -228,7 +228,7 @@ pub(super) fn apply(
                     Some("K01" | "K02" | "K03" | "K04" | "K05" | "K06")
                 )
             {
-                return Err("上六键处于会话模式，切换为功能模式后才能改键".into());
+                return Err("Top 6 keys are in session mode; switch to function mode to remap them".into());
             }
             if v.is_null() {
                 layer.keys.remove(&id);

@@ -40,11 +40,11 @@ Run get before editing. Output is JSON. See aimicro guide for examples.";
 fn home() -> Result<PathBuf> {
     env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .map(PathBuf::from)
-        .ok_or("找不到用户目录".into())
+        .ok_or("User home directory not found".into())
 }
 fn config() -> Result<PathBuf> {
     #[cfg(windows)]
-    let base = PathBuf::from(env::var_os("APPDATA").ok_or("APPDATA 未设置")?);
+    let base = PathBuf::from(env::var_os("APPDATA").ok_or("APPDATA is not set")?);
     #[cfg(target_os = "macos")]
     let base = home()?.join("Library/Application Support");
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -59,27 +59,27 @@ fn install(target: &str) -> Result<Value> {
             .map(PathBuf::from)
             .unwrap_or(home()?.join(".codex")),
         "claude" => home()?.join(".claude"),
-        _ => return Err("只支持 codex 或 claude".into()),
+        _ => return Err("Only codex or claude is supported".into()),
     }
     .join("skills/ai-micro");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let file = dir.join("SKILL.md");
     fs::File::create_new(&file)
         .and_then(|mut f| f.write_all(GUIDE.as_bytes()))
-        .map_err(|e| format!("未覆盖现有 Skill，{e}"))?;
+        .map_err(|e| format!("Did not overwrite existing Skill: {e}"))?;
     Ok(json!({"ok":true,"file":file}))
 }
 fn step_index(n: &str) -> Result<u8> {
     n.parse::<u8>()
         .ok()
         .filter(|v| (1..=16).contains(v))
-        .ok_or_else(|| "步骤应为 1–16".into())
+        .ok_or_else(|| "Step index must be 1–16".into())
 }
 fn number(n: &str) -> Result<u8> {
     n.parse::<u8>()
         .ok()
         .filter(|n| (1..=6).contains(n))
-        .ok_or("层号应为 1–6".into())
+        .ok_or("Layer number must be 1–6".into())
 }
 fn document(file: &str) -> Result<Value> {
     let mut data = Vec::new();
@@ -93,7 +93,7 @@ fn document(file: &str) -> Result<Value> {
         .read_to_end(&mut data)
         .map_err(|e| e.to_string())?;
     if data.len() > 262144 {
-        return Err("配置文件不能超过 256 KiB".into());
+        return Err("Config file cannot exceed 256 KiB".into());
     }
     serde_json::from_slice(data.strip_prefix(&[239, 187, 191]).unwrap_or(&data))
         .map_err(|e| e.to_string())
@@ -105,27 +105,27 @@ fn parse(args: Vec<String>) -> Result<Value> {
     while let Some(s) = args.next() {
         match s.as_str() {
             "--confirm-device" if confirm.is_none() => {
-                confirm = Some(args.next().ok_or("缺少设备标识")?)
+                confirm = Some(args.next().ok_or("Missing device identifier")?)
             }
-            "--revision" if rev.is_none() => rev = Some(args.next().ok_or("缺少 revision")?),
+            "--revision" if rev.is_none() => rev = Some(args.next().ok_or("Missing --revision")?),
             "--prefs-revision" if prefs.is_none() => {
                 prefs = Some(
                     args.next()
-                        .ok_or("缺少音量版本")?
+                        .ok_or("Missing --prefs-revision")?
                         .parse::<u32>()
-                        .map_err(|_| "无效的音量版本")?,
+                        .map_err(|_| "Invalid --prefs-revision")?,
                 )
             }
             "--dry-run" if !dry => dry = true,
             "--json" => (),
-            flag if flag.starts_with("--") => return Err(format!("未知或重复参数 {flag}")),
+            flag if flag.starts_with("--") => return Err(format!("Unknown or duplicate flag {flag}")),
             _ => words.push(s),
         }
     }
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     if matches!(words.as_slice(), ["editor" | "draft" | "diff"]) {
         if dry || rev.is_some() || prefs.is_some() || confirm.is_some() {
-            return Err("只读命令无需附加参数".into());
+            return Err("Read-only commands do not take extra flags".into());
         }
         return Ok(json!({"cmd":"editor","op":words[0]}));
     }
@@ -134,18 +134,18 @@ fn parse(args: Vec<String>) -> Result<Value> {
         ["edit", ..] | ["save" | "discard" | "undo"]
     ) {
         if prefs.is_some() || confirm.is_some() {
-            return Err("草稿命令只需编辑版本".into());
+            return Err("Draft commands only accept --revision".into());
         }
         let revision = rev
             .filter(|v| v.starts_with("edit:"))
-            .ok_or("请先用 aimicro editor 获取编辑版本 --revision edit:...")?;
+            .ok_or("Run `aimicro editor` first to obtain an edit revision (--revision edit:...)")?;
         let mut req = match words.as_slice() {
             [op @ ("save" | "discard" | "undo")] => json!({"op":op}),
             ["edit", "focus", n, key] => json!({"op":"focus","layer":number(n)?,"key":key}),
             ["edit", "commit"] => json!({"op":"commit"}),
             ["edit", "append", value] => json!({"op":"append","value":value}),
             ["edit", op @ ("volume" | "sleep" | "brightness"), v] => {
-                json!({"op":op,"value":v.parse::<u8>().map_err(|_|"请输入非负整数")?})
+                json!({"op":op,"value":v.parse::<u8>().map_err(|_|"Enter a non-negative integer")?})
             }
             ["edit", op @ ("macro" | "patch"), file] => json!({"op":op,"value":document(file)?}),
             ["edit", "insert", i, step] => {
@@ -156,7 +156,7 @@ fn parse(args: Vec<String>) -> Result<Value> {
                 json!({"op":"move","index":step_index(i)?,"to":step_index(j)?})
             }
             ["edit", "layer", "switch", ..] => {
-                return Err("请用 edit focus 选择键位，或用 layer switch 切换设备".into())
+                return Err("Use `edit focus` to select a key, or `layer switch` to switch the active device layer".into())
             }
             ["edit", kind @ ("bind" | "layer"), args @ ..] => {
                 let mut nested = vec![kind.to_string()];
@@ -190,7 +190,7 @@ fn parse(args: Vec<String>) -> Result<Value> {
                 )
             )
         {
-            return Err("此操作不支持预演".into());
+            return Err("Dry run is not supported for this operation".into());
         }
         req["cmd"] = json!("editor");
         req["revision"] = json!(revision);
@@ -202,10 +202,10 @@ fn parse(args: Vec<String>) -> Result<Value> {
         ["reset"] | ["firmware", "install", _] | ["layer", "delete", _] | ["import", _, ..]
     );
     if maintenance && (dry == confirm.is_some()) {
-        return Err("请选择 --dry-run 或 --confirm-device DEVICE".into());
+        return Err("Specify either --dry-run or --confirm-device DEVICE".into());
     }
     if !maintenance && confirm.is_some() {
-        return Err("多余的 --confirm-device".into());
+        return Err("Unexpected --confirm-device".into());
     }
     let cmd = match words.as_slice() {
         ["app", "check"] if rev.is_none() && prefs.is_none() && !dry => {
@@ -213,7 +213,7 @@ fn parse(args: Vec<String>) -> Result<Value> {
         }
         ["disconnect"] => json!({"cmd":"disconnect"}),
         ["volume", "preview", n] => {
-            json!({"cmd":"volume-preview","value":n.parse::<u8>().map_err(|_|"无效音量")?})
+            json!({"cmd":"volume-preview","value":n.parse::<u8>().map_err(|_|"Invalid volume")?})
         }
         ["layer", "add", id] => json!({"cmd":"layer","op":"add","preset":id}),
         ["layer", "switch", n] => json!({"cmd":"switch","layer":number(n)?}),
@@ -237,7 +237,7 @@ fn parse(args: Vec<String>) -> Result<Value> {
                     json!(match *v {
                         "sessions" => true,
                         "functions" => false,
-                        _ => return Err("模式应为 sessions 或 functions".into()),
+                        _ => return Err("Mode must be sessions or functions".into()),
                     }),
                 ),
             };
@@ -273,14 +273,14 @@ fn parse(args: Vec<String>) -> Result<Value> {
                 .parse::<u8>()
                 .ok()
                 .filter(|v| *v <= 120)
-                .ok_or("自动休眠时间应为 0–120 分钟，0 表示从不")?;
-            json!({"cmd":"sleep-set","value":minutes,"prefs":prefs.ok_or("请先执行 aimicro sleep 获取 --prefs-revision")?})
+                .ok_or("Auto-sleep time must be 0–120 minutes (0 = never)")?;
+            json!({"cmd":"sleep-set","value":minutes,"prefs":prefs.ok_or("Run `aimicro sleep` first to obtain --prefs-revision")?})
         }
         ["volume", n] => {
-            json!({"cmd":"volume-set","value":n.parse::<u8>().map_err(|_|"无效音量")?,"prefs":prefs.ok_or("请先执行 aimicro volume 获取 --prefs-revision")?})
+            json!({"cmd":"volume-set","value":n.parse::<u8>().map_err(|_|"Invalid volume")?,"prefs":prefs.ok_or("Run `aimicro volume` first to obtain --prefs-revision")?})
         }
         ["brightness", n] => {
-            json!({"cmd":"apply","patch":{"brightness":n.parse::<u8>().map_err(|_|"无效亮度")?}})
+            json!({"cmd":"apply","patch":{"brightness":n.parse::<u8>().map_err(|_|"Invalid brightness")?}})
         }
         ["bind", layer, key, action] => {
             let value = if *action == "default" {
@@ -288,7 +288,7 @@ fn parse(args: Vec<String>) -> Result<Value> {
             } else {
                 Value::String(action.to_string())
             };
-            json!({"cmd":"apply","patch":{"layers":[{"layer":layer.parse::<u8>().map_err(|_|"无效层号")?,"keys":{(*key):value}}]}})
+            json!({"cmd":"apply","patch":{"layers":[{"layer":layer.parse::<u8>().map_err(|_|"Invalid layer number")?,"keys":{(*key):value}}]}})
         }
         ["apply", file] => json!({"cmd":"apply","patch":document(file)?}),
         _ => return Err(HELP.into()),
@@ -298,15 +298,15 @@ fn parse(args: Vec<String>) -> Result<Value> {
         req["confirm"] = json!(confirm);
     }
     if prefs.is_some() && req["cmd"] != "volume-set" && req["cmd"] != "sleep-set" {
-        return Err("多余的 --prefs-revision".into());
+        return Err("Unexpected --prefs-revision".into());
     }
-    req["revision"] = json!(rev.ok_or("请先执行 aimicro get 获取 --revision")?);
+    req["revision"] = json!(rev.ok_or("Run `aimicro get` first to obtain --revision")?);
     req["dryRun"] = json!(dry);
     Ok(req)
 }
 fn send(mut req: Value) -> Result<Value> {
     let base = config()?;
-    let offline = "请先启动 AI Micro Studio，并确认 Studio 和 aimicro 版本一致";
+    let offline = "Start AI Micro Studio first and make sure Studio and aimicro versions match";
     let session = fs::read_to_string(base.join("cli-session")).map_err(|_| offline)?;
     let session = uuid::Uuid::parse_str(&session).map_err(|_| offline)?;
     let dir = base.join(format!("cli-{session}"));
@@ -315,7 +315,7 @@ fn send(mut req: Value) -> Result<Value> {
     let answer = dir.join(format!("{id}.res"));
     req["time"] = json!(SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_err(|_| "系统时间异常")?
+        .map_err(|_| "System clock error")?
         .as_secs());
     let mut f = tempfile::NamedTempFile::new_in(&dir).map_err(|_| offline)?;
     f.write_all(req.to_string().as_bytes())
@@ -330,7 +330,7 @@ fn send(mut req: Value) -> Result<Value> {
     loop {
         if let Ok(data) = fs::read(&answer) {
             let _ = fs::remove_file(answer);
-            return serde_json::from_slice(&data).map_err(|_| "Studio 响应无效".into());
+            return serde_json::from_slice(&data).map_err(|_| "Invalid response from Studio".into());
         }
         if !dir.exists()
             || (start.elapsed() > Duration::from_secs(5) && fs::remove_file(&path).is_ok())
@@ -338,7 +338,7 @@ fn send(mut req: Value) -> Result<Value> {
             return Err(offline.into());
         }
         if start.elapsed() > Duration::from_secs(timeout) {
-            return Err("操作超时，请重新读取设备和历史，不要重复提交".into());
+            return Err("Operation timed out; re-read device state before retrying".into());
         }
         std::thread::sleep(Duration::from_millis(45));
     }
@@ -364,7 +364,7 @@ fn export(args: &[String]) -> Result<Value> {
         .and_then(|_| f.as_file().sync_all())
         .map_err(|e| e.to_string())?;
     f.persist_noclobber(&destination)
-        .map_err(|e| format!("无法创建导出文件，不覆盖已有文件：{e}"))?;
+        .map_err(|e| format!("Unable to create export file (existing files are not overwritten): {e}"))?;
     Ok(
         json!({"ok":true,"kind":response["file"]["kind"],"revision":response["revision"],"path":destination}),
     )
