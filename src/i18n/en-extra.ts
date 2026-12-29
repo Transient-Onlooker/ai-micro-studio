@@ -411,4 +411,10 @@ export const enExtra: Record<string, string> = {
   "适配器状态不可用": "Adapter status unavailable",
   "WorkBuddy 适配器返回无效": "WorkBuddy adapter returned an invalid response",
   "WorkBuddy 适配器未完成操作": "WorkBuddy adapter did not complete the action",
+  "官方版": "Official",
+  "实验室版": "Lab",
+  "按 K13 确认": "Press K13 to confirm",
+  "正在连接键盘...": "Connecting keyboard...",
+  "正在连接键盘…": "Connecting keyboard...",
+  "原生快捷键": "Native Shortcut",
 };

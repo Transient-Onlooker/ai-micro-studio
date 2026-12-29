@@ -160,6 +160,21 @@ test("i18n translates core UI labels, backend errors, dynamic patterns, and comp
     "WorkBuddy 专属功能",
     "Claude Code 专属功能",
     "已替换「办公快捷键」",
+    "先按下",
+    "然后等待",
+    "最后打开",
+    "最后输入",
+    "左 Ctrl",
+    "右 Option",
+    "左 Ctrl + 右 Shift + A",
+    "左 Option + 右 Option + 右 Command",
+    "移除 左 Ctrl",
+    "官方版",
+    "实验室版",
+    "正在连接键盘...",
+    "原生快捷键",
+    "界面已变化或读取权限不可用，请重新检查（AXChildren, AX -25200）",
+    "选项 1；按 K13 确认",
   ];
   const badRe = /[\u4e00-\u9fff，。；：、]/;
   for (const input of auditCases) {

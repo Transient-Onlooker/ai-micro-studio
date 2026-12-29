@@ -158,6 +158,20 @@ function translateCompound(text: string, depth = 0): string {
     }
   }
 
+  // Stage 1.5: Shortcut chords joined by " + " (e.g. "左 Ctrl + 右 Shift + 回车")
+  if (text.includes(" + ") && CJK_RE.test(text)) {
+    const parts = text.split(" + ");
+    let changed = false;
+    const mapped = parts.map((part) => {
+      const tPart = translateSegment(part, depth + 1);
+      if (tPart !== part) changed = true;
+      return tPart;
+    });
+    if (changed) {
+      return mapped.join(" + ");
+    }
+  }
+
   // Stage 2: Clause / full-width punctuation splitting
   return translateByClauses(text, depth);
 }

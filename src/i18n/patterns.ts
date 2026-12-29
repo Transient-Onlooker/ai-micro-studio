@@ -941,4 +941,28 @@ export const enPatterns: PatternRule[] = [
     /^已替换「(.+?)」$/,
     (_m, n) => `Replaced '${tx(n)}'`,
   ],
+  // MacroLab sentence mode prefix + verb (design/MacroLab.tsx)
+  [
+    /^(先|然后|最后)(按下|等待|打开|输入)$/,
+    (_m, seq, verb) => {
+      const s = seq === "先" ? "First" : seq === "最后" ? "Finally" : "Then";
+      const v = verb === "按下" ? "press" : verb === "等待" ? "wait" : verb === "打开" ? "open" : "type";
+      return `${s} ${v}`;
+    },
+  ],
+  // Left/Right modifier keys (src/shortcuts.ts, design/ShortcutLab.tsx)
+  [
+    /^(左|右)\s+(Ctrl|Shift|Alt|Win|Command|Option|Control|Cmd|Meta)$/,
+    (_m, side, key) => `${side === "左" ? "Left" : "Right"} ${key}`,
+  ],
+  // macOS WorkBuddy AX errors with native AX status code
+  [
+    /^(.+?)（([^（）]+,\s*AX\s*-?\d+)）$/,
+    (_m, reason, ax) => `${tx(reason)} (${ax})`,
+  ],
+  // Generic option numbering
+  [
+    /^选项\s*(\d+)$/,
+    (_m, n) => `Option ${n}`,
+  ],
 ];
